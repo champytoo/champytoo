@@ -1,7 +1,7 @@
 ## Which managers are the best, and whose job is in danger.
 
 import std/options
-import ../[games, lists, teams]
+import ../[bugs, games, lists, teams]
 import boards
 
 type
@@ -38,13 +38,13 @@ func isInNews(game: Game; id: ClubId): bool =
   template club: untyped = game.clubs[id]
   game.isPlayed(id) and not club.isReserveTeam and not club.isUnder21
 
-func rankJobs*(game: Game; overflows = false): seq[TableRow] =
+func rankJobs*(game: Game; kept: set[Bug] = {}): seq[TableRow] =
   ## The jobs that are free, and those that may soon be.
   for id, club in game.clubs:
     if not game.isInNews(id): continue
     var value = freeJob
     if club.manager.isSome:
-      let job = game.judge(id, overflows)
+      let job = game.judge(id, kept)
       if job.security >= comfortable: continue
       value = job.demands - job.security
     result.add TableRow(manager: club.manager, club: some(id), value: value)

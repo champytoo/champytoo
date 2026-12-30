@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/[games, lists]
-import page, page_parts
+import display, page, page_parts
 
 type Pages* = object
   ## Which one of the pages of a list this is.
@@ -10,10 +10,9 @@ type Pages* = object
 
 const
   rowsPerPage* = 12
-  listArea* = area(20, 120, 601, 301)
+  listArea* = mainArea
   (previousTarget*, nextTarget*) = (0, 1)
   cornerTarget* = 98 ## the button below the title: to add something, for example
-  margin = 2
 
 func countPages*(rows: int; perPage = rowsPerPage): int = max(1, (rows + perPage - 1) div perPage)
 
@@ -30,11 +29,11 @@ func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int; pages: Pages
 
 func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1): seq[Area] =
   ## The cells of a row of the list, which begins half a row below the upper edge.
-  listArea.inside(margin).shiftedRows(lines - 1)[line].columns(weights)
+  listArea.inside(listMargin).shiftedRows(lines - 1)[line].columns(weights)
 
 func headerCells*(weights: openArray[int]; lines: int; line = 0): seq[Area] =
   ## The cells of a row at the upper edge, or of one so many lines below it.
-  listArea.inside(margin).rows(lines)[line].columns(weights)
+  listArea.inside(listMargin).rows(lines)[line].columns(weights)
 
 func listPage*(lettering: Lettering; game: Game; title: string; colors: Colors; subtitle: string;
                pages: Pages; isCounted = true; leave = doneButton; raised = 0): Page =
@@ -53,9 +52,17 @@ func listPage*(lettering: Lettering; game: Game; competition: CompetitionId; sub
   listPage(lettering, game, game.competitions[competition].name,
            game.competitions[competition].colors, subtitle, pages, isCounted)
 
+func addPageButtons*(page: var Page; pages: Pages; previous = previousTarget;
+                     next = nextTarget) =
+  ## The button to leave, and if there are several pages also those to turn them.
+  if pages.count > 1:
+    page.addPageCount(pages.shown, pages.count)
+    page.addBottom(previous, next)
+  else: page.addDone
+
 func addCorner*(page: var Page; text: string) =
   if text != "":
-    page.addButton(factfileArea, [text], some(cornerTarget), style(tiny, white), box(gray))
+    page.addButton(cornerButtonArea, [text], some(cornerTarget), style(tiny, white), box(gray))
 
 func addNumber*(page: var Page; area: Area; text: string) =
   ## The number of a row, in a small dark box.
@@ -64,3 +71,32 @@ func addNumber*(page: var Page; area: Area; text: string) =
 func addValue*(page: var Page; area: Area; text: string) =
   ## What a row is sorted by.
   page.addTextBox(area, text, style(small, black), box(gray))
+
+# --- Turning pages ---
+
+proc turn*(pages: var Pages; display: Display; number: int; previous = previousTarget;
+           next = nextTarget): bool =
+  ## Go to another page of a list, if this is one of the two buttons for that.
+  result = number in [previous, next]
+  if result:
+    pages.shown = display.turnPage(pages.shown, pages.count, if number == next: 1 else: -1)
+
+proc askForButton*(display: Display; tab: int; pages: Pages; previous, next: int): int =
+  ## Wait for a button that leads to something else than what is shown, which is a page of a tab.
+  while true:
+    result = display.ask(ignored = some(tab))
+    let isPastEnd = result == previous and pages.shown == 1 or
+      result == next and pages.shown == pages.count
+    if not isPastEnd: return
+
+proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {.gcsafe.};
+             first = 1) =
+  ## Show the pages until the player leaves them. Each is made anew when it is shown.
+  var pages = Pages(shown: first, count: count)
+  while true:
+    display.show(makePage(pages))
+    while true: # until a button leads somewhere
+      let (number, shown) = (display.ask, pages.shown)
+      if number == doneTarget: return
+      if not pages.turn(display, number): break # the page of a club or a player was open
+      if pages.shown != shown: break

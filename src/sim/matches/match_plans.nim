@@ -93,6 +93,7 @@ func findWish*(contest: Contest; side: MatchSide; moment: Moment): Wish =
   let wait = if conceded == 0: usualWait
              else: clamp(contest.match.minute div conceded, usualWait div 2, usualWait)
   let share = strength div (if contest.clubOf(side).isNational: 20 else: 40)
+  # With the usual wait the first and the last number cancel out. With half of it 4 are missing.
   let wish = defendAllOut.after(clamp(4 * wait div 15 + plan + share - 8, 0, ord(attackAllOut)))
   let isOneUp = contest.team(side).sentOffCount < contest.team(side.other).sentOffCount
   if isOneUp: max(wish, play) else: wish
@@ -166,7 +167,7 @@ proc changeTeam(contest: var Contest; side: MatchSide; wish: Wish) =
   let order = Order(club: contest.team(side).club.get, side: side, wish: wish, isDuringMatch: true)
   var event = Event(kind: teamChanged, side: side)
   contest.follow(side, contest.game.chooseTeam(contest.match, order, contest.random,
-                                               strangersAtHome in contest.mistakes), event)
+                                               contest.kept), event)
   event.change = case cmp(contest.clubOf(side).currentFormation, formation)
                  of low(int) .. -1: moreDefensive
                  of 0: sameFormation

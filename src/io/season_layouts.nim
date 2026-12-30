@@ -163,8 +163,8 @@ const
   annualAwardsSize* = 0x685
   seasonPlace* = 0 ## counted from 1900, and 0 if there were no awards
   europeanPlace* = WinnerPlace(firstName: 0x1, secondName: 0x5, club: 0x9)
-  playersAt: array[PlayerAward, int] = [0xD, 0x9D, 0x12D] ## for each country the first names, then
-                                        ## all the other names, then the clubs
+  playersAt: array[PlayerAward, int] = [0xD, 0x9D, 0x12D]
+    ## for each country the first names, then all the other names, then the clubs
   namesOfAward = 0x30
   divisionsAt = 0x1BD
   divisionSize = 0x19

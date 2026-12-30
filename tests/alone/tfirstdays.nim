@@ -3,9 +3,9 @@
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, suites]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/organizer
-import play/days/[everybody, football_year, season_end]
+import play/days/[football_year, season_end]
 import play/managers/job_days
 import sim/teams
 import sim/managers/manager_years
@@ -37,16 +37,15 @@ proc beginYears(people: People): WorldYear =
   ## The money from competitions belongs to their matches, which are not played yet.
   people.newWorldYear(newDoors(refuse = proc (what: string) = discard))
 
-proc perform(year: WorldYear; people: People; step: DayStep): bool {.discardable.} =
-  ## Do a step if anybody does it yet, and see whether the world still hangs together.
+proc perform(year: WorldYear; people: People; step: DayStep) =
+  ## Do a step, and see whether the world still hangs together. Nobody is there for menus and saves.
   try: year.perform(step)
-  except UnfinishedStep: return false
+  except UnfinishedStep: return
   let fault = people.world.findFault
   doAssert fault == "", "after " & $step & " on " & $people.world.game.today.get & fault
-  true
 
 proc playDays(leagues: set[Country]) =
-  ## Play what there is of the first days, in the usual order.
+  ## Play the first days, in the usual order.
   let people = begin(leagues)
   let year = people.beginYears
   year.goOnAfterStart(isSavedGame = false)

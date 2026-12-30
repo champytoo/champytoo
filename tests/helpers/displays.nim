@@ -1,7 +1,7 @@
 ## Displays for tests: one that nobody looks at, and two for somebody who plans or only watches.
 
 import std/[deques, options, sequtils, strutils, times]
-import ui/[display, lettering, letters, notices, page, page_parts]
+import ui/[display, lettering, messages, notices, page, page_parts]
 
 # --- Quiet display ---
 # A display that nobody looks at. Whoever asks something there gets an answer at once.

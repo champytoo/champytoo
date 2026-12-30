@@ -114,7 +114,7 @@ proc addExtraNames*(world: World; readOfficial: ReadOfficial) =
   ## More names for players who are made up. Those from countries that are not in the game stay out.
   discard world.random.below(3) # the original draws one for nothing
   let nationsByName = world.names.index(nations)
-  for entry in readOfficial("exnmes.txt").readExtraNames:
+  for entry in readOfficial(extraNamesFile).readExtraNames:
     let nation = nationsByName.find(entry.country)
     if nation.isNone: continue
     if entry.firstName != "": discard world.names.share(entry.firstName, firstNames, nation.get)

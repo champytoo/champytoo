@@ -43,7 +43,7 @@ proc explain(display: Display; view: ContractView; number: int; kept: set[Bug]) 
   ## Say what a bonus or a clause means that was clicked.
   proc tell(title, text: string) = display.tell(Message(team: view.club, title: title, text: text))
   for bonus, (title, text) in bonusExplanations:
-    if number == firstBonusTarget + ord(bonus): 
+    if number == firstBonusTarget + ord(bonus):
       tell(title.tr, text.tr & " " & negotiatedAmount.tr)
   for clause, (title, text) in clauseExplanations:
     if number == firstClauseTarget + ord(clause):

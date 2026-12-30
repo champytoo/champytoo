@@ -2,8 +2,7 @@
 
 import std/[math, options]
 import ../[games, random, teams]
-import ../players/[habits, health, morale]
-import ../start/profiles
+import ../players/[habits, health, morale, profiles]
 import ../teams/squads
 
 type
@@ -102,7 +101,7 @@ func riskInjury(game: var Game; id: PlayerId; player: var Player; others: Others
   if not random.isOneIn(105 - player.attributes[injuryProneness] * 90 div 20): return
   let accident = Accident(area: random.pick(Area), isInMatch: true)
   let exchange = game.injure(id, player, accident, others, random)
-  if exchange.isSome: game.players[exchange.get.player].ability = exchange.get.ability
+  game.passOn(exchange)
 
 func takePart(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; random: var Random) =
   ## Let somebody play, with all that follows from it.
@@ -124,8 +123,7 @@ func takePart(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; ra
 func stayAway(week: var UnseenWeek; game: var Game; place: int; id: PlayerId; random: var Random) =
   ## Whoever is not in the team gets a middling form.
   template player: untyped = game.players[id]
-  let rating = random.below(3) + 7 - random.below(4)
-  week.habits[place].noteRating(player, forClub, rating)
+  week.habits[place].noteRating(player, forClub, random.drawMiddling)
   if player.daysInjured == 0: player.loseTouch
 
 func passWeek*(game: var Game; week: var UnseenWeek; random: var Random) =

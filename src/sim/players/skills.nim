@@ -15,12 +15,15 @@ type AgeLimit* = enum
 const
   leastSkill* = 1
   mostSkill* = 20
+  keeperYears* = 2 ## that goalkeepers last longer than others
   agingSpread = 5 ## players differ by as many years, half of them below 0
   grownUp = 25
   firstAge = 15 ## of the lists; before it the limit is the lowest
   byExperience = [1, 3, 6, 9, 12, 15, 18]
   byBody = [1, 4, 8, 12, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 18, 16, 14, 13, 12, 11, 9, 6, 3, 2,
             1]
+
+func extraYears*(player: Player): int = (if player.isGoalkeeper: keeperYears else: 0)
 
 func onBadDay*(level: int): int = max(level - 50, 10)
   ## What somebody shows then of what he can do.

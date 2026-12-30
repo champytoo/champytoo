@@ -7,8 +7,6 @@ import shortlists, transfers
 export transfers
 
 # --- Deals ---
-# Deals about players: what clubs offer for them, and how far the talks are.
-#
 # There is one deal for each player whom somebody wants, with the bids of up to five clubs. First
 # his club decides about each bid, then he says with which clubs he talks, and at last he signs.
 
@@ -146,7 +144,6 @@ func listWanted*(deals: seq[Deal]; club: ClubId): seq[PlayerId] =
 # How a deal goes on from day to day.
 
 const
-  quietDays = {saturday, sunday} ## nobody does business then, unless it is urgent
   wagePoints = 20.0 ## that twice the wage is worth, or half of it costs, to a player
   mostLostPoints = 25.0
   mostWonPoints = 50.0
@@ -162,8 +159,8 @@ func hasToEndToday*(game: Game; deal: Deal): bool =
   seller notin game.waysOut and game.isLastTransferDay(seller) or
     deal.bids.anyIt(game.isLastTransferDay(it.club))
 
-func isResting*(game: Game; deal: Deal): bool = game.weekday in quietDays and not deal.isUrgent
-  ## Does nothing happen today?
+func isResting*(game: Game; deal: Deal): bool = game.weekday in weekend and not deal.isUrgent
+  ## Does nothing happen today? Nobody does business on a weekend unless it is urgent.
 
 func isDue*(deal: Deal; stage: DealStage): bool = deal.waits[stage] == 0 or deal.isUrgent
   ## Is the time to think about it over?

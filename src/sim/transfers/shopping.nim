@@ -18,9 +18,7 @@ type
     ## Whom a club looks at first.
     whoIsOffered, whoIsNot, whoIsForLoan
 
-const
-  mostWishes = 5 ## that a club looks at in a day
-  weekend = {sunday, saturday}
+const mostWishes = 5 ## that a club looks at in a day
 
 func canShop(market: Market; club: ClubId): bool =
   ## May a computer's club look for players, and does it have the money and the time?

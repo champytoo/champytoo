@@ -20,7 +20,7 @@ const
   clockArea = area(270, 55, 100, 30)
   speedArea = area(260, 93, 120, 19)
   pressureTitleArea = area(10, 401, 620, 12)
-  pressureArea = area(10, 414, 621, 31)
+  pressureArea = lowerBar
   scaleMargin = 50
   scaleTop = 7
   markTop = 2

@@ -89,8 +89,6 @@ func addRunArrow(page: var Page; start, target: Area) =
   page.addLine(x - crossSize, y - crossSize, x + crossSize, y + crossSize, gold)
 
 # --- Pitch ---
-# The picture of the pitch, with each player at his place and an arrow to his run.
-#
 # `formations.nim` explains the places. If the middle of a line is free, the four others share it.
 
 type PitchTargets* = object

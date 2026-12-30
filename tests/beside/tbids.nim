@@ -5,11 +5,11 @@ import std/[algorithm, options, sequtils]
 import helpers/[dealings, displays, known_runs, led_years, pairs, suites, walks, world_days]
 import host/[addresses, live_game]
 import original_saves/[original_memory, world_reader]
-import play/days/everybody
+import play/everybody
 import play/transfers/[other_player, trade]
 import sim/[games, lists]
 import sim/transfers/[contracts, deals, player_choices, worth]
-import ui/[letters, national_squads, page_parts]
+import ui/[messages, national_squads, page_parts]
 from helpers/player import controlNumbers, doneControl, has
 from sim/bugs import allBugs
 

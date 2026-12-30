@@ -9,7 +9,7 @@ import original_saves/[original_memory, stored_games]
 export folders
 
 # --- Player ---
-# Play the original by script: press a control, type, and wait until it waits.
+# Somebody who sits before the original, and does what a test says.
 
 type
   Player* = ref object

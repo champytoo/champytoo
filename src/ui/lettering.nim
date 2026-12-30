@@ -5,7 +5,6 @@ import ../io/fonts
 import languages
 
 # --- Lettering ---
-# The sizes of letters, and how much room texts take.
 
 type
   TextSize* = enum

@@ -3,20 +3,21 @@
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, suites]
-import io/game_files
 import play/doors
 import play/competitions/[competitions_today, european_cups, organizer, playoffs]
 import sim/[calendar, football_year, games, name_book, random, teams]
 import sim/competitions/[competition_ranks, european_cups, friendlies, group_stages, rounds]
 import sim/countries/tournaments
 import sim/matches/grounds
-import sim/teams/team_kinds
+import sim/teams/team_search
 import ui/[display, fixtures, lettering, page]
 import world/[creation, worlds]
 
 # --- In a game ---
 # Competitions in a game that was created without the original: what no season beside the original
 # shows, or what ChampyToo does better there.
+
+const cupsOfEurope = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]
 
 proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
 
@@ -80,11 +81,10 @@ suite "competitions without the original":
     (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
     let banned = world.game.findTeam(bannedClubIn(season)).get
     check organizer.findTeamNamed(bannedClubIn(season)) == some(banned)
-    let cups = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]
-    for cup in cups:
+    for cup in cupsOfEurope:
       world.campaigns[world.game.famous[cup.plan.cup]].finals.insert PastFinal(
         year: season, winner: some(banned), runnerUp: some(banned))
-    for cup in cups:
+    for cup in cupsOfEurope:
       organizer.playToday(cup.plan.cup)
       let entrants = organizer.entrantsOf(world.game.famous[cup.plan.cup])
       check entrants.len == cup.plan.teams
@@ -93,14 +93,14 @@ suite "competitions without the original":
   test "let clubs of any country in when a database has too few elsewhere in Europe":
     let (world, display) = (newInventedWorld({netherlands, belgium, portugal}), newDisplay())
     template game: untyped = world.game
-    let played = [netherlands, belgium, portugal].mapIt(some(game.leagues[it].nations[0]))
+    let played = [netherlands, belgium, portugal].mapIt(some(game.nationOf(it)))
     for id in game.clubs.ids:
       if not game.isNational(id) and game.clubs[id].nation notin played:
         game.clubs[id].nation = played[0]
     let organizer = world.newOrganizer(display, newDoors())
     game.today = some(seasonStart.dateIn(game.season))
     var known: seq[ClubId]
-    for cup in [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]:
+    for cup in cupsOfEurope:
       organizer.playToday(cup.plan.cup)
       let entrants = organizer.entrantsOf(game.famous[cup.plan.cup])
       check entrants.len == cup.plan.teams
@@ -170,8 +170,7 @@ suite "hosts of tournaments":
     check findPlannedHost(2028, isWorldCup = false).isNone
 
   test "are then drawn from those with large grounds, but not from the last three":
-    let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                                readOfficial: openOfficial(inventedFolder)))
+    let world = newInventedWorld()
     template game: untyped = world.game
     for name in [country, otherContinent]:
       let nation = game.findTeam(name).get

@@ -75,11 +75,10 @@ func findFriendlyCompetition*(game: Game; teams: array[MatchSide, ClubId]): Comp
   if game.isNational(home):
     let kind = if game.clubs[home].isUnder21: under21Matches else: internationalFriendlies
     return game.famous[kind]
-  if game.clubs[home].nation == game.clubs[away].nation:
-    for league in game.leagues:
-      if league.isPlayed and game.clubs[home].nation == some(league.nations[0]):
-        return league.friendlies
-  game.famous[foreignFriendlies]
+  let country = game.findCountry(game.clubs[home].nation)
+  if game.clubs[home].nation == game.clubs[away].nation and country.isSome and
+      game.leagues[country.get].isPlayed: game.leagues[country.get].friendlies
+  else: game.famous[foreignFriendlies]
 
 # --- National friendlies ---
 # Whom a country plays in friendly matches, which are arranged for a whole season on its first day.
@@ -113,9 +112,9 @@ func isWithoutFriendlies*(round, season: int): bool =
   let empty = if season.endsWithTournament: last else: december
   round == empty or round == summer and season > firstYear
 
-func hasFriendlies*(game: Game; team: ClubId): bool = game.isNational(team) and
-    not game.clubs[team].isUnder21
+func hasFriendlies*(game: Game; team: ClubId): bool =
   ## Is it the first team of a country?
+  game.isNational(team) and not game.clubs[team].isUnder21
 
 func isImportant*(game: Game; team: ClubId): bool = game.isBritish(team) or game.isPlayed(team)
   ## Does it choose its opponents before the others?

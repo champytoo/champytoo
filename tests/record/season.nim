@@ -6,8 +6,8 @@
 ##
 ## Without a human manager, the original leaves each page and menu by itself. For each month,
 ## `work/states/nim/season` gets a snapshot of its first moment and, for each day, how many random
-## numbers were drawn and a checksum of who drew them. The whole season takes several minutes.
-## The original does everything itself here, but for the shortcuts, which change no result.
+## numbers were drawn and a checksum of who drew them. The whole season takes about 15 minutes. The
+## original does everything itself here, but for the shortcuts, which change no result.
 
 import std/[monotimes, os, sequtils, strformat, strutils, times]
 import helpers/[pairs, player, states]

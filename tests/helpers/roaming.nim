@@ -5,7 +5,7 @@ import differences, own_games, suites
 import app/[controller, exchange, player_input]
 import play/menus/game_shelf
 import sim/[calendar, football_year, teams]
-import ui/[controls, letters, menus, page_parts, squad]
+import ui/[controls, menus, messages, page_parts, squad]
 from folders import gameFolder, newFolder
 from world/game_store import readSavedGame, toFile
 
@@ -166,6 +166,10 @@ func hasShirts(controls: seq[Control]): bool =
 
 func isMainMenu(controls: seq[Control]): bool = controls.numbers == menuItems
 
+func isFirstMenu(controls: seq[Control]): bool =
+  ## Is there nothing else but its items and the button to quit? A team has their numbers too.
+  startTargets.allIt(it in controls.numbers) and controls.len == startTargets.len + 1
+
 proc compare(kept, found: World) =
   let difference = findDifference(kept[], found[])
   doAssert difference == "", "the autosave has another world: " & difference
@@ -229,7 +233,7 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
   let controls = clicker.exchange.readControls
   roamer.checkDirections(clicker.exchange.readPage)
   if page.len > 0: roamer.page = page # not every click changes something
-  if startTargets.allIt(it in controls.numbers): # The game is over, and its world with it.
+  if controls.isFirstMenu: # The game is over, and its world with it.
     roamer.trail.add "quits"
     clicker.click(doneTarget)
     return

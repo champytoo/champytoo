@@ -25,7 +25,7 @@ def read_reports(path):
 
 def find_start(content, symbols):
     """Where the program begins in memory if the system does not move it. Other systems than these begin at 0."""
-    if content[:2] == b'MZ':
+    if content[:2] == b'MZ':   # for Windows: the place of its header, and in that the address of the program
         header = int.from_bytes(content[0x3C:0x40], 'little')
         return int.from_bytes(content[header + 0x30:header + 0x38], 'little')
     return next((place for place, _, name in symbols if name == '__mh_execute_header'), 0)

@@ -37,7 +37,7 @@ const
     "Date Joined", "National Job", "Date Started", "#Playing ?", "#Board Conf."]
 
 # --- Database file ---
-# Writing a database, as the original and `src/io/databases.nim` read it.
+# A header that names every field, and then the records.
 
 type
   FieldKind = enum numberField, textField
@@ -56,7 +56,8 @@ const
   digitValues = 128
   highestDigit = 255 ## The first digit can be larger than the others.
   notSet = '\xFF' ## the last digit, after zeros
-  skipped = "\0\0\0\0" ## which nobody reads
+  skipped = "\0\0\0\0" ## between the count and the records, which nobody reads
+  fieldEnd = "\0\0" ## of each field in the header; ChampyToo does not read it
 
 func field*(name: string; number: int): Field = Field(name: name, kind: numberField, number: number)
 
@@ -107,7 +108,7 @@ func toDatabase*(records: seq[seq[Field]]; layout: seq[string]; isOlder = false;
   result.write 0, uint16(sizes.len)
   for column, field in records[0]:
     result.add char(field.name.len) & field.name & char(ord(field.kind)) & char(sizes[column]) &
-      "\0\0"
+      fieldEnd
   let written = records[part.a .. min(part.b, records.high)]
   result.add min(written.len, mostCounted).digitsOf(countDigits)
   if not isOlder: result.add skipped

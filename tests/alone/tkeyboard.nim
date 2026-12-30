@@ -10,7 +10,6 @@ import ui/[controls, display, lettering, menus, page, page_parts]
 from helpers/folders import newFolder
 
 # --- Keys ---
-# What the keys mean.
 
 suite "the keyboard":
   test "ends the game with the star, but not while somebody types":
@@ -31,7 +30,6 @@ suite "the keyboard":
     for key in [escapeKey.code, "ö".runeAt(0).code]: check key.character == noCharacter
 
 # --- The keyboard alone ---
-# Playing with the keyboard alone.
 
 const
   pressKinds = {commandBegun, commandEnded}
@@ -150,7 +148,6 @@ suite "the keys that stand for a controller":
     check screen.mouse.buttons == {}
 
 # --- A finger ---
-# What a finger does on a touch screen.
 
 const
   (nextNumber, nameNumber, moreNumber, shirtNumber) = (1, 2, 3, 4)

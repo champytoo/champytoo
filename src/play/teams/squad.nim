@@ -15,7 +15,7 @@ import team_pages
 const
   duringDragging = DragRanges(stopped: shirtTarget .. doneTarget, # nothing is dropped there
                               goals: listShirtBoxes())
-  seasonStart = (month: 7, day: 15) ## no match of the season is before it
+  dayBeforeSeason = (month: 7, day: 15) ## Matches up to this one belong to the season before.
 
 proc listMembers*(world: World; team: ClubId; topic = low(SquadTopic);
                   kept: set[Bug] = {}): seq[SquadMember] =
@@ -113,7 +113,7 @@ func findReport(world: World; team: ClubId; opponent: Option[ClubId]): Option[in
   ## The report of the last match of a team this season, if wanted against one opponent.
   let today = world.game.today.get
   var date = today
-  while (date.month, date.day) != seasonStart or date == today:
+  while (date.month, date.day) != dayBeforeSeason or date == today:
     let match = world.findEarlierMatch(team, date)
     if match.isSome:
       let isWanted = opponent.isNone or opponent.get in match.get.teams

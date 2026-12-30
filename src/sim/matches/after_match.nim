@@ -53,14 +53,14 @@ func adapt(contest: var Contest; performance: Performance) =
   let id = contest.team(performance.side).club.get
   let personality = contest.game.clubs[id].personality
   let liking = contest.game.liking(performance.player, id,
-                                   strangersAtHome in contest.mistakes)
+                                   contest.kept)
   let rating = contest.appearanceOf(performance).rating
   if contest.game.isNational(id):
     player.nationalAdaptation.adapt(personality, liking, rating, contest.random)
   else: player.clubAdaptation.adapt(personality, liking, rating, contest.random)
 
 func judgeMatch(contest: Contest; performance: Performance): int =
-  ## How much better the match went for a player than usual, from about -8 to 8. In important
+  ## How much better the match went for a player than usual, from about -15 to 8. In important
   ## matches his rating and the result count, in others not much does.
   let team {.cursor.} = contest.team(performance.side)
   let lead = contest.match.leadOf(performance.side)
@@ -136,8 +136,6 @@ func rejoice(contest: var Contest; performance: Performance) =
 # What a match means for those who have not played: some of them forget how it was to be a part of
 # the team, others have one match less to miss.
 
-const usualRating = 7 ## that of a substitute who stays on the bench
-
 proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
   ## Could the club have let him play?
   template player: untyped = contest.game.players[id]
@@ -150,9 +148,8 @@ proc isFree(contest: var Contest; side: MatchSide; id: PlayerId): bool =
 func loseTouch(contest: var Contest; id: PlayerId; habits: var Habits; isOnBench: bool) =
   ## Somebody who has not played for his club gets a middling form, and settles less.
   template player: untyped = contest.game.players[id]
-  let rating = if isOnBench: usualRating
-               else: usualRating + contest.random.below(3) - contest.random.below(4)
-  habits.noteRating(player, forClub, rating)
+  habits.noteRating(player, forClub,
+                    if isOnBench: middlingRating else: contest.random.drawMiddling)
   player.loseTouch
 
 proc sitOut*(contest: var Contest; side: MatchSide; id: PlayerId; habits: var Habits) =

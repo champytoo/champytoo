@@ -36,14 +36,14 @@ func chooseDelivery(contest: var Contest; ball: Ball): Delivery =
   let (short, forward, lofted) = if isInAir: (headerToFeet, headerIntoSpace, flickOn)
                                else: (passToFeet, passIntoSpace, highBall)
   template random: untyped = contest.random
-  # The last test was surely meant for the third style, with long balls. It stays, because nobody
+  # The last test was surely meant for `longBallStyle`. It stays, because nobody
   # would play that style otherwise: with 90% of the balls in the air, even the team that suits it
   # best got 1.43 points per match. It had 1.50 with the other styles, and 1.56 with this even mix.
   let style = contest.clubOf(ball.side).currentStyle
-  if style == 0 and not random.isOneIn(7): short
-  elif style == 1 and not random.isOneIn(4): random.pick(short .. forward)
-  elif style == 2 and not random.isOneIn(4): random.pick(forward .. lofted)
-  elif style == 1 and not random.isOneIn(7): lofted
+  if style == purePassing and not random.isOneIn(7): short
+  elif style == passingStyle and not random.isOneIn(4): random.pick(short .. forward)
+  elif style == directStyle and not random.isOneIn(4): random.pick(forward .. lofted)
+  elif style == passingStyle and not random.isOneIn(7): lofted
   else: random.pick(short .. lofted)
 
 func chooseColumn(contest: var Contest; column: int): int =
@@ -53,7 +53,7 @@ func chooseColumn(contest: var Contest; column: int): int =
 
 func chooseTarget(contest: var Contest; zone: Zone; isHeader: bool): Zone =
   ## Where the ball goes in open play: never back, and a header not far.
-  const (lastRow, longestPass) = (5, 3)
+  const longestPass = 3 ## rows
   if zone.third == lastThird: return zoneAt(lastRow, contest.random.below(2) + 1)
   result = zone
   while result == zone or not isHeader and result.row - zone.row > longestPass:
@@ -63,8 +63,8 @@ func chooseTarget(contest: var Contest; zone: Zone; isHeader: bool): Zone =
     result = zoneAt(row, column)
 
 func playSetPiece(contest: var Contest; zone: Zone): Zone =
-  ## Where a corner or a free kick goes: to the middle, and not further than four rows.
-  const (lastRow, longestKick) = (5, 3)
+  ## Where a corner or a free kick goes: to the middle, and not too far.
+  const longestKick = 3 ## rows
   if zone in inFrontOfGoal: return zoneAt(lastRow, contest.random.below(2) + 1)
   result = zone
   while result == zone or result.row - zone.row > longestKick:
@@ -85,7 +85,8 @@ func choosePass*(contest: var Contest; ball: var Ball) =
     else: ball.target = contest.chooseTarget(ball.zone, ball.delivery.isHeader)
 
 func findIdea(contest: var Contest; ball: Ball; player: Player): Idea =
-  ## What the player thinks of, if anything: ideas come easier late in a match.
+  ## What the player thinks of, if anything. Ideas come easier late in a match, and harder against
+  ## teams from other countries.
   template random: untyped = contest.random
   result = toDribble
   var best = random.below(player.attributes[dribbling] + 5)
@@ -106,9 +107,10 @@ func dribbleTo(contest: var Contest; zone: Zone): Zone =
   ## Where somebody gets to with the ball at his feet: forward, or in the last row to the middle.
   case zone
   of 0 .. 20:
-    if zone mod rowLength == 1: Zone(zone + 4 + contest.random.below(2))
-    elif zone mod rowLength == 0: Zone(zone + 3 + contest.random.below(2))
-    else: Zone(zone + 3 + contest.random.below(3))
+    let ahead = zone + rowLength
+    if zone mod rowLength == 1: Zone(ahead + contest.random.below(2)) # from the left
+    elif zone mod rowLength == 0: Zone(ahead - 1 + contest.random.below(2)) # from the right
+    else: Zone(ahead - 1 + contest.random.below(3))
   of 21, 22: Zone(zone + 1)
   of 23, 24: Zone(zone - 1)
 
@@ -139,7 +141,7 @@ func tryDribble(contest: var Contest; ball: var Ball; skills: TaskSkills;
                 strength: var int): bool =
   ## Go past the opponent, easier the nearer the goal is? Returns whether he does.
   let usual = contest.random.upTo(strength)
-  result = 3 * (6 - ball.zone.row) * usual < contest.random.upTo(skills[dribblePast])
+  result = 3 * (lastRow + 1 - ball.zone.row) * usual < contest.random.upTo(skills[dribblePast])
   if not result: return
   ball.delivery = dribble
   strength = skills[dribblePast]

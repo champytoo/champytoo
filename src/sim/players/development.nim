@@ -2,9 +2,8 @@
 
 import std/[algorithm, options]
 import ../[bugs, games, players, random, teams]
-import ../start/profiles
 import ../transfers/shortlists
-import health, skills
+import health, profiles, skills
 
 # --- Season review ---
 # What a season was like for all players together, before each of them gets better or worse.
@@ -60,7 +59,6 @@ const
   fifthChanges = [4, 2, 0, -2, -4] ## from the best fifth of all players to the last
   enoughGames = 20
   unseenPenalty = 25 ## hundredths of a rating, for somebody who did not play
-  keeperYears = 2 ## a goalkeeper ages later
   safeTalent = 110 ## so good that he does not think of retiring
   settledLeast = 5
   searches = 100
@@ -83,9 +81,6 @@ func rankBySeason*(players: List[PlayerId, Player]; usualRating: int): seq[Playe
   for id, player in players: ratings.add (id, player.seasonRating(usualRating))
   result = @[]
   for (id, _) in ratings.bestFirst: result.add id
-
-func extraYears(player: Player): int =
-  if player.isGoalkeeper: keeperYears else: 0
 
 func drawChange(player: Player; age, rank, count: int; random: var Random): int =
   ## How much better somebody gets who has this rank among so many, from 0 on.

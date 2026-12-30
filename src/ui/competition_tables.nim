@@ -20,14 +20,11 @@ type
 const
   recordNames: array[RecordKind, Text] = [
     english"Overall Record", english"Home Record", english"Away Record"]
-  (listTop, listTopBelowGroup, listBottom) = (80, 120, 421)
-  (listLeft, listWidth) = (20, 601)
-  listMargin = 2
   rowCount = mostLines + 3 ## with the heads, and one that is shared by the gaps between zones
   tableWeights = [2, 1, 8, 3, 2, 2, 2, 2, 2, 2, 2]
   (placeColumn, fateColumn, nameColumn, nationColumn, playedColumn, pointsColumn) =
     (0, 1, 2, 3, 4, 10)
-  recordColumns = 6 .. 8 ## that the name of the record is above of
+  recordColumns = 6 .. 8 ## The name of the record stands above these.
   gap = 4 ## between two zones
   (lineStart, lineEnd) = (22, 618)
   bottomWeights = [1, 1, 3, 1]
@@ -132,8 +129,7 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
                        else: tr("Group {group} Draw", group = name))
   result.addToday(game)
   result.addPageCount(shown + 1, parts.len)
-  let top = if isGroup: listTopBelowGroup else: listTop
-  let list = area(listLeft, top, listWidth, listBottom - top)
+  let list = if isGroup: mainArea else: tallArea # The name of a group is a subtitle.
   result.addShade(list)
   result.addHeads(list.inside(listMargin), record)
   result.addLines(game, part, table, record, list.inside(listMargin))
@@ -262,7 +258,7 @@ func progressPage*(lettering: Lettering; game: Game; competition: CompetitionId;
   result.addDone
 
 # --- Best players ---
-# The best players of a competition.
+# The menu of the tables of players, and each of those.
 
 const
   playerWeights = [2, 10, 8, 2]

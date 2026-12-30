@@ -23,8 +23,6 @@ const
   minuteAt* = 0xA41EBC'u32.listed ## first among what the page of the match has too
   halfAt = 0xA41EBE'u32.listed
   injuryTimeAt = 0xA41EBF'u32.listed
-  roundsAt = 0x676'u32 ## in the record of a competition
-  roundSize = 7
 
 type KeptMatch* = distinct string ## the match as it was
 
@@ -51,8 +49,8 @@ func readMatch*(memory: OriginalMemory): Match =
       memory.openAppearance(side, number, isWriting = false).exchange(appearance)
       memory.openLevels(side, number, isWriting = false).exchangeLevels(appearance)
   if result.competition.isSome:
-    let start = result.competition.get.placeOf.address + roundsAt +
-      uint32(result.round * roundSize)
+    let start = result.competition.get.placeOf.address +
+      uint32(roundsAt + result.round * roundSize)
     openRecord(memory.place(start, roundSize), roundSize, isWriting = false).exchange(result.rules)
   result.minute = memory.read(minuteAt, int16)
   result.period = max(0, int(memory.read(halfAt, uint8)) - 1).meaning(Period)
@@ -119,11 +117,12 @@ func countGoals(bits: int; isPlayed: bool): int =
   if isPlayed: bits and ((1 shl goalBits) - 1) else: signExtend(bits, goalBits)
 
 func toFixture(record: FixtureRecord; date: Date; place: int): Fixture =
-  let report = signExtend(int(record.report), 14)
+  const (competitionBits, roundBits, reportBits) = (7, 7, 14)
+  let report = signExtend(int(record.report), reportBits)
   let isPlayed = (record.isPlayed and flagBits) != 0
   Fixture(date: date, place: place,
-          competition: CompetitionId(signExtend(int(record.competition), 7)),
-          round: signExtend(int(record.round), 7),
+          competition: CompetitionId(signExtend(int(record.competition), competitionBits)),
+          round: signExtend(int(record.round), roundBits),
           teams: [record.home.toClub, record.away.toClub], ground: record.ground.toClub,
           isPlayed: isPlayed,
           goals: [countGoals(int(record.isAnnouncedAndHomeGoals shr homeGoalsShift), isPlayed),

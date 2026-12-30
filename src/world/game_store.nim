@@ -281,7 +281,7 @@ proc finishSaving*(store: GameStore) =
   store.checkSlot
 
 func toMark(checksum: uint64): int = int(checksum shr 2)
-  ## Half of a whole number is the most that can be stored.
+  ## A saved game stores twice the number, so half of the highest one is the most that fits in it.
 
 func markOf*(savedGame: string): int = checksum(savedGame).toMark
   ## A number that is another one if anything in the file is.

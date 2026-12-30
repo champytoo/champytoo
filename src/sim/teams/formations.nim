@@ -21,8 +21,9 @@ func columnOf*(place: Place): range[0 .. lineWidth - 1] = (place + lineWidth - 1
   ## Where a place is in its line, from 0 at the left. The goal is in none.
 
 # --- Formations ---
-# The formations are in the order of the button. For each shirt, from 1 to 16, one has a place on
-# the pitch, and where the player runs to from there.
+# The formations are in the order of the button, which is also that of their names. So the number of
+# a formation is `ord` of its name. For each shirt, from 1 to 16, one has a place on the pitch, and
+# where the player runs to from there.
 
 type
   FormationName* = enum

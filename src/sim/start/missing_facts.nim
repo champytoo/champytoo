@@ -3,14 +3,13 @@
 ## and last what he is good at.
 
 import ../[bugs, calendar, games, lists, players, random, teams]
+import ../players/profiles
 import ../teams/formations
-import profiles
 
 # --- Birth, places and sides ---
 # When a player was born, and where he plays.
 
 const
-  unknownYear = 1900
   youngestAge = 16
   sweeperLimit = 3 ## how well a defender can play behind the others is below this
   britishSweeperLimit = 2 ## where next to no team plays with a sweeper
@@ -23,7 +22,7 @@ func completeBirth(player: var Player; game: Game; others: Others; random: var R
   ## are those of other players. Who would be too young has the age for the first season.
   template born: untyped = player.born
   while true:
-    while born.year == unknownYear: born.year = others.drawOther(random).born.year
+    while born.year == noYear: born.year = others.drawOther(random).born.year
     while born.month == 0: born.month = others.drawOther(random).born.month
     if born.day == 0: born.day = random.below(monthDays(born.year, born.month)) + 1
     if player.age(game.today.get) >= youngestAge: return

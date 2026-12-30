@@ -2,23 +2,21 @@
 
 import std/[deques, options, os, sequtils, strutils]
 import helpers/[displays, invented_worlds, own_games, roaming, suites]
-import play/doors
-import play/days/[everybody, player_days]
+import play/[doors, everybody]
+import play/days/player_days
+import sim/random
 import sim/managers/manager_years
 import sim/players/injuries
-import sim/teams/[squads, team_kinds]
-import ui/[bids, lettering, letters, menus, national_squads, page_parts, squad, wording]
+import sim/teams/[squads, team_search]
+import ui/[bids, lettering, menus, messages, national_squads, page_parts, squad, wording]
 import world/player_facts
-import sim/random as luck
-import ui/menus as front_menu
 from ui/player import PlayerAction
 from helpers/folders import allow, forbid, newFolder, writing
 
 # --- A game ---
-# A whole game of ChampyToo alone, with no original behind it, as far as there is one.
 
 const
-  (englishLeague, slot, first) = (0, 1, 0) ## places in lists
+  (englishLeague, first) = (0, 0) ## places in lists
   usualName = "" ## the one that is there already
   names = [usualName, "Ada", "Lovelace"]
   pagesToMenu = 5 ## from the news that somebody is out of a squad
@@ -226,7 +224,6 @@ suite "walks through a game of ChampyToo alone":
 # Somebody plays for weeks: the program must not take more and more memory.
 
 const
-  restoring = [startTargets[restoreItem], slot]
   viewControl = 1 ## of the page of a team
   visits = 5 ## to a team on each day
   days = 20
@@ -253,7 +250,7 @@ proc playDays(world: World): seq[int] =
   let leader = Leader()
   var used: seq[int]
   var hasVisited = false
-  discard folder.playWith(newAutosave(folder / "autosave"), luck.Random(state: 1997),
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997),
     proc (clicker: Clicker; world: World) =
       (clicker.numbers, clicker.watchesFast) = (restoring.toDeque, true)
       clicker.decide = proc (clicker: Clicker) =

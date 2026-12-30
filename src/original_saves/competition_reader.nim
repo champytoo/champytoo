@@ -18,7 +18,7 @@ const
   (seedCountAt*, enteredAt*, teamCountAt*) = (0x1CA'u32, 0x149'u32, 0x5D0'u32)
   (seedsAt*, seedGroupsAt*) = (0x14A'u32, 0x1CB'u32)
   losersAt* = [0x5CB'u32, 0x5CD] ## of the semi-finals
-  arranged* = -2'i16
+  arranged* = -2'i16 ## stands in the place of the other team when the match of a pair is arranged
 
 func countTeams*(memory: OriginalMemory; cup: CompetitionId): int =
   int(memory.read(cup.placeOf.address + teamCountAt, int8))

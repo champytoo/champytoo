@@ -110,7 +110,7 @@ const
     replaced: [europeanQualifiers, europeanChampionship],
     groups: GroupPlan(size: 6, matches: 10, through: 2, draw: byStrength, seconds: bestGoesOn,
                       secondsCounted: 1),
-    hasHolder: true, rounds: autumnAndSpring & autumn, firstOfLater: 7,
+    hasHolder: true, rounds: autumnAndSpring & autumn, firstOfLater: autumnAndSpring.len,
     drift: always)
 
   europeanQualifierPlan* = QualifierPlan(
@@ -119,7 +119,7 @@ const
     replaced: [worldCupQualifiers, worldCup],
     groups: GroupPlan(size: 6, matches: 10, through: 1, draw: byStrength, seconds: worstGoOut,
                       secondsCounted: 3),
-    rounds: autumnAndSpring & autumn, firstOfLater: 7, drift: everySecond)
+    rounds: autumnAndSpring & autumn, firstOfLater: autumnAndSpring.len, drift: everySecond)
 
   worldCupPlayoffPlan* = PlayoffsPlan(
     cup: worldCupPlayoffs, qualifiers: worldCupQualifiers, finals: worldCup, season: withWorldCup)
@@ -200,7 +200,7 @@ func knowsQualifiers*(game: Game): bool =
   game.season == yearOfTables and game.firstSeason == yearOfTables
 
 func playoffRounds*(areAsIn1997: bool): seq[PlannedRound] =
-  ## Two matches in autumn, in 1997 two weeks earlier than later.
+  ## Two matches in autumn, in 1997 four weeks earlier than in other years.
   let days = if areAsIn1997: [on(1, 11), on(15, 11)] else: [on(29, 11), on(13, 12)]
   @[planned(final, days[0].day, days[0].month, noDecider, 1, firstLeg, onNeutralGround),
     planned(final, days[1].day, days[1].month, awayGoalsAndExtraTime, 0, secondLeg,
@@ -232,7 +232,7 @@ const
                                      "Mexico"])
   europeanChampionships = (first: 2004, hosts: @["Italy", "Spain", "Norway", "Greece", "France",
                                                  "Portugal"])
-    ## The original's lists. It ends in 2026.
+    ## The original's lists. Its last season ends in 2026.
   recentFinals = 3 ## Who held one of these does not get the next one.
   (largeGrounds, leastSeats) = (3, 30000) ## that a country needs to hold a tournament
 

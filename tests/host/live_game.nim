@@ -8,8 +8,7 @@ import sim/[football_year, games, lists, random]
 import sim/clubs/club_records
 import sim/managers/job_market
 import sim/matches/contests
-import sim/players/[habits, new_players]
-import sim/start/profiles
+import sim/players/[habits, new_players, profiles]
 import sim/transfers/[deals, transfers]
 from io/bytes import firstYear
 
@@ -18,6 +17,8 @@ export fact_reader, firstYear, game_reader, history_reader, original_memory, wor
 # --- Live clubs ---
 # Changes to the clubs of the running original and to those who lead them. `game_reader.nim` reads
 # them.
+
+const (continentAt, regionAt) = (0x1C'u32, 0x1E'u32) ## in a club
 
 func countManagers*(memory: OriginalMemory): int = memory.count(managerTable)
 
@@ -38,20 +39,17 @@ func readHomes*(memory: OriginalMemory): seq[Home] =
   result = @[]
   for number in 0 ..< memory.count(clubTable):
     let start = clubTable.start.listed + Address(number * clubTable.size)
-    result.add Home(continent: memory.read(start + 0x1C, int16),
-                    region: memory.read(start + 0x1E, int16))
+    result.add Home(continent: memory.read(start + continentAt, int16),
+                    region: memory.read(start + regionAt, int16))
 
 # --- Live facts ---
 # What there is only once in the game of the running original, besides what `fact_reader.nim`
 # reads.
 
-const
-  slotAt = 0xA44977'u32
-
 proc writePlayedLeagues*(memory: OriginalMemory; leagues: set[Country]) =
   for country, places in countries: memory.write(places.isPlayed.listed, uint8(country in leagues))
 
-func readSlot*(memory: OriginalMemory): int = memory.readByte(slotAt)
+func readSlot*(memory: OriginalMemory): int = int(memory.read(slotAt, uint8))
   ## The number of the place where the game is saved.
 
 proc writeDearestTransfer*(memory: OriginalMemory; dearest: FeeRecord) =
@@ -63,9 +61,7 @@ proc writeDearestTransfer*(memory: OriginalMemory; dearest: FeeRecord) =
 # Changes to the players of the running original, and quicker looks at them than those of
 # `game_reader.nim`.
 
-const
-  nationAt = 0x8'u32 ## in a player
-  regionAt = 0x1E'u32 ## in a club
+const nationAt = 0x8'u32 ## in a player
 
 func refreshBasics*(memory: OriginalMemory; id: PlayerId; player: var Player) =
   ## Only the most important of a player, for a look at all of them.
@@ -96,9 +92,8 @@ proc writeHabits*(memory: OriginalMemory; id: PlayerId; habits: Habits) =
   var fields = habits
   memory.open(playerTable, int(id), isWriting = true).exchange(fields)
 
-# --- Live game ---
-# The game in the memory of the running original. `game_reader.nim` reads all of it; here, and in
-# the modules for clubs, facts and players, are changes to it.
+# --- Live competitions and transfers ---
+# Changes to the competitions of the running original, and to its list of transfers.
 
 func countCompetitions*(memory: OriginalMemory): int = memory.count(competitionTable)
 
@@ -179,8 +174,7 @@ proc beginDay*(memory: OriginalMemory; date: Date) =
   memory.write(daysPlayedAt, memory.read(daysPlayedAt, int16) + 1)
 
 # --- Live random ---
-# The random numbers of the running original. The rules of ChampyToo draw from them too, as long as
-# both decide what happens in the game.
+# The random numbers of the running original. What stands in for its routines draws from them too.
 
 proc writeRandom*(memory: OriginalMemory; random: Random) = memory.write(stateAt, random.state)
 

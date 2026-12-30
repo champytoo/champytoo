@@ -39,7 +39,6 @@ func readRandom*(memory: OriginalMemory): Random =
 const
   pointsAt = 0x81'u32 ## in a club: what it won in Europe this year, and then in those before
   longestPhoto = 12 ## letters in the name of a file
-  nobody = ClubId(0) ## The first club is no real one, and stands where nothing was written yet.
   waitsForPlayerAt = 0xA44961'u32.listed
   lateEntrantsAt = 0xA44972'u32.listed
 
@@ -63,9 +62,9 @@ func readCampaign(memory: OriginalMemory; id: CompetitionId; competition: Compet
                     finals: memory.readFinals(id), photo: rewards.photo.cut,
                     pointMoney: rewards.perPoint, winnerMoney: rewards.forWinner)
   for team in memory.readLosers(id):
-    if int(team) > int(nobody): result.losers.add team
+    if int(team) > int(noClub): result.losers.add team
   for final in result.finals.mitems:
-    if final.host == some(nobody): final.host = none(ClubId)
+    if final.host == some(noClub): final.host = none(ClubId)
   for group in 0 ..< competition.groups: result.tables.add memory.readTable(id, group)
 
 func readClubAnnals(memory: OriginalMemory; id: ClubId; past: seq[SeasonBook]): ClubAnnals =
@@ -94,14 +93,14 @@ func readTrophies(memory: OriginalMemory; game: Game): Trophies =
   for countries in result.months.mitems:
     for divisions in countries.mitems:
       for award in divisions.mitems:
-        if award.isSome and award.get.club == nobody: award = none(MonthlyAward)
+        if award.isSome and award.get.club == noClub: award = none(MonthlyAward)
   for awards in memory.readAnnualAwards(game):
     if awards.season.isSome: result.seasons.add awards
 
 func listHostGrounds(memory: OriginalMemory): seq[ClubId] =
   result = @[]
   for ground in memory.readHostGrounds:
-    if ground != nobody: result.add ground
+    if ground != noClub: result.add ground
 
 proc readPast(memory: OriginalMemory; histories: Histories; world: World) =
   let pastSeasons = histories.readPastSeasons(clubs = world.game.clubs.len,
@@ -140,7 +139,7 @@ proc readWorld*(memory: OriginalMemory; histories: Histories): World =
                  lateEntrants: int(memory.read(lateEntrantsAt, uint8)))
   for report in memory.readReports(histories): result.reports.add report
   for competition in result.game.competitions.items.mitems:
-    if competition.host == some(nobody): competition.host = none(ClubId)
+    if competition.host == some(noClub): competition.host = none(ClubId)
   result.guests = memory.readGuests(result)
   result.formerGuests = memory.readFormerGuests(result.game.players.len)
   for id, competition in result.game.competitions:

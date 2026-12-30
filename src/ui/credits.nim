@@ -2,7 +2,7 @@
 
 import std/[options, strutils]
 import ../sim/[games, teams]
-import ../sim/teams/team_kinds
+import ../sim/teams/team_search
 import languages, names, page, page_parts, researchers
 
 const
@@ -13,10 +13,6 @@ const
   rows = 16 ## of researchers on a page
   originalPages = developerPages + everyResearcher.len div rows
   address = "https://github.com/champytoo/champytoo"
-
-  boxArea = area(20, 120, 601, 301)
-  textRow = area(30, 130, 580, 23)
-  boxMargin = 2
   columnWeights = [1, 5] ## places and names
   buttonWeights = [1, 3, 1]
 
@@ -60,7 +56,7 @@ func describePlace(game: Game; place: string): string =
 
 func addResearchers(page: var Page; game: Game; number: int) =
   ## The part of the list with this number, from 0.
-  let lines = boxArea.inside(boxMargin).rows(rows)
+  let lines = mainArea.inside(listMargin).rows(rows)
   for row, line in lines:
     let group = everyResearcher[number * rows + row]
     let columns = line.columns(columnWeights)
@@ -93,7 +89,7 @@ func creditsPage*(lettering: Lettering; game: Game; gameName: string; shown: int
   result.addSubtitle(if number == 0: tr"About ChampyToo"
                      elif words != "": tr"Development Team"
                      else: tr"Other Researchers")
-  result.addShade(boxArea)
-  if words != "": result.addParagraphs(textRow, words, style(large, silver))
+  result.addShade(mainArea)
+  if words != "": result.addParagraphs(mainArea.textRow, words, style(large, silver))
   else: result.addResearchers(game, number - developerPages - 1)
   result.addButtons(shown, count)

@@ -4,7 +4,7 @@
 
 import std/options
 import ../sim/[calendar, lists]
-import ../ui/[display, letters, notices, page]
+import ../ui/[display, messages, notices, page]
 import clickables
 
 type ShownGame* = ref object of RootObj

@@ -11,6 +11,7 @@ import sim/managers/[career_notes, manager_tables]
 import sim/matches/contests
 import ui/[display, menus]
 import world/worlds
+from addresses import careerAt, loadCareerAt, saveCareerAt
 
 export HistoryFile, historySizes
 
@@ -79,9 +80,10 @@ proc saveSlotNames*(computer: Computer) =
 # time in memory.
 
 const
-  places: array[HistoryFile, Address] = [0xA42B1C'u32, 0xA433C8, 0x19DB78, 0x9FAD40]
-  loadRoutines: array[HistoryFile, Address] = [0x3BDF4'u32, 0x3BF80, 0x3C65C, 0x3C804]
-  saveRoutines: array[HistoryFile, Address] = [0x3BE70'u32, 0x3BFFC, 0x3C6E8, 0x3C880]
+  places: array[HistoryFile, Address] = [matchAt, 0xA433C8'u32.listed, careerAt,
+                                        0x9FAD40'u32.listed]
+  loadRoutines: array[HistoryFile, Address] = [0x3BDF4'u32, 0x3BF80, loadCareerAt, 0x3C804]
+  saveRoutines: array[HistoryFile, Address] = [0x3BE70'u32, 0x3BFFC, saveCareerAt, 0x3C880]
 
 proc openItem(computer: Computer; file: HistoryFile; registers: Registers): DiskFile =
   ## The file at the place of an item. `eax` is the slot, `edx` the number of the item.
@@ -89,7 +91,7 @@ proc openItem(computer: Computer; file: HistoryFile; registers: Registers): Disk
   discard result.seek(registers.readShort(edx) * historySizes[file].size, fromStart)
 
 proc keepHistory(computer: Computer; file: HistoryFile) =
-  let (place, size) = (places[file].listed, historySizes[file].size)
+  let (place, size) = (places[file], historySizes[file].size)
   computer.standInFor(loadRoutines[file], proc (computer: Computer; registers: Registers) =
     let stored = computer.openItem(file, registers)
     computer.memory.writeBytes(place, stored.read(size))

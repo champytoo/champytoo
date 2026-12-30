@@ -1,15 +1,13 @@
 ## Games that begin in another season than 1997, as a database for it wants.
 
 import std/[options, os, sequtils]
-import helpers/[displays, folders, invented_worlds, suites]
+import helpers/[folders, invented_worlds, suites]
 import io/[game_files, official_databases]
-import play/doors
-import play/days/[everybody, football_year]
+import play/everybody
+import play/days/football_year
 import sim/random
 import sim/countries/tournaments
-import sim/managers/manager_tables
 import sim/start/entries
-import ui/lettering
 import world/soundness
 
 const later = DatabaseSeason(first: 2026, inFiles: 1997)
@@ -25,15 +23,9 @@ proc newWorldFor(season: DatabaseSeason): World =
 
 proc playSeason(world: World) =
   ## Until the next one has begun.
-  let gates = newDoors()
-  gates.enterHallOfFame = proc (people: seq[BestManager]) = discard
-  let people = world.newPeople(newQuietDisplay(readGameFonts().measure))
-  let year = people.newWorldYear(gates)
+  let (year, last) = (world.newYear, world.game.season)
   year.goOnAfterStart(isSavedGame = false)
-  let last = world.game.season
-  while world.game.season == last:
-    try: year.playStep
-    except UnfinishedStep: year.goOn(year.nextStep.get)
+  year.playUntil(proc (step: DayStep): bool = world.game.season != last)
 
 suite "the season of a database":
   test "is that of 1997 if no file says anything else that is possible":

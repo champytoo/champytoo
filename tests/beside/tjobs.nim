@@ -4,8 +4,7 @@ import std/[options, os, strutils]
 import helpers/[displays, pairs, prepared_teams, states, suites, walks, world_days]
 import host/[addresses, computer, live_game, processor, slots]
 import original_saves/original_memory
-import play/doors
-import play/days/everybody
+import play/[doors, everybody]
 import play/managers/job_days
 import play/teams/[opened_pages, team_pages]
 import sim/[lists, teams]
@@ -325,7 +324,7 @@ suite "the jobs of a world":
     var pages = 0
     for (path, date) in {
         seasonFolder / "1997-11": Date(year: 1997, month: 11, day: 20),
-        stateFolder / "seasons" / "france-italy-spain" / "1998-05":
+        {france, italy, spain}.seasonsFolder / "1998-05":
           Date(year: 1998, month: 5, day: 2),
         seasonFolder / "1998-06": Date(year: 1998, month: 6, day: 30)}:
       let jobs = newJobs(path, proc (memory: OriginalMemory) =

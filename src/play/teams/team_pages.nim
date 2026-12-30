@@ -3,14 +3,13 @@
 import std/options
 import ../../sim/[bugs, games, lists]
 import ../../sim/matches/[contests, match_ratings]
-import ../../sim/teams/[selection, team_kinds]
+import ../../sim/teams/[selection, team_search]
 import ../../ui/[display, names, page_parts, team_choice]
 import ../../world/[guests, match_traces, player_facts, worlds]
 import ../doors
 
 # --- Team pages ---
-# What the pages of teams, players and matches share: the world, the display, the doors to other
-# pages, and what is worked out for more than one of them.
+# The world, the display, the doors to other pages, and what is worked out for more than one page.
 
 type TeamPages* = ref object
   world*: World
@@ -21,22 +20,9 @@ type TeamPages* = ref object
 
 const
   mostWithDeadButton = 2 ## pages of competitions that can be open at the same time
-  bugsInMatches: array[OldMistake, Bug] = [
-    foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
-    leaningLeft: Bug.leaningLeft, staminaByExperience: Bug.staminaByExperience,
-    blamelessKeepers: Bug.blamelessKeepers, oneSidedFreeKicks: Bug.oneSidedFreeKicks,
-    strangersAtHome: Bug.strangersAtHome, penaltiesByDuel: Bug.penaltiesByDuel,
-    leaderByNumber: Bug.leaderByNumber, headersOnTheRun: Bug.headersOnTheRun,
-    unnoticedEmptyGoal: Bug.unnoticedEmptyGoal]
 
 func newTeamPages*(world: World; display: Display; doors: Doors; kept: set[Bug] = {}): TeamPages =
   TeamPages(world: world, display: display, doors: doors, kept: kept)
-
-func mistakes*(pages: TeamPages): set[OldMistake] =
-  ## What the rules of a match do wrongly, as a player wants these bugs of the original to stay.
-  result = {}
-  for mistake, bug in bugsInMatches:
-    if bug in pages.kept: result.incl mistake
 
 proc readReport*(pages: TeamPages): MatchReport =
   ## The match that is played, with all that is said about it. Those who have left the game since
@@ -57,14 +43,14 @@ proc settleChange*(pages: TeamPages; side: MatchSide): Option[Player] =
   ## Work out what a change of a team means for the match. If the captain does not play any more
   ## somebody else becomes it, and is returned.
   result = none(Player)
-  pages.world.withContest(Stage(), pages.mistakes, contest):
+  pages.world.withContest(Stage(), pages.kept, contest):
     let captain = contest.ensureCaptain(side)
     contest.judgeChange(side)
     if captain.isSome: result = some(contest.game.players[captain.get])
 
 proc ratePlayers*(pages: TeamPages) =
   ## Work out how good everybody in the match was so far.
-  pages.world.withContest(Stage(), pages.mistakes, contest):
+  pages.world.withContest(Stage(), pages.kept, contest):
     contest.rateEverybody(isFinal = false)
 
 proc canOpenCompetition*(pages: TeamPages): bool =

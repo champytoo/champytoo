@@ -5,7 +5,7 @@ import ../../sim/[bugs, games, teams]
 import ../../sim/clubs/neighbors
 import ../../sim/competitions/[fixtures, match_days]
 import ../../sim/matches/[grounds, matches]
-import ../../sim/teams/team_kinds
+import ../../sim/teams/team_search
 import ../../ui/[competition_info, display, languages, list_pages, match_news, page, page_parts]
 import ../../world/[bookkeeping, worlds]
 import ../doors
@@ -65,9 +65,7 @@ proc chooseOpponent*(planner: MatchPlanner; team: ClubId): Option[ClubId] =
 # --- Match messages ---
 # Telling the player about matches.
 
-const
-  drawButtonArea = area(0, 57, 101, 21)
-  drawTarget = 2
+const drawTarget = 2
 
 func toMessage(news: MatchNews; competition: CompetitionId): Message =
   Message(competition: some(competition), title: news.title, text: news.text)
@@ -80,7 +78,7 @@ proc tellAboutDraw(planner: MatchPlanner; competition: CompetitionId; news: Matc
   ## Show a message from which one can look at the whole draw and come back.
   let display = planner.display
   var buttons = newPage(display.lettering)
-  buttons.addBar(drawButtonArea, [barButton(some(drawTarget), @[tr"View Draw"], tiny)])
+  buttons.addBar(cornerButtonArea, [barButton(some(drawTarget), @[tr"View Draw"], tiny)])
   while true:
     if display.askAbout(news.toMessage(competition), buttons) == doneTarget: return
     display.visit: planner.showDraw(competition)
@@ -92,7 +90,7 @@ proc tell*(planner: MatchPlanner; competition: CompetitionId; news: Option[Match
   else: planner.display.tell(competition, news)
 
 # --- Arranging ---
-# Arranging matches: finding a day and a ground, telling the player, and moving what is in the way.
+# Finding a day and a ground, telling the player, and moving what is in the way.
 
 type Arrangement* = object
   ## A match that somebody wants to have.

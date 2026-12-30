@@ -2,15 +2,15 @@
 ## next season, and the news of when players may change clubs.
 
 import std/[options, sequtils, sets]
+import ../everybody
 import ../../sim/[calendar, teams]
 import ../../sim/clubs/club_years
 import ../../sim/matches/[permits, unseen_matches]
-import ../../sim/start/profiles
+import ../../sim/players/profiles
 import ../../sim/teams/squads
 import ../../sim/transfers/[market, squad_planning, transfer_windows, wages]
 import ../../ui/[competition_news, display, languages]
 import ../../world/[bookkeeping, record_books]
-import everybody
 
 export market, squad_planning
 

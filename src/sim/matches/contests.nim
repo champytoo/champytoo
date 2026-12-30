@@ -1,7 +1,7 @@
 ## A match while it is played: all that its rules know and change, and what can happen in it.
 
 import std/options
-import ../[games, random, teams]
+import ../[bugs, games, random, teams]
 import ../clubs/neighbors
 import ../players/skills
 import ../teams/lineups
@@ -90,26 +90,12 @@ type
        wonByAwayGoals, wonByPenalties, wonBySuddenDeath: discard
 
 # --- Contests ---
-# A match while it is played: all that its rules know and change, and who watches it.
+# The match itself, and the stage that it is played on.
 
 type
   Stage* = ref object of RootObj
     ## Where a match is played: whoever shows it, and what happens there by other rules. This one
     ## shows nothing. Whatever it changes of the contest counts from then on.
-  OldMistake* = enum
-    ## What the original does wrongly in a match, if it is to stay.
-    foulsForOther ## the man with the fouler's number on the other side tried the tackle
-    hushedCrowd ## home fans calm the visitors if there are more than the ground can hold
-    ratedOnce ## whoever went off is rated when somebody looks, and then never again
-    leaningLeft ## the left-back is mostly at the own goal, and runs from the left are longer
-    staminaByExperience ## the young have little of it, and the old as much as ever
-    blamelessKeepers ## no goalkeeper is marked down for letting in a weak shot
-    oneSidedFreeKicks ## nobody shoots with a free kick from the right in front of the goal
-    strangersAtHome ## only Asians feel at home in the team of their country
-    penaltiesByDuel ## a penalty is harder or easier by what came before the foul
-    leaderByNumber ## a leader only steadies those whose shirts have higher numbers
-    headersOnTheRun ## heading only helps those who run to another place to reach a high ball
-    unnoticedEmptyGoal ## a goalkeeper on the bench counts as if he were in goal
   Contest* = object
     game*: Game
     match*: Match
@@ -118,7 +104,7 @@ type
       ## the places that the skills were last worked out for
     random*: Random
     stage*: Stage
-    mistakes*: set[OldMistake]
+    kept*: set[Bug] ## of the original that stay
 
 method report*(stage: Stage; contest: var Contest; event: Event) {.base, gcsafe.} = discard
   ## Something happened in a match that is shown.
@@ -234,7 +220,7 @@ func isInGoal*(contest: Contest; side: MatchSide; shirt: int): bool =
 
 func isGoalEmpty*(contest: Contest; side: MatchSide): bool =
   ## Is nobody in goal, so that every shot on target goes in?
-  if unnoticedEmptyGoal in contest.mistakes: return not contest.team(side).hasGoalkeeper
+  if unnoticedEmptyGoal in contest.kept: return not contest.team(side).hasGoalkeeper
   for shirt in contest.shirtsOnPitch(side):
     if contest.isInGoal(side, shirt): return false
   true

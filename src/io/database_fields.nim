@@ -34,13 +34,14 @@ const
     "Blend": skills, "League Std": skills, "Standard": skills, "Board Conf.": 0 .. 100,
     "Goalkeeper": fits, "Sweeper": fits, "Defence": fits, "Anchor": fits, "Midfield": fits,
     "Support": fits, "Attack": fits, "Right Sided": fits, "Left Sided": fits, "Central": fits,
-    "Ability": levels, "Potential": notSet .. 200, "Motivating Abil": levels, "Judgement": levels,
-    "Adaptability": skills, "Aggression": skills, "Big-Occasion": skills, "Character": skills,
-    "Consistency": skills, "Creativity": skills, "Determination": skills, "Dirtyness": skills,
-    "Dribbling": skills, "Flair": skills, "Heading": skills, "Influence": skills,
-    "Inj Prone": skills, "Marking": skills, "Off the ball": skills, "Pace": skills,
-    "Passing": skills, "Positioning": skills, "Set Pieces": skills, "Shooting": skills,
-    "Stamina": skills, "Strength": skills, "Tackling": skills, "Technique": skills}.toTable
+    "Ability": levels, "Potential": notSet .. levels.b, "Motivating Abil": levels,
+    "Judgement": levels, "Adaptability": skills, "Aggression": skills, "Big-Occasion": skills,
+    "Character": skills, "Consistency": skills, "Creativity": skills, "Determination": skills,
+    "Dirtyness": skills, "Dribbling": skills, "Flair": skills, "Heading": skills,
+    "Influence": skills, "Inj Prone": skills, "Marking": skills, "Off the ball": skills,
+    "Pace": skills, "Passing": skills, "Positioning": skills, "Set Pieces": skills,
+    "Shooting": skills, "Stamina": skills, "Strength": skills, "Tackling": skills,
+    "Technique": skills}.toTable
   textFields = {
     "Date of Birth": date, "Birth Date": date, "Date Joined": month, "Contract Ends": month,
     "Date Started": month, "Ap/Club": month, "Ap/Int": month, "Division": anyDivision,
@@ -69,7 +70,7 @@ func ruleOf*(database: Database; kind: DatabaseKind; field: string): FieldRule =
     if kind == teamRecords: FieldRule(kind: countryOrContinent) else: FieldRule(kind: anyCountry)
   elif database.isText(field): FieldRule(kind: textFields.getOrDefault(field, freeText))
   elif field == "Reputation":
-    FieldRule(kind: wholeNumber, numbers: if kind == teamRecords: skills else: 0 .. 200)
+    FieldRule(kind: wholeNumber, numbers: if kind == teamRecords: skills else: levels)
   else:
     let most = database.mostNumber(field)
     let numbers = numberFields.getOrDefault(field, 0 .. most)
@@ -93,7 +94,7 @@ func isValid*(rule: FieldRule; text: string): bool =
   of wholeNumber:
     text.len <= 10 and text.allCharsInSet(Digits + {'-'}) and
       (try: text.parseInt in rule.numbers except ValueError: false)
-  else: true
+  of freeText, oneOf, anyDivision, anyCountry, anyClub, countryOrContinent: true
 
 func show*(database: Database; row: int; field: string): string =
   ## What a record has in a field.

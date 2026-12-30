@@ -10,6 +10,9 @@ const
   scoutCount* = 5
   shortlistSize* = 16
   personalities* = 256 ## a team, a manager and a scout each have one of so many, a number from 0
+  (purePassing*, passingStyle*, directStyle*, longBallStyle*) = (0, 1, 2, 3)
+    ## Styles of play. Nobody can choose the first one. The original gives it to all national teams
+    ## of the database that pass, but the computer lets them play as with the second one.
 
 type
   Continent* = enum
@@ -55,7 +58,7 @@ type
     noMatch, beforeMatch, duringMatch
   LeaguePlace* = object
     ## Where a club is in the table of a division.
-    season*: int ## the year it began in, or 1900 for none
+    season*: int ## the year it began in, or `noYear`
     division*: CompetitionId
     place*: int
   Club* = object
@@ -84,7 +87,7 @@ type
     capacity*, seats*, following*: int
     cash*: float ## at the beginning of the month
     wageLimit*: float ## the most that it pays a player for a week
-    accounts*: Accounts ## since then
+    accounts*: Accounts ## since the beginning of the month
     lastMonth*, thisSeason*, lastSeason*: Accounts ## for the page about its finances
     ticketHolders*: int ## fans who have paid for the whole season
     confidence*: int ## of the board in its manager, up to 10000
@@ -109,7 +112,7 @@ type
     borrowedThisSeason*: int
     shirts*: array[1 .. shirtCount, Shirt]
     currentFormation*: int ## the one last chosen, from 0
-    currentStyle*: int ## from 1
+    currentStyle*: int ## from `passingStyle` on
     captain*: int ## the number on his shirt, as for the others who have a duty
     isCaptainChosen*: bool
     corners*, penalties*, freeKicks*: int

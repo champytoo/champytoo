@@ -10,8 +10,8 @@ import original_saves/[competition_reader, original_memory]
 import play/doors
 import play/matches/match_host
 import play/teams/[opened_pages, team_pages]
-import ui/[display, letters, page]
-import play/days/everybody except Player
+import ui/[display, messages, page]
+import play/everybody except Player
 import play/days/football_year except Player
 import sim/games except Player
 import sim/matches/contests except EventKind, Player

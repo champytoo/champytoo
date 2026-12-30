@@ -10,8 +10,7 @@ type Typing* = object
   lastLetter*: Option[char] ## none if there is no letter yet, or one that no key has
 
 const
-  fieldsArea = area(20, 80, 601, 341)
-  field = fieldsArea.rows(5)[2] ## in the middle
+  field = tallArea.rows(5)[2] ## in the middle
   typedArea* = field
   promptArea = area(20, 184, 601, 24)
   noteBottom = promptArea.y - 8
@@ -47,8 +46,8 @@ func writeHelp(page: var Page; help: TypingHelp) =
     else:
       @[tr"Up and down change the letter. Right adds one, and left takes it away.",
         tr("<{select}> adds a space. <{accept}> is Done, and <{back}> is Cancel.",
-           select = help.controller.nameOf(selectButton), accept = help.controller.nameOf(
-               lowerButton),
+           select = help.controller.nameOf(selectButton),
+           accept = help.controller.nameOf(lowerButton),
            back = help.controller.nameOf(rightHandButton))]
   for i, row in helpArea.rows(rows.len): page.writeCentered(row, [rows[i]], style(small, white))
 

@@ -3,7 +3,7 @@
 import std/options
 import ../sim/[calendar, games]
 import ../sim/competitions/fixtures
-import display, languages, lettering, letters, page, wording
+import display, languages, lettering, messages, page, wording
 
 # --- Notices ---
 # Messages that more than one page has.
@@ -68,12 +68,7 @@ func address*(message: Message; answers: Answers; sender = none(Sender)): Letter
 # --- Day notes ---
 # Small notes at the upper right edge of whatever page is shown, while the days go by.
 
-const
-  rightEdge = 635
-  resultY = 57
-  leastWidth = 200
-  resultHeight = 18
-  margin = 20
+const leastWidth = 200 ## of a result
 
 type Note* = object
   ## A note, and the place where it is.
@@ -95,7 +90,6 @@ func showResult*(lettering: Lettering; names: array[MatchSide, string];
   ## How a match has ended.
   let text = names[homeSide] & " " & $goals[homeSide] & " " & names[awaySide] & " " &
     $goals[awaySide]
-  let width = max(leastWidth, lettering.width(text, tiny) + margin)
-  result = Note(page: newPage(lettering), area: area(rightEdge - width, resultY, width,
-                                                     resultHeight))
+  result = Note(page: newPage(lettering),
+                area: lettering.fitNote(text, noteRight, belowTitle, toLeft = true, leastWidth))
   result.page.addNote(result.area, text)

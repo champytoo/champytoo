@@ -1,15 +1,15 @@
 ## The draw of a cup: who is in it, in which order, and who meets whom.
 
 import std/[options, sequtils]
-import ../[bugs, clubs, games, lists, random]
+import ../[bugs, clubs, games, lists, random, teams]
 import rounds
 
 # --- Likely entrants ---
 # Which club of a country comes into a competition if nobody plays out who has earned it.
 
 type EntrantSearch* = object
-  nation*: ClubId ## whose clubs are meant
-  continent*: Option[Continent] ## instead of this, whose countries are
+  nation*: ClubId ## whose clubs are meant, if there is no `continent`
+  continent*: Option[Continent] ## whose countries are meant
   below*: Option[CompetitionId] ## only among the clubs that belong there
   taken*: seq[ClubId] ## these are in a competition already that they cannot be in too
   banned*: Option[ClubId]
@@ -123,31 +123,31 @@ func placeLastSeason(game: Game; club: Club; division: CompetitionId): int =
   if club.lastDivision.isNone: return cameDown
   let last = club.lastDivision.get
   for (country, playoffs) in [(netherlands, dutchPlayoffs), (belgium, belgianPlayoffs)]:
-    if club.nation == some(game.leagues[country].nations[0]) and last == game.famous[playoffs]:
+    if club.nation == some(game.nationOf(country)) and last == game.famous[playoffs]:
       return cameUp
   if int(last) > int(division): cameUp else: cameDown
 
 func orderByLastSeason*(game: Game; clubs: seq[ClubId]; division: CompetitionId): seq[ClubId] =
   ## The clubs of a division in the order in which a cup counts them.
-  var places: seq[tuple[club: ClubId; place: int]]
-  for club in clubs: places.add (club, game.placeLastSeason(game.clubs[club], division))
-  places.sortBySwapping(proc (one, other: tuple[club: ClubId; place: int]): bool =
-    one.place < other.place)
-  result = @[]
-  for entry in places: result.add entry.club
+  result = clubs
+  result.sortByWorth(clubs.mapIt(-game.placeLastSeason(game.clubs[it], division)))
 
 func isBetter(one, other: Rank): bool =
   one.isSome and (other.isNone or one.get < other.get)
 
+func tieOf(contenders: seq[Contender]; teams: seq[ClubId]; home, away: ClubId): Tie =
+  ## Two of the `teams`, which are those of the contenders in the same order.
+  Tie(home: contenders[teams.find(home)], away: contenders[teams.find(away)])
+
 func drawTies*(contenders: seq[Contender]; random: var Random): seq[Tie] =
   ## Draw everybody, always the home team first. Who is left alone has no match.
-  var teams, drawn: seq[ClubId]
-  for contender in contenders: teams.add contender.team.get
+  let teams = contenders.mapIt(it.team.get)
+  var drawn: seq[ClubId]
   result = @[]
   for _ in 1 .. teams.len div 2:
     let home = teams.drawOne(drawn, random)
     let away = teams.drawOne(drawn, random)
-    result.add Tie(home: contenders[teams.find(home)], away: contenders[teams.find(away)])
+    result.add contenders.tieOf(teams, home, away)
 
 func drawWithSeeds*(contenders: seq[Contender]; seeds: seq[ClubId]; seededTies: int;
                     random: var Random): seq[Tie] =
@@ -164,7 +164,7 @@ func drawWithSeeds*(contenders: seq[Contender]; seeds: seq[ClubId]; seededTies: 
     let hasSeeds = isSeeded and seeded.anyIt(it notin drawn)
     let one = teams.drawOne(drawn, random, if hasSeeds: seeded else: teams)
     let other = teams.drawOne(drawn, random, if isSeeded: others else: teams)
-    result.add Tie(home: contenders[teams.find(one)], away: contenders[teams.find(other)])
+    result.add contenders.tieOf(teams, one, other)
     if random.below(2) == 0: swap(result[^1].home, result[^1].away)
 
 func drawApart(contenders: seq[Contender]; seeds: seq[Seed]; seededTies: int;
@@ -180,7 +180,7 @@ func drawApart(contenders: seq[Contender]; seeds: seq[Seed]; seededTies: int;
     let one = teams.drawOne(drawn, random, pot(1))
     let isAway = random.below(2) == 1
     let other = teams.drawOne(drawn, random, pot(0))
-    result.add Tie(home: contenders[teams.find(one)], away: contenders[teams.find(other)])
+    result.add contenders.tieOf(teams, one, other)
     if isAway: swap(result[^1].home, result[^1].away)
 
 func drawSeedsApart*(contenders: seq[Contender]; seeds: seq[Seed]; random: var Random): seq[Tie] =
@@ -201,7 +201,7 @@ func drawRegional*(contenders: seq[Contender]; half: seq[ClubId]; random: var Ra
     let pot = if i < teams.len div 4: half else: teams
     let home = teams.drawOne(drawn, random, pot)
     let away = teams.drawOne(drawn, random, pot)
-    result.add Tie(home: contenders[teams.find(home)], away: contenders[teams.find(away)])
+    result.add contenders.tieOf(teams, home, away)
 
 func pairInOrder*(contenders: seq[Contender]): seq[Tie] =
   ## Each plays the one after it.

@@ -1,8 +1,9 @@
-## What all menus share: the game, where it is saved, turning pages, typing, and asking to save.
+## What all menus share: the game, where it is saved, choosing from a list, typing, and asking to
+## save.
 
 import std/options
 import ../../sim/[bugs, games, teams]
-import ../../sim/teams/team_kinds
+import ../../sim/teams/team_search
 import ../../ui/[display, languages, list_pages, menus, notices, page, page_parts, typing]
 import ../../world/[game_store, worlds]
 import ../doors
@@ -57,26 +58,7 @@ proc quitUnsaved*(menus: Menus) =
       text: tr"Quit without saving and return to the first menu?")):
     menus.doors.quitGame()
 
-# --- Page turning ---
-
-proc turn*(pages: var Pages; display: Display; number: int): bool =
-  ## Go to another page of a list, if this is one of the buttons for that.
-  result = number in [previousTarget, nextTarget]
-  if result:
-    let step = if number == nextTarget: 1 else: -1
-    pages.shown = display.turnPage(pages.shown, pages.count, step)
-
-proc browse*(display: Display; count: int; makePage: proc (pages: Pages): Page {.gcsafe.};
-             first = 1) =
-  ## Show the pages until the player leaves them. Each is made anew when it is shown.
-  var pages = Pages(shown: first, count: count)
-  while true:
-    display.show(makePage(pages))
-    while true: # until a button leads somewhere
-      let (number, shown) = (display.ask, pages.shown)
-      if number == doneTarget: return
-      if not pages.turn(display, number): break # the page of a club or a player was open
-      if pages.shown != shown: break
+# --- Choosing from a list ---
 
 proc pick*(display: Display; view: PickView): Option[int] =
   ## A row of a list, or `cornerRow` or `actionRow`; none if the player leaves it.

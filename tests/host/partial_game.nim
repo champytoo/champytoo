@@ -8,8 +8,7 @@ import original_saves/original_memory
 import sim/games
 
 # --- Partial game ---
-# The game for rules that are asked thousands of times a day, when reading all of it would take far
-# too long: of its lists, only what was asked for is there, and up to date.
+# Of the lists of this game, only what was asked for is there, and up to date.
 #
 # The rules do not know of it, they get an ordinary `Game`. So a bridge has to refresh all that its
 # rule looks at, before each time that the original asks for the rule.

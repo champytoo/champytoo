@@ -1,8 +1,8 @@
 ## Fouls, cards and injuries during a match.
 
 import std/options
-import ../players
-import ../players/bans
+import ../[bugs, players]
+import ../players/[bans, injuries]
 import contests, match_plans, permits, pitch
 
 type
@@ -51,7 +51,7 @@ func isCareful(contest: Contest; tackle: Tackle; situation: Situation): bool =
   let side = tackle.side.other
   # The original looks for the wearer among those of the last rating, and takes the first of all
   # players before it.
-  let wearer = if foulsForOther in contest.mistakes:
+  let wearer = if wrongFouler in contest.kept:
                  some(contest.team(side).appearances[tackle.opponent].wearer.get(PlayerId(0)))
                else: contest.clubOf(side).shirts[tackle.opponent].wearer
   template isBanned: bool =
@@ -66,8 +66,9 @@ func findFoul(contest: var Contest; tackle: Tackle; situation: Situation): Foul 
   let dirtiness = contest.wearerOf(side, tackle.opponent).attributes[dirtiness]
   let ease = if tackle.task == dribblePast: 3 else: 1
   let isCareful = contest.isCareful(tackle, situation)
-  proc isDrawn(random: var Random; least, step, limit: int): bool =
-    random.upTo(least - step * dirtiness) div ease <= limit
+  proc isDrawn(random: var Random; most, step, limit: int): bool =
+    ## The dirtier he is, the fewer numbers there are above the limit.
+    random.upTo(most - step * dirtiness) div ease <= limit
   template random: untyped = contest.random
   let isHarmless = not situation.isPenalty and not situation.isLastMan
   let badLimit = if isCareful: 0 else: 1
@@ -90,7 +91,7 @@ func isUnlucky(contest: var Contest; tackle: Tackle; limit: int): bool =
 
 proc hurt(contest: var Contest; side: MatchSide; shirt: int; isHead: bool) =
   ## Somebody is injured. He may go on, but it costs him strength.
-  const (shortInjury, seriousInjury, longInjury) = (4, 8, 15) # days
+  const (shortInjury, seriousInjury) = (4, 8) # days
   let id = contest.clubOf(side).shirts[shirt].wearer.get
   template player: untyped = contest.game.players[id]
   contest.stage.injure(contest, id, isHead)
@@ -114,10 +115,10 @@ proc hurt(contest: var Contest; side: MatchSide; shirt: int; isHead: bool) =
 proc showCard(contest: var Contest; side: MatchSide; shirt: int; card: Card) =
   contest.report(Event(kind: cardShown, side: side, shirt: shirt, card: card))
 
-proc sendOff(contest: var Contest; side: MatchSide; shirt, points: int) =
-  ## Send somebody off, and remember for how much the association will ban him.
+proc sendOff(contest: var Contest; side: MatchSide; shirt, matches: int) =
+  ## Send somebody off, and remember for how many matches the association will ban him.
   template appearance: untyped = contest.team(side).appearances[shirt]
-  appearance.redCard = points
+  appearance.redCard = matches
   appearance.status = sentOff
   appearance.minuteOff = contest.match.minuteToNote
   inc contest.team(side).sentOffCount
@@ -155,14 +156,14 @@ proc punish(contest: var Contest; side: MatchSide; shirt: int; foul: Foul; isLas
       foul == dissent and not random.isOneIn(10): contest.warn(side, shirt)
   elif foul == dissent or foul == badFoul and not random.isOneIn(10): contest.book(side, shirt, 4)
   elif foul in {badFoul, violence}:
-    let points = if foul == badFoul or not random.isOneIn(5): 3 else: random.below(4) + 3
+    let matches = if foul == badFoul or not random.isOneIn(5): 3 else: random.below(4) + 3
     contest.showCard(side, shirt, redCard)
-    contest.sendOff(side, shirt, points)
+    contest.sendOff(side, shirt, matches)
 
 func findRestart(contest: var Contest; zone: Zone; isPenalty: bool): Restart =
   ## What a foul gives. Somebody can shoot with a free kick near the goal. The original is wrong by
   ## one zone, and has those at the left.
-  let nearGoal = if oneSidedFreeKicks in contest.mistakes: {Zone(18), Zone(21), Zone(22)}
+  let nearGoal = if oneSidedFreeKicks in contest.kept: {Zone(18), Zone(21), Zone(22)}
                  else: shootingZones
   if isPenalty: penaltyKick
   elif zone in nearGoal and contest.random.isOneIn(2): freeKickNearGoal
@@ -174,7 +175,7 @@ proc giveFoul(contest: var Contest; tackle: Tackle; foul: Foul; situation: Situa
   let side = tackle.side.other
   if given != penaltyKick: inc contest.team(tackle.side).freeKicks
   contest.report(Event(kind: setPieceGiven, side: tackle.side, given: given))
-  let blamed = if foulsForOther in contest.mistakes: tackle.side else: side
+  let blamed = if wrongFouler in contest.kept: tackle.side else: side
   contest.team(blamed).appearances[tackle.opponent].tallies[tackles].tried += 2
   contest.punish(side, tackle.opponent, foul, situation.isLastMan)
 

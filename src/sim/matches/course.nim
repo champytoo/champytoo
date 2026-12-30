@@ -53,10 +53,10 @@ proc challenge(contest: var Contest; ball: var Ball): Duel =
 
 proc judgeMistake(ball: var Ball; duel: var Duel) =
   ## A defender who puts up no fight in front of his goal makes a chance for the others.
-  const (none, weak) = (6, 100)
+  const (hardlyAny, weak) = (6, 100) ## resistance, and strength
   if duel.opponent.isNone or duel.resistance >= noticed or duel.resistance > duel.strength or
       ball.target notin inFrontOfGoal: return
-  ball.chance = if duel.man.isNone or duel.resistance < none and duel.strength < weak: blunder
+  ball.chance = if duel.man.isNone or duel.resistance < hardlyAny and duel.strength < weak: blunder
                 else: goodChance
   duel.strength *= 2
 

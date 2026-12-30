@@ -11,6 +11,7 @@ const
   captainShare = 5 ## how much more than another he counts
   managerShare = 5
   usualSpirit = 10
+  levelPerSpirit = 3
   greatestSlump = 50 ## how far below his ability somebody can count as
   fullEffort = 100
   allFans = 100 ## percent
@@ -25,7 +26,7 @@ func findShare(contest: Contest; side: MatchSide; player: Player; slump: int): i
           mostSkill)
     else:
       let strangeness = contest.game.countStrangeness(id, player, limit,
-                                                      strangersAtHome in contest.mistakes)
+                                                      contest.kept)
       (player.settled + 20 * player.attributes[influence]) div 25 - strangeness
   min(basis, limit) * (greatestSlump + slump)
 
@@ -79,20 +80,25 @@ func judgeTeam*(contest: var Contest; side: MatchSide) =
     let weight = spirit.total.weight - spirit.shares[shirt].weight
     let others = if weight == 0: usualSpirit
                  else: (spirit.total.value - spirit.shares[shirt].value) div weight
-    team.appearances[shirt].level = team.appearances[shirt].ownLevel + 3 * (others - usualSpirit)
+    team.appearances[shirt].level = team.appearances[shirt].ownLevel +
+      levelPerSpirit * (others - usualSpirit)
   team.standing = if count > 0: sum div count else: 0
 
 func findEffort(contest: Contest; side: MatchSide): int =
   ## A team that leads against a weaker one takes it easy, the sooner the better its last matches.
+  const
+    goalWorth = 20 ## as a difference in standing
+    (safeForCountry, safeForClub) = (7, 5) ## goals, or fewer after good matches
+    (leastIfWinning, leastIfAhead) = (60, 75) ## with a lead today, or only from the first leg
   template team: untyped = contest.team(side)
   template opponent: untyped = contest.team(side.other)
   let lead = contest.match.leadOf(side)
-  let advantage = team.standing - opponent.standing + 20 * lead
-  let safeLead = (if contest.clubOf(side).isNational: 7 else: 5) -
+  let advantage = team.standing - opponent.standing + goalWorth * lead
+  let safeLead = (if contest.clubOf(side).isNational: safeForCountry else: safeForClub) -
     contest.clubOf(side).recentForm div 33
   let least = if lead < safeLead: fullEffort
-              elif team.goals > opponent.goals: 60
-              else: 75
+              elif team.goals > opponent.goals: leastIfWinning
+              else: leastIfAhead
   max(least, min(fullEffort, 140 - 5 * advantage div 8))
 
 func judgeEfforts*(contest: var Contest) =
@@ -115,13 +121,15 @@ func isHostile(contest: Contest): bool =
 
 func findNoise(contest: Contest): int =
   ## How much the crowd frightens the away side.
+  const farFromHome = 5
   let fans = contest.team(homeSide).fans
   let part = 100 * fans div contest.match.attendance
-  let share = if hushedCrowd in contest.mistakes: wrapByte(part) else: min(part, allFans)
-  min(16 * share div 25 - 33, fans div 1000 + 10) + (if contest.isAbroad: 5 else: 0)
+  let share = if hushedCrowd in contest.kept: wrapByte(part) else: min(part, allFans)
+  min(16 * share div 25 - 33, fans div 1000 + 10) + (if contest.isAbroad: farFromHome else: 0)
 
 func judgeSkills*(contest: var Contest; side: MatchSide) =
-  ## Work out what everybody can do who has another place than before.
+  ## Work out what everybody can do who has another place than before. The counts of where the team
+  ## won and defended the ball begin anew.
   let noise = if side == awaySide and contest.isHostile: some(contest.findNoise) else: none(int)
   contest.team(side).zonesWon = default(ZoneCounts)
   contest.team(side).zonesDefended = default(ZoneCounts)

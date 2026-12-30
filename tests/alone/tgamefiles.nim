@@ -103,10 +103,11 @@ const
 
 func toPcx(width, height: int; pixels: string; colors = 256): string =
   ## A picture of the kind that the photos are.
+  const (rightAt, bottomAt, planesAt, lineSizeAt) = (8, 10, 65, 66)
   result = repeat('\0', headerSize)
-  for (at, value) in [(8, width - 1), (10, height - 1), (66, width)]:
+  for (at, value) in [(rightAt, width - 1), (bottomAt, height - 1), (lineSizeAt, width)]:
     result.write at, uint16(value and 0xFFFF)
-  result[65] = '\1'
+  result[planesAt] = '\1'
   result.add pixels & repeat('\x20', 3 * colors)
 
 proc newPhotosWith(file, contents: string): Photos =

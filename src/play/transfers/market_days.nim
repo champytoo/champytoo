@@ -1,9 +1,9 @@
 ## A day of the market: clubs and players decide about all deals, and new ones begin.
 
 import std/[options, strutils]
+import ../everybody
 import ../../sim/transfers/shopping
 import ../../ui/[languages, names]
-import ../days/everybody
 import bidding, contract_offer, signing, trade
 
 # --- Club decision ---

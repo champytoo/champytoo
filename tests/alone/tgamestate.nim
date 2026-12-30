@@ -9,7 +9,6 @@ import sim/competitions/rounds
 import world/[bookkeeping, game_store, player_facts, soundness, worlds]
 
 # --- A world ---
-# The state of a game without the original.
 
 const
   (tuesday, wednesday) = (Date(year: 1998, month: 3, day: 10), Date(year: 1998, month: 3, day: 11))
@@ -129,17 +128,18 @@ suite "the books of a world":
     expect AssertionDefect: world.takeBackGame(other)
     check world.game.clubs.len == 1
   test "have the latest of a manager first, and forget nothing":
+    const seasons = mostNotes + 2 # two more than the original has room for
     let world = World()
     world.game.clubs.add Club()
     world.game.clubs.add Club(manager: some(ManagerId(0)))
     world.game.today = some(tuesday)
     world.managerNotes.add @[]
-    for season in 1 .. 502:
+    for season in 1 .. seasons:
       world.game.seasonsBegun = season
       world.noteInCareer(world.game, arsenal, CareerNote(event: soldPlayer))
     let notes = world.managerNotes[ManagerId(0)]
-    check notes.len == 502
-    check (notes[0].season, notes[^1].season) == (502, 1)
+    check notes.len == seasons
+    check (notes[0].season, notes[^1].season) == (seasons, 1)
     check (notes[0].team, notes[0].date) == (some(arsenal), tuesday)
 
 # --- Soundness ---

@@ -8,8 +8,8 @@ import original_saves/[competition_reader, fixture_reader, game_reader, history_
 import sim/[bugs, games, random]
 import sim/competitions/fixtures
 import sim/matches/[matches, permits]
-import sim/players/[bans, health, injuries, new_players]
-import sim/start/[beginnings, missing_facts, profiles]
+import sim/players/[bans, health, injuries, new_players, profiles]
+import sim/start/[beginnings, missing_facts]
 import sim/teams/[availability, squad_filling, squads]
 
 # --- Completion bridge ---
@@ -52,7 +52,7 @@ proc write*(memory: OriginalMemory; exchange: Exchange) =
 func readAccident(registers: Registers): Accident =
   ## `edx` is the area, or from 2 on the least number of days, `ebx` the injury, and `ecx` says if
   ## it was in a match, or how many more days it can last.
-  let number = int(cast[int8](registers[ebx] and 0xFF))
+  let number = registers.readByte(ebx)
   let area = int(registers[edx] and 0xFF)
   let more = int(registers[ecx] and 0xFF)
   let isPlanned = area > ord(high(Area))
@@ -211,9 +211,6 @@ const
   (cupTiedAnswer, justMovedAnswer) = (1'i32, 2'i32)
   noCompetition = -1
 
-func readCompetition(registers: Registers; register: Register): int =
-  int(cast[int8](registers[register] and 0xFF))
-
 proc permitPlayers*(computer: Computer) =
   ## Take over from now on. `eax` is the player.
   let permits = newPermits(computer.memory)
@@ -221,13 +218,13 @@ proc permitPlayers*(computer: Computer) =
   computer.standInFor(isAwayAt, proc (computer: Computer; registers: Registers): int32 =
     int32(permits.isAwayWithCountry(player)))
   computer.standInFor(findCupBarAt, proc (computer: Computer; registers: Registers): int32 =
-    let competition = CompetitionId(registers.readCompetition(ebx))
+    let competition = CompetitionId(registers.readByte(ebx))
     let bar = permits.findCupBar(player, ClubId(registers.readShort(edx)), competition)
     if bar == some(cupTied): cupTiedAnswer
     elif bar == some(justMoved): justMovedAnswer
     else: 0'i32)
   computer.standInFor(findBanAt, proc (computer: Computer; registers: Registers): int32 =
-    let number = registers.readCompetition(edx)
+    let number = registers.readByte(edx)
     let competition = if number == noCompetition: none(CompetitionId)
                       else: some(CompetitionId(number))
     int32(ord(permits.findBan(player, competition))))

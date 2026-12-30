@@ -36,8 +36,7 @@ const
 
 func assess(game: Game; id: ClubId): Business =
   template club: untyped = game.clubs[id]
-  let known = club.squadQuality div 2 + 5 * (club.reputation + club.extraReputation)
-  let withMoney = known + club.wealth
+  let withMoney = club.standing(low(int), high(int)) + club.wealth
   Business(isReal: game.isReal(id), isPlayed: game.isPlayed(id),
            isLedByHuman: game.isLedByHuman(id), tier: game.findTier(id), standing: club.standing,
            fairStanding: club.standing(fairest.a, fairest.b),
@@ -102,8 +101,7 @@ func areRivals*(market: Market; one, other: ClubId): bool =
   ## Are they from the same town, or well known to hate each other?
   for rivals in market.game.greatRivals:
     if one in rivals and other in rivals: return true
-  market[one].country == market[other].country and
-    market.club(one).town == market.club(other).town
+  market.game.isNeighbor(one, other)
 
 func homesickness*(market: Market; player: Player; club: ClubId): int =
   ## How much he minds, below 0, that a club is far from his own. Some do not mind at all.

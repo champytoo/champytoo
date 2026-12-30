@@ -21,16 +21,6 @@ type
     busyRounds*: Slice[int] ## on whose days no league plays
     leastSeats*: int ## of the ground of the final
 
-func seat(group, line: int): GroupSeat = GroupSeat(group: group, line: line)
-
-func twoLegs(stage: RoundStage; first, second: SeasonDay; number: int): seq[PlannedRound] =
-  ## Two rounds from this number on, each of which has to be over before the next one.
-  @[planned(stage, first.day, first.month, noDecider, number + 1, firstLeg),
-    planned(stage, second.day, second.month, awayGoalsAndExtraTime, number + 2, secondLeg)]
-
-func finalOn(day, month: int): PlannedRound =
-  planned(final, day, month, extraTimeAndPenalties, 0, singleMatch, onFixedGround)
-
 const
   bannedClub = "Anderlecht"
   bannedIn = 1998

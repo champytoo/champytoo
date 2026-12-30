@@ -18,7 +18,6 @@ ALLOWED = {
     # The beginnings of the names of photos.
     *(('src/ui/competition_menus.nim', name) for name in (
         'INT_', 'EUR_', 'ENG_', 'SCO_', 'ITA_', 'GER_', 'FRE_', 'SPA_', 'HOL_', 'BEL_', 'POR_')),
-    ('src/ui/pictures.nim', None),
     # These tell screens apart, and nobody reads them.
     ('src/ui/competition_tables.nim', 'Tables'),
     ('src/ui/fixtures.nim', 'Days'),
@@ -31,10 +30,7 @@ ALLOWED = {
     *(('src/world/game_store.nim', f'ChampyToo {name}\\n') for name in (
         'settings', 'game options', 'preferences', 'match speed', 'look of a CRT', 'hall of fame')),
     ('src/world/game_store.nim', 'ChampyToo saved game\\n'),
-    ('src/play/matches/match_show.nim', 'Goal for'),
     ('src/play/menus/game_shelf.nim', 'ChampyToo game in progress\\n'),
-    ('src/play/menus/database_editor.nim', 'UK Long Name'),
-    ('src/play/menus/database_editor.nim', 'Second Name'),
     ('src/ui/lettering.nim', None),
     # What 95/96 and 96/97 called some countries, which only finds them.
     *(('src/original_saves/original_folder.nim', name) for name in (

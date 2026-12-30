@@ -30,6 +30,7 @@ const
   firstCode = 32
   lastCode = 255
   (heightAt, firstCodeAt, lastCodeAt, widthsAt) = (0x58, 0x5F, 0x60, 0x76)
+  entrySize = 4 ## of a letter in the table there: its width and where its columns begin
   columnWidth = 8
   narrow = {' ', '.', ',', ':', ';', '!', '\''}
 
@@ -55,7 +56,8 @@ func ends(shape: Shape; stroke: Stroke): array[4, int] =
   of fallingDown: [shape.center, shape.middle, shape.right, shape.bottom]
 
 func pixelsOf(letter: char; width, rise, capital: int): seq[(int, int)] =
-  ## The points of a letter. Small ones are lower than capitals, and have the same strokes.
+  ## The points of a letter. Small ones are lower than capitals, and have the same strokes. Those
+  ## beyond ASCII are all boxes.
   let start = if letter in LowercaseLetters: rise + capital div 4 else: rise
   let shape = Shape(right: width - 2, center: (width - 2) div 2, top: start,
                     middle: (start + rise + capital - 1) div 2, bottom: rise + capital - 1)
@@ -79,14 +81,14 @@ func toColumns(pixels: seq[(int, int)]; width, height: int): string =
 func makeFont*(rise, capital: int): string =
   ## A `.FNT` file whose capitals are so high, with so much room above them.
   let height = rise + capital + rise
-  result = '\0'.repeat(widthsAt + (lastCode - firstCode + 1) * 4)
+  result = '\0'.repeat(widthsAt + (lastCode - firstCode + 1) * entrySize)
   result.write heightAt, uint16(height)
   result.write firstCodeAt, uint8(firstCode)
   result.write lastCodeAt, uint8(lastCode)
   for code in firstCode .. lastCode:
     let letter = char(code)
     let width = if letter in narrow: capital div 3 + 1 else: capital * 2 div 3 + 1
-    let entry = widthsAt + 4 * (code - firstCode)
+    let entry = widthsAt + entrySize * (code - firstCode)
     result.write entry, uint16(width)
     result.write entry + 2, uint16(result.len)
     result.add letter.pixelsOf(width, rise, capital).toColumns(width, height)
@@ -169,7 +171,7 @@ func makeExtraNames*(maker: var NameMaker; teams: TeamList): string =
 func sized(text: string): string = char(text.len) & text.encode
 
 func toCareer(player: Person; random: var Random): string =
-  ## The last five years, all at the same club.
+  ## The last five years, all at the same club, with the matches and goals of each.
   result = sized(player.family & "," & player.first) & player.country.sized &
     player.birthday.sized & char(player.caps) & char(player.goals)
   let lacksYear = random.isOneIn(lostYears)
@@ -209,8 +211,7 @@ func makeHall*(maker: var NameMaker; teams: TeamList): string =
   best.toFile
 
 # --- Invented game ---
-# A whole folder of files for ChampyToo to play with that has nothing of the original: its clubs and
-# people are made up, all from one number.
+# All files together. The same number always makes the same ones.
 
 const
   letterSizes = [(2, 9), (3, 10), (4, 12), (5, 14), (6, 17), (9, 17), (9, 17)]
@@ -219,11 +220,12 @@ const
     ## The game takes any, and does without one that is missing.
   summerPhotos = 49 ## for the months of a tournament
   noteFile = "INVENTED.TXT"
+  markFactor = 0x01000193'u32 ## that of the checksum called FNV-1a
 
 type FileMark = distinct uint32 ## a small number that stands for all that is in the files
 
 func mix(mark: var FileMark; text: string) =
-  for letter in text: mark = FileMark((uint32(mark) xor uint32(ord(letter))) * 0x01000193'u32)
+  for letter in text: mark = FileMark((uint32(mark) xor uint32(ord(letter))) * markFactor)
 
 proc isInvented*(folder: string): bool = fileExists(folder / noteFile)
 

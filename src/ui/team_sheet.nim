@@ -1,7 +1,6 @@
 ## The messages about the teams that are named for a match.
 
-import ../sim/matches/contests
-import ../sim/teams/team_sheets
+import ../sim/matches/[contests, team_sheets]
 import ../sim/players/bans
 import display, languages, names, wording
 from std/sequtils import mapIt

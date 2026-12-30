@@ -3,12 +3,12 @@
 import std/[options, os, sequtils]
 import invented_worlds, recordings
 import sim/[lists, random]
-import sim/players/[health, injuries]
-import sim/start/[missing_facts, profiles]
+import sim/players/[health, injuries, profiles]
+import sim/start/missing_facts
 import sim/transfers/[joining, market, moves, wages, worth]
 import world/[bookkeeping, jobs]
 import sim/teams except Player
-import sim/managers/boards except Outlook
+import sim/managers/boards
 from ../invented/made_up_names import between
 
 # --- Invented market ---
@@ -21,7 +21,7 @@ type
     player*: PlayerId
     club*: ClubId
     worth*: WorthOf
-    outlook*: Outlook
+    term*: ContractTerm
     isLoan*, isDesperate*, countsSettled*: bool
   Answers* = object
     worth*, wage*, wageLimit*: float
@@ -45,7 +45,7 @@ func pickClub(game: Game; chance: var Random): ClubId =
 
 func ask*(game: Game; id: PlayerId; chance: var Random): Question =
   Question(player: id, club: game.pickClub(chance), worth: WorthOf(chance.below(3)),
-           outlook: Outlook(chance.below(2)), isLoan: chance.isOneIn(2),
+           term: ContractTerm(chance.below(2)), isLoan: chance.isOneIn(2),
            isDesperate: chance.isOneIn(3), countsSettled: chance.isOneIn(3))
 
 func answer*(market: var Market; question: Question; random: var Random): Answers =
@@ -55,7 +55,7 @@ func answer*(market: var Market; question: Question; random: var Random): Answer
   result.worth = market.estimateWorth(id, question.worth, some(club), random)
   result.wage = market.demandWage(id, club)
   result.wageLimit = market.limitWage(id, club, random)
-  result.contract = market.demandContract(id, club, question.outlook)
+  result.contract = market.demandContract(id, club, question.term)
   let refusal = market.findRefusal(Enquiry(player: id, buyer: club, isLoan: question.isLoan),
                                    random)
   let reluctance = market.findReluctance(Invitation(player: id, buyer: club,
@@ -258,7 +258,7 @@ proc exchangeManagers(world: World; part: int) =
   ## Hear all boards, and let the managers of these teams change places.
   template game: untyped = world.game
   for id in game.teamsIn(part):
-    game.clubs[id].note(game.security(id, overflows = true), game.demands(id))
+    game.clubs[id].note(game.security(id, {overflowingTrust}), game.demands(id))
   for post in game.newPosts(part): world.fill(post)
 
 proc perform*(world: World; rule: InventedRule; part: int) =

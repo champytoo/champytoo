@@ -32,7 +32,7 @@ proc ask(computer: Computer; question: Question): Answers =
   result.worth = computer.callForFraction(worthAt, {eax: id, edx: ord(question.worth), ebx: club})
   result.wage = computer.callForFraction(wageAt, {eax: id, edx: club})
   result.wageLimit = computer.callForFraction(wageLimitAt, {eax: club, edx: id})
-  computer.call(demandContractAt, {eax: id, edx: club, ebx: ord(question.outlook) + 1, ecx: 0})
+  computer.call(demandContractAt, {eax: id, edx: club, ebx: ord(question.term) + 1, ecx: 0})
   openRecord(computer.memory.place(demandAt, contractSize), contractSize, isWriting = false)
     .exchange(result.contract)
   let owner = int(computer.memory.readPlayer(question.player).club.get)

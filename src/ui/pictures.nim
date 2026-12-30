@@ -5,7 +5,6 @@ import ../sim/clubs
 import areas, colors
 
 # --- Pictures ---
-# Pictures in 256 colors, as the game has them.
 
 const
   pictureWidth* = 640 ## of a whole page

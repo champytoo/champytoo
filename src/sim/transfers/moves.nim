@@ -84,6 +84,7 @@ type
     noteTeam*: proc (market: var Market; id: PlayerId; team: ClubId; arrival: Option[Arrival])
       {.noSideEffect, gcsafe.} ## Go on with it at a club, and count what he did there this season.
     closeCareer*: proc (id: PlayerId) {.noSideEffect, gcsafe.}
+      ## Put it back. Only the original has to, which has room for one at a time.
     readNames*: proc (market: Market; id: PlayerId): PlayerNames {.noSideEffect, gcsafe.}
     findCups*: proc (market: Market; club: ClubId): EuropeanCups {.noSideEffect, gcsafe.}
     readEligibilities*: proc (id: PlayerId): Eligibilities {.noSideEffect, gcsafe.}
@@ -235,6 +236,7 @@ func transfer*(market: var Market; move: Move; books: Books; random: var Random)
   player.refusedOffer = 0
   if not isWithinClub:
     market.bar(MoveNews(move: move, oldClub: oldClub, kind: waitsForSeason), books, random)
+  # He is glad about it, above all if he did not play.
   market.changeMorale(id, (100 - player.settled) * 10 div 100 + 10, random)
   for club in market.game.clubs.ids:
     if not market[club].isLedByHuman or club == newClub:
@@ -251,7 +253,7 @@ func bringAlong*(market: var Market; id: PlayerId; club: ClubId; books: Books;
                  random: var Random) =
   ## A new manager who still plays comes to his club as a player too.
   template member: untyped = market.game.players[id]
-  let contract = market.offerContract(id, club, member.findOutlook, random)
+  let contract = market.offerContract(id, club, member.wishedTerm, random)
   member.replaceContract(contract)
   market.transfer(Move(player: id, newClub: club, kind: asPlayerManager, contract: contract,
                        becomesManager: true), books, random)

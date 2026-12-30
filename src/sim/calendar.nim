@@ -12,7 +12,10 @@ type
     sunday = "Sun", monday = "Mon", tuesday = "Tue", wednesday = "Wed", thursday = "Thu",
     friday = "Fri", saturday = "Sat"
 
-const longAgo* = Date(year: 1900) ## for a date that nobody has written down
+const
+  noYear* = 1900 ## stands for a year that nobody has written down
+  longAgo* = Date(year: noYear) ## the same for a date
+  weekend* = {saturday, sunday}
 
 func monthDays*(year, month: int): int = getDaysInMonth(mJan.after(month - 1), year)
 
@@ -101,7 +104,7 @@ func dateFor*(day: SeasonDay; season: int): Date =
 func nextWorkingDay*(date: Date): Date =
   ## The first day after a date that is not on a weekend.
   result = date.dayAfter
-  while result.weekday in {saturday, sunday}: result = result.dayAfter
+  while result.weekday in weekend: result = result.dayAfter
 
 func isEasterMonday(date: Date): bool =
   ## The one after the second Friday in April. That is not always when Easter is.
@@ -115,9 +118,8 @@ func isChristmas*(date: Date): bool = date.month == 12 and date.day in 24 .. 25
 func isHoliday*(date: Date; forgetsNewYear = false): bool =
   ## Do leagues play on such a day even if it is not a Saturday? The original knows the Monday after
   ## a New Year's Day on a weekend, but forgot New Year's Day itself.
-  let weekday = date.weekday
   case date.month
-  of 12: date.day == 26 or date.day == 27 and date.dayBefore.dayBefore.weekday in {sunday, saturday}
+  of 12: date.day == 26 or date.day == 27 and date.dayBefore.dayBefore.weekday in weekend
   of 1:
     let newYear = Date(year: date.year, month: 1, day: 1).weekday
     case newYear
@@ -125,5 +127,5 @@ func isHoliday*(date: Date; forgetsNewYear = false): bool =
     of sunday: date.day == 2
     else: date.day == 1 and not forgetsNewYear
   of 4: date.isEasterMonday
-  of 5: weekday == monday and date.day <= 7
+  of 5: date.weekday == monday and date.day <= 7
   else: false

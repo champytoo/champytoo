@@ -14,9 +14,7 @@ import sim/games except Player
 # The pages with a message and with a question, against the original's.
 
 const
-  yesControl = 1
   (headingAt, titleAt, textAt) = (messagePlace, messagePlace + 0x100, messagePlace + 0x200)
-  colorsAt = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed]
   longText = "This text is about as long as the longest ones of the game, so that it needs " &
              "several rows of a page. >Is this a paragraph of its own ? Yes, it is !  >And another."
   allAnswers = [0, 1, 2, -2] ## for the last, the original waits elsewhere
@@ -173,21 +171,20 @@ suite "money":
 # ChampyToo's page for choosing a team against the original's.
 
 const
-  kindAt = 0x4F00000'u32 ## where the original has nothing
+  kindAt = spareMemory
   nothing = 0xFFFF
   kindCount = 7
   firstKindControl = 80
   secondPageControl = 51
-  arsenal = 592
   somePlayerNumber = 1
   countryCount = 9
   mostCountries = 3 ## that the game lets be played at once
   divisionCodeCount = 79
   divisionCount = 24
-  managerAt = 0x25
-  england = 755
+  managerAt = 0x25'u32 ## in the record of a club
+  england = ClubId(755)
   humanTeamsKind = 8'u8 ## which no button is for
-  holidayAt = 0x18CDC2'u32.listed
+  holidayAt = 0x18CDC2'u32.listed ## whether the first person is on holiday
 
 proc ask(pair: Pair; kind: uint8; only, excluded: int; where: string): Answer =
   for player in [pair.original, pair.ours]: player.computer.memory.write(kindAt, kind)
@@ -207,7 +204,7 @@ proc followRequest(pair: Pair; kind: uint8; only, excluded: int) =
 
 proc checkRequests(pair: Pair) =
   ## All that the original's own pages ask for.
-  for (only, excluded) in [(nothing, nothing), (0, arsenal), (1, arsenal), (1, nothing)]:
+  for (only, excluded) in [(nothing, nothing), (0, int(arsenal)), (1, int(arsenal)), (1, nothing)]:
     pair.followRequest(1, only, excluded)
   pair.followRequest(0, nothing, somePlayerNumber)
 
@@ -242,8 +239,8 @@ suite "the choice of a team":
     onHoliday.checkRequests
     onHoliday.close
     let leading = newPair(mainMenu, proc (memory: OriginalMemory) =
-      let manager = memory.read(clubsAt + uint32(arsenal * clubSize + managerAt), int16)
-      memory.write(clubsAt + uint32(england * clubSize + managerAt), manager))
+      let manager = memory.read(arsenal.placeOf.address + managerAt, int16)
+      memory.write(england.placeOf.address + managerAt, manager))
     leading.checkKinds("leading England")
     leading.followRequest(humanTeamsKind, nothing, nothing)
     leading.close
@@ -320,13 +317,13 @@ proc findNamed(game: Game): ClubId =
 proc compareAll() =
   let memory = restore(mainMenu).computer.memory
   let game = memory.readGame
-  let manager = game.clubs[ClubId(592)].manager.get
+  let manager = game.clubs[arsenal].manager.get
   let foreign = float(memory.findForeignName)
   var players: seq[Fact] = @[(12, @[foreign, foreign, 620, 4, 0, 0, 0])]
   for deal in deals:
     for event in [11, 12]: players.add (event, deal)
-  read(manager, ClubId(592), jobs & others & players)
-  read(manager, ClubId(592), game.findCups)
+  read(manager, arsenal, jobs & others & players)
+  read(manager, arsenal, game.findCups)
   let nation = game.findCountry
   read(game.clubs[nation].manager.get, nation, jobs)
   let named = game.findNamed
@@ -341,7 +338,7 @@ proc compareOthers() =
   read(game.clubs[chelsea].manager.get, chelsea, @[])
   for id, manager in game.managers.items:
     if manager.club.isNone and manager.nationalTeam.isNone and manager.secondName != "":
-      read(ManagerId(id), ClubId(592), @[])
+      read(ManagerId(id), arsenal, @[])
       return
 
 suite "the career of a manager":

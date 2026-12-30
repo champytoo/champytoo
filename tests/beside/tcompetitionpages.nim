@@ -4,7 +4,7 @@
 import std/[options, os, sequtils]
 import helpers/[competition_visits, known_runs, made_up_seasons, pairs, prepared_teams, states,
                 suites, world_days]
-import host/[computer, processor]
+import host/[addresses, computer, processor]
 import original_saves/original_memory
 import play/doors
 import play/competitions/[match_results, organizer]
@@ -148,7 +148,7 @@ suite "tables of leagues":
 
 const
   arrangeAt = 0x411B8'u32
-  reasonAt = 0x4F00000'u32 ## The original has nothing there.
+  reasonAt = spareMemory
   reasons = ["", "", "It is raining."]
   matches = 160
   fewTeams = 12

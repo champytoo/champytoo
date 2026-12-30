@@ -1,9 +1,11 @@
 ## What a player did in his last matches, which says how he plays now and where.
 
-import ../players
+import ../[players, random]
 import ../teams/formations
 
-const ratingCount* = 10
+const
+  ratingCount* = 10
+  middlingRating* = 7 ## also that of a substitute who stays on the bench
 
 type
   TeamSort* = enum
@@ -26,6 +28,10 @@ func noteRating*(habits: var Habits; player: var Player; team: TeamSort; rating:
   case team
   of forClub: player.form = sum
   of forCountry: player.nationalForm = sum
+
+func drawMiddling*(random: var Random): int =
+  ## What counts as the rating of somebody who was not in the team.
+  middlingRating + random.below(3) - random.below(4)
 
 func toPastPlace(place: Place): PastPlace =
   if place == goalPlace: return PastPlace(line: 0, column: inMiddle)

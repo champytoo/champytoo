@@ -1,10 +1,13 @@
 #!/bin/sh
-# Every check: the app, also for other systems, the tests, some at the same time, copies of the whole
-# game, texts that may be gone before they are used, routines that nobody uses, and the length of
-# routines, modules and lines, whether all is formatted, and whether `docs/FIXES.md` counts its
-# entries right.
+# Every check, to run before a change comes in:
+#
+#     sh tools/check.sh [HOW-MANY-TESTS-AT-A-TIME]
+#
+# It compiles the app, also for other systems, runs the tests, and looks at the code with the scripts in
+# `tools/checks/`. Each of these says at its top what it looks for. Here are only the short checks: no line
+# is too long, no two suites have the same name, and `docs/FIXES.md` counts its entries right.
+#
 # One program has all tests, as compiling them one by one takes many times longer.
-#     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
 # The tests in `tests/alone/` have a program of their own, which finds neither the game nor the
 # emulator. Without a copy of the game only these are run, and the compiler only looks through those

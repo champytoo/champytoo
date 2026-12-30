@@ -28,6 +28,7 @@ const
   besideFolder = currentSourcePath.parentDir.parentDir.parentDir / "work" / "beside"
   inventedPrefix = "invented-"
   luck = usualLuck ## of every new game
+  usualDays = 31
 
 proc keepPages(days: WorldDays; folder: string) =
   ## Store what each of them shows, a byte for each point, to see what differs.
@@ -64,7 +65,7 @@ proc main() =
   let path = (if gameFolder.isInvented: inventedRecordings else: recordingFolder) / paramStr(1)
   var recording = openRecording(path, leagues, world.game.today)
   let seesSteps = paramCount() > 2
-  for number in 1 .. (if paramCount() > 1: parseInt(paramStr(2)) else: 31):
+  for number in 1 .. (if paramCount() > 1: parseInt(paramStr(2)) else: usualDays):
     try: beside.playDay(seesSteps, proc () = recording.add(world))
     except Mismatch:
       beside.days.keepPages(folder)

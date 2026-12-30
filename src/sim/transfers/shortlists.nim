@@ -69,5 +69,5 @@ func putOnShortlist*(game: var Game; id: ClubId; number: int; place: ShortlistPl
   if game.clubs[id].findOnShortlist(player).isNone: inc game.players[player].suitors
   game.clubs[id].shortlist[number] = place
   # The original works out what he is worth now, for nothing but the random number that it takes if
-  # little is known of his team.
+  # little is known of his team, see `countSettled` in `worth.nim`.
   if game.players[player].club == game.minorTeam: discard random.below(26)

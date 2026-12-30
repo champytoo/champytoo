@@ -2,7 +2,7 @@
 
 import std/[math, options, times]
 import ../sim/[clubs, lists]
-import controls, letters, page, page_parts, preferences, sounds
+import controls, messages, page, page_parts, preferences, sounds
 
 export controls.Turning, controls.clicked, preferences
 
@@ -24,7 +24,8 @@ type
     ## display can raise it wherever it waits.
 
 # --- Display ---
-# Where pages are shown, and what the player does there.
+# What every display can do. The window has its own in `src/app/window_display.nim`, and the tests
+# have others in `tests/helpers/displays.nim`.
 
 type
   Message* = object

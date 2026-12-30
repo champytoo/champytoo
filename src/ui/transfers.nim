@@ -21,7 +21,6 @@ type
 
 const
   columnWeights = [6, 14, 16, 6] ## date, player, clubs and fee
-  buttonsArea = area(0, 57, 0, 21)
   firstPlayerTarget = 10
 
   pageNames: array[TransferPage, Text] = [
@@ -108,9 +107,7 @@ func transferListPage*(lettering: Lettering; game: Game; view: TransferView; sho
   if view.buttons.len > 0:
     var buttons: seq[BarButton]
     for number, text in view.buttons: buttons.add barButton(some(number), @[text], tiny)
-    var bar = buttonsArea
-    bar.width = view.buttonsWidth
-    result.addBar(bar, buttons)
+    result.addBar(cornerArea(view.buttonsWidth), buttons)
   result.addList(game, view, shown)
   result.addBottom(view.previousTarget, view.nextTarget)
   # A list without buttons comes by itself, and one goes on from there.

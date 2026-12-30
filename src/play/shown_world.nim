@@ -5,7 +5,7 @@ import std/options
 import ../app/[photos, shown_game, window_display]
 import ../sim/[games, teams]
 import ../sim/matches/matches
-import ../ui/[display, letters, names, notices, page]
+import ../ui/[display, messages, names, notices, page]
 import teams/[opened_pages, team_pages]
 import doors
 from ../world/worlds import World

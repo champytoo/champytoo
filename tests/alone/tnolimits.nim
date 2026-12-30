@@ -2,25 +2,24 @@
 
 import std/[deques, options, os, sequtils, strutils]
 import helpers/[differences, displays, invented_worlds, own_games, suites]
-import io/game_files
-import play/doors
-import play/days/[awards, everybody, football_year]
+import play/[doors, everybody]
+import play/days/[awards, football_year]
 import play/managers/manager_pages
 import play/teams/opened_pages
 import play/transfers/transfers
 import sim/[games, name_book, random, teams]
 import sim/competitions/[awards, competition_ranks]
 import sim/countries/tournaments
-import sim/managers/[manager_tables, manager_years]
+import sim/managers/manager_years
 import sim/players/careers
 import sim/transfers/transfers
-import ui/[awards, club_info, competition_menus, controls, display, lettering,
-           letters, managers, menus, names, page, page_parts, wording]
-import world/[bookkeeping, creation, game_store, jobs, record_books, soundness, worlds]
+import ui/[awards, club_info, competition_menus, controls, display, lettering, managers, menus,
+           messages, names, page, page_parts, wording]
+import world/[bookkeeping, game_store, jobs, record_books, soundness, worlds]
 from helpers/folders import newFolder
 
 # --- All leagues ---
-# A game with the leagues of all nine countries, where the original has room for three.
+# The leagues of nine countries, where the original has room for three.
 
 const
   everywhere = {Country.low .. Country.high}
@@ -34,20 +33,12 @@ func countManaged(game: Game): tuple[clubs, managed: int] =
       inc result.clubs
       result.managed += ord(club.manager.isSome)
 
-proc create(leagues: set[Country]): World =
-  create(NewWorld(leagues: leagues, random: Random(state: 1997),
-                  readOfficial: openOfficial(inventedFolder)))
-
 suite "a game with more leagues than the original can have":
   test "goes through a whole season, and can be saved":
-    let world = create(everywhere)
-    let doors = newDoors()
-    doors.enterHallOfFame = proc (people: seq[BestManager]) = discard
-    let year = world.newPeople(newQuietDisplay(readGameFonts().measure)).newWorldYear(doors)
+    let world = newInventedWorld(everywhere)
+    let year = world.newYear
     year.goOnAfterStart(isSavedGame = false)
-    while world.game.seasonsBegun < 2:
-      try: year.playStep
-      except UnfinishedStep: year.goOn(year.nextStep.get)
+    year.playUntil(proc (step: DayStep): bool = world.game.seasonsBegun == 2)
     check world.findFault == ""
     for country, league in world.game.leagues:
       for division in league.divisions: check world.campaigns[division].finals.len > 0
@@ -56,7 +47,8 @@ suite "a game with more leagues than the original can have":
     check restore(file).game.countLeagues == everywhere.len
 
   test "has more managers, so that as many clubs have one as with three leagues":
-    let (few, many) = (create({england, italy, spain}).game, create(everywhere).game)
+    let few = newInventedWorld({england, italy, spain}).game
+    let many = newInventedWorld(everywhere).game
     check few.managers.len < many.managers.len
     check many.countManaged.clubs - many.countManaged.managed <= many.countManaged.clubs div 10
 
@@ -96,10 +88,6 @@ method ask(display: Leader; ignored: Option[int]): int = display.clicks.popFirst
 
 method isTold(display: Leader; message: Message): bool = false
 
-proc newWorld(): World =
-  create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                  readOfficial: openOfficial(inventedFolder)))
-
 proc letJoin(world: World; count: int) =
   ## Let so many people lead a club each.
   let clubs = toSeq(world.game.clubs.ids).filterIt(world.game.isReal(it) and
@@ -109,7 +97,7 @@ proc letJoin(world: World; count: int) =
 
 suite "many people in one game":
   test "are saved with it, and can leave again":
-    let world = newWorld()
+    let world = newInventedWorld()
     world.letJoin(people)
     check world.game.humans.len == people
     check world.findFault == ""
@@ -119,7 +107,7 @@ suite "many people in one game":
     check world.findFault == ""
 
   test "say who they are on more than one page":
-    let world = newWorld()
+    let world = newInventedWorld()
     world.letJoin(people)
     let display = Leader(lettering: readGameFonts().measure,
                          clicks: [nextPeople, nextPeople, 2].toDeque)
@@ -129,7 +117,7 @@ suite "many people in one game":
     check display.pages[^1].targets.countIt(it.number < peoplePerPage) == people - peoplePerPage
 
   test "can all look for a team, but not with the original's limit":
-    let world = newWorld()
+    let world = newInventedWorld()
     world.letJoin(mostHumans)
     check world.game.requestVacantTeam(mostHumans + 1).newManager.isSome
     check world.game.requestVacantTeam(mostHumans + 1, mostHumans).newManager.isNone
@@ -147,7 +135,7 @@ suite "long careers":
       career.noteSeason(player, year)
     check career.len == years.len
     check (career[0].year, career[^1].year) == (years.b, years.a)
-    let world = newWorld()
+    let world = newInventedWorld()
     world.playerAnnals[PlayerId(0)].career = career
     check readSavedGame(world.toSavedGame("long")).playerAnnals[PlayerId(0)].career == career
 
@@ -158,7 +146,7 @@ const seasonsAgo = 19
 
 proc newOldWorld(): World =
   ## A world after so many seasons, each with a finish of all clubs and an award.
-  result = newInventedWorld({england})
+  result = newInventedWorld()
   let division = result.game.famous[englishPremier]
   result.campaigns[division].entrants = result.clubsOf(englishPremier)
   let writers = Winner(firstName: "Ada", secondName: "Lovelace")
@@ -242,7 +230,7 @@ suite "a game of many seasons":
     check lists.seen.mapIt(it.says(name)) == [false, false, false, false, false, true]
 
   test "has no buttons to turn pages as long as one is enough":
-    let world = newInventedWorld({england})
+    let world = newInventedWorld()
     let display = newReader([ord(competitionTopic), doneTarget])
     world.showClubInfo(display, newDoors(), world.clubsOf(englishPremier)[0], {})
     check display.seen[^1].targets.allIt(it.number != earlierSeasonsTarget)
@@ -288,7 +276,7 @@ func move[T](value: var T; name: string; years: int) =
   elif T is object | tuple and not (T is NameBook):
     for part, field in fieldPairs(value): field.move(part, years)
 
-func moveBy*(world: World; years: int) =
+func moveBy(world: World; years: int) =
   ## Let everything have happened so many years later. What the calendar has next stays the same if
   ## that is a multiple of four, apart from the days of the week.
   let notes = world.managerNotes # They have the number of the season in place of its year.

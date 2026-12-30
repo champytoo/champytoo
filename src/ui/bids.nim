@@ -10,7 +10,7 @@ import languages, names, page, page_parts, wording
 # Bids in words, and what the pages about them have in common.
 
 const
-  priceDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 12)
+  priceDialog = Dialog(area: mainArea, rowCount: 12)
   priceColumns = [3, 2, 2, 2]
   textStyle = style(large, silver)
   threeButtons = [1, 3, 1] ## how wide they are
@@ -103,7 +103,7 @@ const
 
   totalStyle = style(large, lightCyan)
   totalPart = 1 ## the number under which its background is remembered
-  offerSwitches = area(0, 57, 141, 21).columns(2) ## to exchange players, and to take them out
+  offerSwitches = cornerArea(141).columns(2) ## to exchange players, and to take them out
   bottomWeights = [1, 4]
 
 func addSwitch(page: var Page; area: Area; text: string; number: int; isOn = false) =
@@ -202,7 +202,7 @@ const
   considerTarget* = 4
   refuseTarget* = 5
 
-  approachSwitches = area(0, 57, 211, 21).columns(3) ## the last one leads to the player's page
+  approachSwitches = cornerArea(211).columns(3) ## the last one leads to the player's page
   oldPriceStyle = style(large, paleGray)
 
 func explain(game: Game; view: ApproachView): string =
@@ -278,7 +278,7 @@ type
     namesWrongClub*: bool ## the bug of the original that the list says it is the seller's
 
 const
-  candidatesDialog = Dialog(area: area(20, 120, 601, 301), rowCount: 15)
+  candidatesDialog = Dialog(area: mainArea, rowCount: 15)
   halfWeights = [5, 2, 2, 5, 2, 2]
   halfColumns = halfWeights.len div 2
   positionStyle = style(small, lightCyan)
@@ -327,7 +327,7 @@ func addCandidate(page: var Page; game: Game; view: ExchangeView; place: int) =
 
 func exchangePage*(lettering: Lettering; game: Game; view: ExchangeView): Page =
   result = clubPage(lettering, game, view.leader, tr"Part Exchange")
-  result.addSwitch(factfileArea, tr"Exchange", exchangeTarget)
+  result.addSwitch(cornerButtonArea, tr"Exchange", exchangeTarget)
   discard result.addDialog(candidatesDialog, game.explain(view), mostRows = 1)
   for place in 0 ..< view.candidates.len: result.addCandidate(game, view, place)
   result.addBar(bottomBar, [cancelButton])
@@ -336,4 +336,4 @@ func exchangePage*(lettering: Lettering; game: Game; view: ExchangeView): Page =
 func newChoosingPart*(lettering: Lettering; isChoosing: bool): Page =
   ## The button that lets clicks choose alone.
   result = newPage(lettering)
-  result.addSwitch(factfileArea, tr"Exchange", exchangeTarget, isChoosing)
+  result.addSwitch(cornerButtonArea, tr"Exchange", exchangeTarget, isChoosing)

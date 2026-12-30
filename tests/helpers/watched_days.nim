@@ -2,7 +2,7 @@
 ## out.
 
 import std/[options, sequtils, strutils, tables]
-import known_runs, match_days, states, walks, world_days
+import known_runs, match_days, original_alone, states, walks, world_days
 import ../host/[addresses, computer, devices, live_game, processor]
 import io/texts
 import original_saves/[competition_reader, fixture_reader, game_reader, original_memory]
@@ -20,9 +20,8 @@ from sim/name_book import familyNames, toCapitals
 const
   familyNameAt = 4 ## in the record of a player
   isPlayingAt = 0x177'u32 ## in that of a club
-  currentCompetitionAt = 0xA42B1C'u32.listed
-  substitutesAt = 0x172D48'u32.listed
-  competitionSize = 0x7D4'u32
+  currentCompetitionAt = matchAt ## first in the record of the match
+  substitutesAt = 0x40'u32 ## in that of a competition
   (playersAtOnce, shirtsOfSquad) = (11, 16)
 
 proc shareFamilyNames*(memory: OriginalMemory) =
@@ -45,8 +44,8 @@ proc shareFamilyNames*(memory: OriginalMemory) =
 func countShirtsInUse(memory: OriginalMemory; club: ClubId): int =
   ## Of a team that plays now, only those for the match count.
   if memory.read(club.placeOf.address + isPlayingAt, uint8) == 0: return shirtsOfSquad
-  let competition = memory.read(currentCompetitionAt, uint8)
-  playersAtOnce + int(memory.read(substitutesAt + competition * competitionSize, uint8))
+  let competition = CompetitionId(memory.read(currentCompetitionAt, uint8))
+  playersAtOnce + int(memory.read(competition.placeOf.address + substitutesAt, uint8))
 
 func listAppearing(memory: OriginalMemory; club: ClubId): seq[Option[PlayerId]] =
   ## Those whom the match knows of a team, whatever becomes of its shirts meanwhile.
@@ -76,15 +75,6 @@ proc tellNamesakesApart*(hosted: Computer) =
     let own = if some(id) in inUse: 1 else: 0
     computer.processor[eax] = uint32(sharers > own)
     computer.returnFromRoutine)
-
-proc drawNothingForChoice*(hosted: Computer) =
-  ## The original draws a number when somebody has to choose a team, and does nothing with it.
-  var isChoosing = false
-  hosted.onReaching(chooseTeamAt, proc (computer: Computer) = isChoosing = true)
-  hosted.onReaching(drawNumberAt, proc (computer: Computer) =
-    if isChoosing:
-      isChoosing = false
-      computer.returnFromRoutine)
 
 proc clearDesks*(hosted: Computer) =
   ## Whoever leaves the game leaves all that was theirs to the next one who joins it, such as what
@@ -149,7 +139,7 @@ proc keepCareers*(hosted: Computer) =
   ## it show the one it is about.
   const
     (careerIsReadAt, careerIsShownAt) = (0x62801'u32, 0x61425'u32)
-    careerSize = 30 * 24
+    careerSize = mostSeasons * seasonSize
     shownPlayerAt = 0x3A'u32 ## in the routine's own memory
   var careers: Table[uint16, string]
   func shownPlayer(computer: Computer): uint16 =
@@ -251,7 +241,7 @@ proc findCornerTaker*(hosted: Computer) =
       computer.returnFromRoutine)
 
 proc mendSlips*(hosted: Computer) =
-  hosted.drawNothingForChoice
+  hosted.wasteNoLuck
   hosted.tellNamesakesApart
   hosted.clearDesks
   hosted.endCareers

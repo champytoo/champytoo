@@ -4,10 +4,10 @@
 ## page, looks for it in the world. So it goes to and fro, which costs nothing. What the market has
 ## worked out about each club stays there, as that takes longer.
 
-import ../../sim/[bugs, random]
-import ../../sim/transfers/[market, moves, worth]
-import ../../ui/display
-import ../../world/[bookkeeping, worlds]
+import ../sim/[bugs, random]
+import ../sim/transfers/[market, moves, worth]
+import ../ui/display
+import ../world/[bookkeeping, worlds]
 
 export bugs, market, moves, bookkeeping, random, worlds
 

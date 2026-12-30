@@ -9,17 +9,17 @@ import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
 import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering,
-           letters, list_pages, menus, notices, page, page_parts]
+           list_pages, menus, messages, notices, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
+const slot = 1
+
+func says(page: Page; text: string): bool =
+  page.strokes.anyIt(it.kind == textStroke and it.text == text)
+
 # --- The first menu ---
-# The first menu of ChampyToo, before there is any game and with no copy of the original.
-
-from sim/random as luck import nil
-
-const
-  slot = 1
+# It also has to do without a copy of the original.
 
 proc playFrom(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, leaves = false,
@@ -32,7 +32,7 @@ proc playWithout(clicks: seq[int]; words: seq[string] = @[];
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks.toDeque, words.toDeque)
     clicker.leaves = true
-  folder.playWith(newAutosave(folder / "autosave"), luck.Random(state: 1997), prepare,
+  folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                   gameFolder = gameFolder)
 
 proc playAdding(folder, source: string): Played =
@@ -47,7 +47,7 @@ proc playAdding(folder, source: string): Played =
         clicker.numbers = newGameClicks.toDeque
         clicker.click(clicker.numbers.popFirst)
   let saves = newFolder()
-  saves.playWith(newAutosave(saves / "autosave"), luck.Random(state: 1997), prepare,
+  saves.playWith(newAutosave(saves / "autosave"), Random(state: 1997), prepare,
                  gameFolder = folder)
 
 proc countEnters(most: int): int =
@@ -59,7 +59,7 @@ proc countEnters(most: int): int =
       else:
         inc count[]
         clicker.press
-  discard saves.playWith(newAutosave(saves / "autosave"), luck.Random(state: 1997), prepare,
+  discard saves.playWith(newAutosave(saves / "autosave"), Random(state: 1997), prepare,
                          gameFolder = inventedFolder)
   count[]
 
@@ -76,7 +76,7 @@ suite "the first menu of ChampyToo":
     check start.findPages("ChampyToo " & version).len == 1
     check start.findPages("9798 v2.93 GBR").len == 0
     let original = startPage(readGameFonts().measure, {})
-    check original.strokes.anyIt(it.kind == textStroke and it.text == "9798 v2.93 GBR")
+    check original.says("9798 v2.93 GBR")
 
   test "returns to the choice of leagues when none was chosen, with nothing lost":
     let folder = newFolder()
@@ -87,7 +87,7 @@ suite "the first menu of ChampyToo":
     check start.world.game.humans.len == 1
     proc prepare(clicker: Clicker; world: World) =
       clicker.numbers = [startTargets[newGameItem], doneTarget, doneTarget, doneTarget].toDeque
-    let original = newFolder().playWith(newAutosave(""), luck.Random(state: 1), prepare,
+    let original = newFolder().playWith(newAutosave(""), Random(state: 1), prepare,
                                         kept = {forgottenLeagues}, gameFolder = inventedFolder)
     check not original.wasClosed # as the last click was on `Quit Program`
 
@@ -161,7 +161,6 @@ suite "without a copy of the game":
     check game.world.game.players.len > 0
 
 # --- Options ---
-# What is decided about a game before it begins.
 
 const
   (wages, players) = (ord(payRisesOption), ord(playerCountOption))
@@ -205,7 +204,7 @@ suite "the options of a game":
     for speed in MatchSpeed:
       let page = lettering.optionsPage(Game(), matchesSection,
                                        OptionsView(settings: Settings(matchSpeed: speed)))
-      check page.strokes.anyIt(it.kind == textStroke and it.text == speed.trName)
+      check page.says(speed.trName)
 
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
@@ -358,15 +357,12 @@ suite "the pages of the options":
       clicker.decide = proc (clicker: Clicker) =
         if clicker.exchange.readWindow.fillsScreen: clicker.leave
         else: clicker.exchange.tell(WindowState(fillsScreen: true))
-    let clicker = newFolder().playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+    let clicker = newFolder().playWith(newAutosave(""), Random(state: 1997), prepare,
                                        gameFolder = inventedFolder).clicker
     check clicker.texts[^1].count("On") > clicker.texts[^2].count("On")
 
 suite "the page about the controls":
   let lettering = readGameFonts().measure
-  func says(page: Page; text: string): bool =
-    page.strokes.anyIt(it.kind == textStroke and it.text == text)
-
   func helpPage(lettering: Lettering; help: InputHelp): Page =
     lettering.inputHelpPage("Game Options", controlsSection.optionsSections(isInGame = true), help)
 
@@ -430,7 +426,7 @@ suite "the page about the controls":
         clicker.exchange.tell(WindowState(device: device))
         clicker.numbers = all.toDeque
         clicker.leaves = true
-      let clicker = folder.playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+      let clicker = folder.playWith(newAutosave(""), Random(state: 1997), prepare,
                                     gameFolder = inventedFolder).clicker
       (newGameStore(folder).settings.touch, clicker.findPages("You can only turn it on again").len)
     check Settings().touch == touchWithoutController
@@ -445,7 +441,7 @@ suite "the page about the controls":
       clicker.exchange.tell(WindowState(device: controllerDevice, controller: nintendoController))
       clicker.numbers = [toOptions, controlsSection.targetOf, ord(keyboardDevice)].toDeque
       clicker.leaves = true
-    let clicker = folder.playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+    let clicker = folder.playWith(newAutosave(""), Random(state: 1997), prepare,
                                   gameFolder = inventedFolder).clicker
     check clicker.findPages("Minus and Plus").len == 1
     check clicker.findPages("Pictures are saved in").len > 0

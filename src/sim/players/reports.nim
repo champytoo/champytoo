@@ -4,7 +4,7 @@ import ../[bugs, random, teams]
 import ../transfers/[market, wages, worth]
 
 # --- Complaints ---
-# What players complain about.
+# What a player minds about his club, and whether he says so.
 
 type
   Complaint* = enum
@@ -68,7 +68,7 @@ func lacksContract(market: Market; id: PlayerId): bool =
   template player: untyped = market.game.players[id]
   player.isContractOver and player.daysOutOfContract >= restlessDays and
     (player.offer.isNone or not market.acceptsContract(id, player.club.get, player.offer.get,
-                                                       player.findOutlook))
+                                                       player.wishedTerm))
 
 func findsPriceTooHigh(market: Market; id: PlayerId; random: var Random): bool =
   ## Does his club want so much for him that nobody will buy him?

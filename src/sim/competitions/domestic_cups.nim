@@ -17,19 +17,12 @@ const
     breaks: @[LeagueBreak(rounds: 0 .. 3, divisions: @[englishSecond, englishThird]),
               LeagueBreak(rounds: 4 .. 7, divisions: @[englishPremier, englishFirst])],
     singleRounds: never, lastRound: 14,
-    rounds: @[
-      planned(firstRound, 8, 11, replay, 2),
-      planned(firstRound, 19, 11, extraTimeAndPenalties, 2, replayedMatch),
-      planned(secondRound, 29, 11, replay, 4),
-      planned(secondRound, 10, 12, extraTimeAndPenalties, 4, replayedMatch),
-      planned(thirdRound, 3, 1, replay, 6),
-      planned(thirdRound, 14, 1, extraTimeAndPenalties, 6, replayedMatch),
-      planned(fourthRound, 24, 1, replay, 8),
-      planned(fourthRound, 4, 2, extraTimeAndPenalties, 8, replayedMatch),
-      planned(fifthRound, 14, 2, replay, 10),
-      planned(fifthRound, 25, 2, extraTimeAndPenalties, 10, replayedMatch),
-      planned(quarterFinal, 6, 3, replay, 12),
-      planned(quarterFinal, 17, 3, extraTimeAndPenalties, 12, replayedMatch),
+    rounds: withReplay(firstRound, on(8, 11), on(19, 11), 0) &
+      withReplay(secondRound, on(29, 11), on(10, 12), 2) &
+      withReplay(thirdRound, on(3, 1), on(14, 1), 4) &
+      withReplay(fourthRound, on(24, 1), on(4, 2), 6) &
+      withReplay(fifthRound, on(14, 2), on(25, 2), 8) &
+      withReplay(quarterFinal, on(6, 3), on(17, 3), 10) & @[
       planned(semiFinal, 4, 4, extraTimeAndReplay, 14, singleMatch, onNeutralGround),
       planned(semiFinal, 7, 4, extraTimeAndPenalties, 14, replayedMatch, onNeutralGround),
       planned(final, 15, 5, extraTimeAndReplay, 0, singleMatch, inNationalStadium),
@@ -44,17 +37,11 @@ const
     breaks: @[LeagueBreak(rounds: 2 .. 3, divisions: @[scottishSecond, scottishThird]),
               LeagueBreak(rounds: 4 .. 7, divisions: @[scottishPremier, scottishFirst])],
     singleRounds: never, lastRound: 12,
-    rounds: @[
-      planned(firstRound, 7, 12, replay, 2),
-      planned(firstRound, 18, 12, extraTimeAndPenalties, 2, replayedMatch),
-      planned(secondRound, 4, 1, replay, 4),
-      planned(secondRound, 15, 1, extraTimeAndPenalties, 4, replayedMatch),
-      planned(thirdRound, 25, 1, replay, 6),
-      planned(thirdRound, 5, 2, extraTimeAndPenalties, 6, replayedMatch),
-      planned(fourthRound, 15, 2, replay, 8),
-      planned(fourthRound, 26, 2, extraTimeAndPenalties, 8, replayedMatch),
-      planned(quarterFinal, 7, 3, replay, 10),
-      planned(quarterFinal, 18, 3, extraTimeAndPenalties, 10, replayedMatch),
+    rounds: withReplay(firstRound, on(7, 12), on(18, 12), 0) &
+      withReplay(secondRound, on(4, 1), on(15, 1), 2) &
+      withReplay(thirdRound, on(25, 1), on(5, 2), 4) &
+      withReplay(fourthRound, on(15, 2), on(26, 2), 6) &
+      withReplay(quarterFinal, on(7, 3), on(18, 3), 8) & @[
       planned(semiFinal, 5, 4, replay, 12, singleMatch, onNeutralGround),
       planned(semiFinal, 9, 4, extraTimeAndPenalties, 12, replayedMatch, onNeutralGround),
       planned(final, 16, 5, extraTimeAndReplay, 0, singleMatch, inNationalStadium),
@@ -135,16 +122,12 @@ func planLeagueCup*(inEurope: int): CupPlan =
               LeagueBreak(rounds: 2 .. 4, divisions: @[englishPremier, englishFirst]),
               LeagueBreak(rounds: 5 .. 6, divisions: @[englishPremier])],
     singleRounds: 4 .. 6, lastRound: 9,
-    rounds: @[
-      planned(firstRound, 13, 8, noDecider, 1, firstLeg),
-      planned(firstRound, 20, 8, extraTimeAndAwayGoals, 2, secondLeg),
-      planned(secondRound, 17, 9, noDecider, 3, firstLeg),
-      planned(secondRound, 1, 10, extraTimeAndAwayGoals, 4, secondLeg),
+    rounds: twoLegs(firstRound, on(13, 8), on(20, 8), 0, extraTimeAndAwayGoals) &
+      twoLegs(secondRound, on(17, 9), on(1, 10), 2, extraTimeAndAwayGoals) & @[
       planned(thirdRound, 29, 10, extraTimeAndPenalties, 5),
       planned(fourthRound, 3, 12, extraTimeAndPenalties, 6),
-      planned(quarterFinal, 7, 1, extraTimeAndPenalties, 7),
-      planned(semiFinal, 8, 2, noDecider, 8, firstLeg),
-      planned(semiFinal, 18, 2, extraTimeAndAwayGoals, 9, secondLeg),
+      planned(quarterFinal, 7, 1, extraTimeAndPenalties, 7)] &
+      twoLegs(semiFinal, on(8, 2), on(18, 2), 7, extraTimeAndAwayGoals) & @[
       planned(final, 28, 3, extraTimeAndPenalties, 0, singleMatch, inNationalStadium)])
 
 # --- Continental cups ---
@@ -247,18 +230,11 @@ const
                Entry(round: 4, teams: 0 .. 5)],
     breaks: @[LeagueBreak(rounds: 0 .. 10, divisions: @[spanishFirst, spanishSecond])],
     singleRounds: never, lastRound: 10,
-    rounds: @[
-      planned(firstRound, 14, 8, noDecider, 1, firstLeg),
-      planned(firstRound, 28, 8, awayGoalsAndExtraTime, 2, secondLeg),
-      planned(secondRound, 18, 9, noDecider, 3, firstLeg),
-      planned(secondRound, 2, 10, awayGoalsAndExtraTime, 4, secondLeg),
-      planned(thirdRound, 23, 10, noDecider, 5, firstLeg),
-      planned(thirdRound, 6, 11, awayGoalsAndExtraTime, 6, secondLeg),
-      planned(quarterFinal, 1, 1, noDecider, 7, firstLeg),
-      planned(quarterFinal, 15, 1, awayGoalsAndExtraTime, 8, secondLeg),
-      planned(semiFinal, 2, 4, noDecider, 9, firstLeg),
-      planned(semiFinal, 16, 4, awayGoalsAndExtraTime, 10, secondLeg),
-      planned(final, 26, 5, extraTimeAndPenalties)])
+    rounds: twoLegs(firstRound, on(14, 8), on(28, 8), 0) &
+      twoLegs(secondRound, on(18, 9), on(2, 10), 2) &
+      twoLegs(thirdRound, on(23, 10), on(6, 11), 4) &
+      twoLegs(quarterFinal, on(1, 1), on(15, 1), 6) &
+      twoLegs(semiFinal, on(2, 4), on(16, 4), 8) & @[planned(final, 26, 5, extraTimeAndPenalties)])
 
   belgianCupPlan* = CupPlan(
     cup: belgianCup, country: belgium, isFilledUp: true, teams: 46,

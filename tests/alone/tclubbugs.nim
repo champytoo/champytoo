@@ -1,10 +1,11 @@
 ## What the original gets wrong about clubs, their boards and their money, and ChampyToo does not.
+## There is no original behind these games.
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, suites]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/[competitions_today, league_days, organizer, season_outcomes]
-import play/days/[everybody, season_end]
+import play/days/season_end
 import play/managers/job_days
 import sim/[bugs, teams]
 import sim/clubs/finances
@@ -16,13 +17,14 @@ import sim/transfers/[market, squad_planning, wages]
 import ui/lettering
 import world/[creation, game_store, jobs, match_traces, worlds]
 
+const someClub = ClubId(592) ## of Portugal, where no league is played in these games
+
 # --- Choosing each other ---
-# What the original gets wrong when players, managers and clubs choose each other, and ChampyToo
-# does not. There is no original behind these games.
+# Players, managers and clubs.
 
 proc countLeftOut(suitors: int; kept: set[Bug]): int =
   ## How many players want to play more, if so many other clubs want each of them?
-  let world = newWorld()
+  let world = newInventedWorld()
   world.game.today = some(Date(year: 1998, month: 2, day: 1)) # nobody complains in the first weeks
   for player in world.game.players.items.mitems:
     player.suitors = suitors
@@ -36,14 +38,14 @@ proc countLeftOut(suitors: int; kept: set[Bug]): int =
 
 proc findsManager(kept: set[Bug]): bool =
   ## Does somebody famous without a job come to lead his own country, if nobody else can?
-  let world = newWorld()
+  let world = newInventedWorld()
   template game: untyped = world.game
   let country = game.specialNations[theEnglish].get
-  const (someone, favorite) = (ManagerId(0), ClubId(592))
+  const someone = ManagerId(0)
   for manager in game.managers.items.mitems: manager.hasRetired = true
   game.managers[someone] = Manager(nation: some(country), yearsInGame: 10,
                                    reputation: game.clubs[country].standing,
-                                   favoriteClub: some(favorite))
+                                   favoriteClub: some(someClub))
   var random = Random(state: 1)
   let nothing = Inquiries(
     wasDismissed: proc (id: ManagerId): bool = false,
@@ -54,13 +56,12 @@ proc countExpensive(kept: set[Bug]): int =
   ## How many expensive players do the clubs of the Premier League want, if all of them are rich,
   ## and every other player has such a price?
   const (funds, price) = (3e7, 2.2e7)
-  let world = newWorld()
+  let world = newInventedWorld()
   template game: untyped = world.game
   for id in game.players.ids:
     game.players[id].isPriceFixed = int(id) mod 2 == 1
     if game.players[id].isPriceFixed: game.players[id].askingPrice = price
-  let clubs = game.clubs.ids.toSeq.filterIt(
-    game.clubs[it].division == some(game.famous[englishPremier]))
+  let clubs = world.clubsOf(englishPremier)
   for id in clubs: game.clubs[id].cash = funds
   var market = openMarket(world.game, nil, kept)
   var random = Random(state: 1)
@@ -74,7 +75,7 @@ proc countExpensive(kept: set[Bug]): int =
 proc forgetsAbroad(kept: set[Bug]): bool =
   ## Do the managers of clubs without a league that is played lose their reputation in a year? Those
   ## who win nothing at the others always do.
-  let world = newWorld()
+  let world = newInventedWorld()
   template game: untyped = world.game
   for club in game.clubs.items.mitems:
     if club.division.isSome and game.leagues[england].divisions.contains(club.division.get):
@@ -95,7 +96,7 @@ proc forgetsAbroad(kept: set[Bug]): bool =
 
 proc countCrowds(isFriendly: bool; kept: set[Bug]): int =
   ## How many crowds does a club remember after a match at home, when it thinks about its ground?
-  let world = newWorld()
+  let world = newInventedWorld()
   var contest = newContest({})
   if isFriendly: contest.match.competition = some(contest.game.friendlies[0])
   world.fillGround(contest, kept)
@@ -104,7 +105,7 @@ proc countCrowds(isFriendly: bool; kept: set[Bug]): int =
 proc listAndLeave(kept: set[Bug]): seq[(TransferStatus, bool)] =
   ## A person lists one player for sale and one for loan, sets the price of a third one, and leaves
   ## the club, which another one has asked to go away from. What do others find there then?
-  let world = newWorld()
+  let world = newInventedWorld()
   let club = world.clubsOf(englishPremier)[0]
   world.letJoin(club)
   let members = world.game.clubs[club].squad[0 .. 3].mapIt(it.get)
@@ -117,7 +118,7 @@ proc listAndLeave(kept: set[Bug]): seq[(TransferStatus, bool)] =
 proc countListed(kept: set[Bug]): int =
   ## A country calls up two players whom their clubs have listed, and gets a new manager. How many
   ## of the two are listed then?
-  let world = newWorld()
+  let world = newInventedWorld()
   template game: untyped = world.game
   let country = game.specialNations[theEnglish].get
   let players = game.clubs[world.clubsOf(englishPremier)[0]].squad[0 .. 1].mapIt(it.get)
@@ -163,34 +164,28 @@ suite "the balance between clubs and people":
     check forgetsAbroad({forgottenManagers})
 
 # --- Boards ---
-# What the original does wrongly about boards, and ChampyToo does not. There is no original behind
-# these games.
 
 const
-  someClub = ClubId(592)
   matchesLeft = 125 ## to prove himself, for a manager who then wins another cup
   someDays = 50 ## A board that wants another manager parts with him on one of seven.
-
-proc newWorld(): World =
-  newInventedWorld()
 
 proc praise(club: var Club; confidence, trust: int) =
   (club.confidence, club.pastConfidence, club.trust) = (confidence, 0, trust)
 
-proc findSecurityAfterCup(overflows: bool): int =
+proc findSecurityAfterCup(kept: set[Bug]): int =
   ## How safe is the job of a manager who has won almost too much, and then a cup?
-  let world = newWorld()
+  let world = newInventedWorld()
   template club: untyped = world.game.clubs[someClub]
   club.matchesToProve = matchesLeft
   var random = Random(state: 1)
   discard world.game.winCup(someClub, world.game.famous[faCup], random)
   club.praise(confidence = 7345, trust = 8250)
-  world.game.security(someClub, overflows)
+  world.game.security(someClub, kept)
 
 proc keepsManager(kept: set[Bug]): bool =
   ## Does Spain keep the manager with whom it has won for two years?
-  let world = newWorld()
-  let spain = world.game.leagues[spain].nations[0]
+  let world = newInventedWorld()
+  let spain = world.game.nationOf(spain)
   template country: untyped = world.game.clubs[spain]
   country.matchesToProve = 26
   country.monthsInCharge = 37
@@ -207,7 +202,7 @@ proc keepsManager(kept: set[Bug]): bool =
 
 suite "matches in which a manager can prove himself":
   test "are counted however many they are":
-    let world = newWorld()
+    let world = newInventedWorld()
     var random = Random(state: 1)
     template club: untyped = world.game.clubs[someClub]
     club.matchesToProve = matchesLeft
@@ -217,23 +212,22 @@ suite "matches in which a manager can prove himself":
     check reopened.game.clubs[someClub].matchesToProve == club.matchesToProve
 
   test "are mended in a game of the original, which had too little room for them":
-    let world = newWorld()
+    let world = newInventedWorld()
     world.game.clubs[someClub].matchesToProve = -126
     world.game.mendTrials
     check world.game.clubs[someClub].matchesToProve == 130
 
 suite "bugs of boards":
   test "are fixed: another cup does not make a job at a club less safe":
-    check findSecurityAfterCup(overflows = false) > 7345
-    check findSecurityAfterCup(overflows = true) < 7345
+    check findSecurityAfterCup({}) > 7345
+    check findSecurityAfterCup({overflowingTrust}) < 7345
 
   test "are fixed: a country keeps the manager who has won most":
     check keepsManager({})
     check not keepsManager({overflowingTrust})
 
 # --- Money ---
-# What the original pays to the wrong clubs, or not at all, and ChampyToo does not. There is no
-# original behind these games.
+# What the original pays to the wrong clubs, or not at all.
 
 type
   League = object

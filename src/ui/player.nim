@@ -120,7 +120,6 @@ type CareerView* = object
 const
   heads = [english"Apps", english"Goals", english"Assts", english"MoM", english"Yel", english"Red",
            english"Dsp", english"AvR"]
-  listMargin = 2
   seasonArea = area(20, 360, 601, 76)
   seasonWeights = [4, 3, 1, 1, 1, 1, 1, 1, 1, 1]
   firstSeasonColumn = 2 ## with a head
@@ -129,6 +128,7 @@ const
   firstCareerColumn = 3
   seasonsPerPage = 12
   noRating = "----"
+  knownNumbers = 2 ## of a season before the game began: the matches and the goals
 
 func addHeads(page: var Page; columns: openArray[Area]) =
   for i, column in columns:
@@ -153,7 +153,7 @@ func numbersOf(record: PlayingRecord; goals: int): seq[string] =
 func addSeasonRecord(page: var Page; player: Player) =
   ## What he did this season. Only domestic matches have disciplinary points.
   page.addShade(seasonArea)
-  let lines = seasonArea.inside(listMargin).rows(4)
+  let lines = seasonArea.inside(listMargin).rows(4) # the heads, and three kinds of matches
   let headLine = lines[0].columns(seasonWeights)
   page.writeLeft(headLine[0], " " & tr"Stats this season", style(small, paleGray))
   page.addHeads(headLine[firstSeasonColumn .. ^1])
@@ -181,7 +181,7 @@ func addSeason(page: var Page; game: Game; player: Player; season: CareerSeason;
     page.writeLeft(columns[2], season.arrival.describeFee(exchangeMark = mark), style(small, gold))
   var numbers = season.record.numbersOf(season.realGoals(player))
   if season.year < game.firstSeason:
-    for number in numbers.toOpenArray(2, numbers.high).mitems: number = missing
+    for number in numbers.toOpenArray(knownNumbers, numbers.high).mitems: number = missing
   page.addNumbers(columns[firstCareerColumn .. ^1], numbers, gold)
   page.addRating(columns[^1], season.record, cyan)
 
@@ -289,7 +289,7 @@ func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: 
                      style(small, gold).onShade)
 
 # --- Player ---
-# The page of a player.
+# The page of a player as a whole, of which only one of these parts is shown.
 
 type
   PlayerTopic* = enum
@@ -311,12 +311,9 @@ type
 const
   previousTarget* = 50
   nextTarget* = 51
-  topicBar = area(10, 65, 621, 31)
   positionsArea = area(10, 100, 621, 31)
   originArea = area(20, 135, 601, 31)
-  originMargin = 2
-  loanPlace = (x: 5, y: 41)
-  loanMargin = 20
+  loanTop = 41 ## of the note about it, over the edge of the title
   topicTexts: array[PlayerTopic, Text] = [
     english"Playing Skills", english"Condition & Availability", english"Contract Info",
     english"Transfer Info", english"Career History"]
@@ -332,8 +329,7 @@ func addHead(page: var Page; game: Game; id: PlayerId) =
   if player.isOnLoan:
     let text = tr("On Loan From {club}",
                   club = game.clubs[player.club.get].englishShortName)
-    page.addNote(area(loanPlace.x, loanPlace.y, page.lettering.width(text, tiny) + loanMargin, 18),
-                 text, background = white)
+    page.addNote(noteLeft, loanTop, text, background = white)
 
 func listTopics*(player: Player): Slice[PlayerTopic] =
   ## There is less to know of somebody who is only made up.
@@ -358,7 +354,7 @@ func addTopics(page: var Page; game: Game; view: PlayerView) =
     buttons.add tabButton(ord(topic), topicTexts[topic].tr.inRows, isShown = topic == view.topic)
   for action in view.actions:
     buttons.add barButton(some(ord(action)), game.describe(view.player, action), tiny, silver)
-  page.addBar(topicBar, buttons)
+  page.addBar(topBar, buttons)
 
 func describeCaps(game: Game; player: Player): string =
   ## His country, and what he did for it.
@@ -376,7 +372,7 @@ func addOrigin(page: var Page; game: Game; player: Player) =
   ## Where he plays, how old he is and where he is from.
   page.addTextBox(positionsArea, player.spellPositions, style(large, silver), box(darkestBlue))
   page.addShade(originArea)
-  page.writeCentered(originArea.inside(originMargin),
+  page.writeCentered(originArea.inside(listMargin),
                      [tr("Born {day} (Age {age}). {country}.", day = player.born.shortDate,
                          age = player.age(game.today.get), country = game.describeCaps(player))],
                      style(large, lightCyan))
@@ -396,15 +392,15 @@ func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
   of contractTopic: result.addFacts(player.listContract)
   of transferTopic: result.addFacts(player.listFuture(view.news))
   of careerTopic: result.addCareer(game, player, view.career)
-  if view.topic == careerTopic: result.addBottom(previousTarget, nextTarget)
+  var pages = Pages(shown: 1, count: 1)
+  if view.topic == careerTopic:
+    pages = Pages(shown: view.career.shown, count: view.career.pageCount)
+    result.addBottom(previousTarget, nextTarget)
   else:
     result.addDone
     result.addSeasonRecord(player)
-  let hasPages = view.topic == careerTopic
-  result.letTurnTabs(
-    player.listTopics.mapIt(ord(it)), ord(view.topic),
-    if hasPages and view.career.shown > 1: some(previousTarget) else: none(int),
-    if hasPages and view.career.shown < view.career.pageCount: some(nextTarget) else: none(int))
+  result.letTurnTabs(player.listTopics.mapIt(ord(it)), ord(view.topic), pages, previousTarget,
+                     nextTarget)
 
 # --- Player options ---
 # The page with all that can be done about a player.

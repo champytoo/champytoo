@@ -83,8 +83,7 @@ proc letExchangesSign(day: var DealDay; bid: int) =
 
 const
   leastTribunalShare = 50 ## percent of what the player is worth
-  tribunalSpread = 50
-
+  tribunalSpread = 50 ## The share is less than so many percent above the least.
 
 proc setFee(day: var DealDay; number: int) =
   ## Let a tribunal say what a club has to pay that did not agree with the other one.

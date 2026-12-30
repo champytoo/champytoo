@@ -8,7 +8,7 @@ import ui/display
 export display
 
 # --- Computer ---
-# The PC that the original believes it runs on: its parts, and what they have in common.
+# The parts of the PC, and what they have in common.
 
 type
   Recalled* = object of CatchableError
@@ -272,7 +272,7 @@ proc beginRoutine*(computer: Computer; listing: Address; registers: openArray[(R
   let stack = computer.processor[esp] - 4
   computer.memory.write(stack, returnsTo.listed)
   computer.processor[esp] = stack
-  for (register, value) in registers: computer.processor[register] = uint32(value and 0xFFFFFFFF)
+  for (register, value) in registers: computer.processor[register] = value.toArgument
   computer.processor[eip] = listing.listed
 
 # --- Fixes ---
@@ -292,4 +292,3 @@ proc widenName(computer: Computer) =
   computer.processor[eip] = computer.processor[eip] + widenSize
 
 proc keepNames*(computer: Computer) = computer.onReaching(widenNameNumber, widenName)
-  ## Fix it.

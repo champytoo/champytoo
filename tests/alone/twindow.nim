@@ -9,6 +9,7 @@ const
   red = 7'u8 ## places in the palette
   blue = 8'u8
   green = 9'u8
+  middle = MouseState(x: 320, y: 240)
   colors = block:
     var palette: Palette
     palette[red] = Color(red: 200, green: 30, blue: 30)
@@ -24,8 +25,13 @@ template seconds(body: untyped): float =
   body
   (getMonoTime() - start).inMilliseconds.float / 1000
 
+func fill(color: uint8): seq[DrawCommand] =
+  ## Show one color everywhere.
+  @[DrawCommand(kind: fillCommand, color: color, box: wholePage),
+    DrawCommand(kind: showCommand, canvas: shownScreen)]
+
 proc letPassAll(window: var GameWindow) =
-  ## Go on until the window no longer draws itself again after a change.
+  ## Go on until the window no longer draws itself again after a change, which it does for a second.
   discard window.nextEvents
   sleep(1050)
   window.refresh
@@ -68,7 +74,7 @@ suite "the window":
     pushButton(EVENT_MOUSE_BUTTON_DOWN, BUTTON_LEFT, 957, 717)
     pushButton(EVENT_MOUSE_BUTTON_UP, BUTTON_LEFT, 5000, -5)
     let states = window[].nextEvents.filterIt(it.kind == mouseEvent).mapIt(it.mouse)
-    check states == [MouseState(x: 320, y: 240), MouseState(x: 638, y: 478, buttons: {leftButton}),
+    check states == [middle, MouseState(x: 638, y: 478, buttons: {leftButton}),
                      MouseState(x: 639, y: 0)]
 
   test "the mouse is not moved by a window that comes and goes, but by the player after that":
@@ -318,21 +324,19 @@ suite "the window":
     check events[^1].stick == (0.0, 1.0)
 
   test "what is painted, the pointer and each single pixel are shown":
-    const middle = (480, 360) # of the window; a pixel of the original is one and a half of it
+    const center = (480, 360) # of the window; a pixel of the original is one and a half of it
     window[].paint(@[colors.toCommand,
-                     DrawCommand(kind: pointerShapeCommand, shapes: pointers),
-                     DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
-                     DrawCommand(kind: showCommand, canvas: shownScreen)])
-    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = false)
-    check window[].colorAt(middle) == colors[blue]
-    check window[].colorAt((middle[0] - 5, middle[1])) == colors[red]
-    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = true)
-    check window[].colorAt(middle) == colors[green]
+                     DrawCommand(kind: pointerShapeCommand, shapes: pointers)] & fill(red))
+    window[].showPointer(some(middle), busy = false)
+    check window[].colorAt(center) == colors[blue]
+    check window[].colorAt((center[0] - 5, center[1])) == colors[red]
+    window[].showPointer(some(middle), busy = true)
+    check window[].colorAt(center) == colors[green]
     window[].showPointer(some(MouseState(x: 100, y: 240)), busy = true)
-    check window[].colorAt(middle) == colors[red]
-    check window[].colorAt((150, middle[1])) == colors[green]
+    check window[].colorAt(center) == colors[red]
+    check window[].colorAt((150, center[1])) == colors[green]
     window[].showPointer(none(MouseState), busy = true) # nobody needs it
-    check window[].colorAt((150, middle[1])) == colors[red]
+    check window[].colorAt((150, center[1])) == colors[red]
     check not cursorVisible()
 
     pushKey(SDLK_F9)
@@ -341,17 +345,16 @@ suite "the window":
     window[].paint(@[DrawCommand(kind: pictureCommand, isPhoto: true,
                                  picture: PixelPicture(area: wholePage, pixels: stripes)),
                      DrawCommand(kind: showCommand, canvas: shownScreen)])
-    let places = (0 .. 5).toSeq.mapIt((middle[0] + it, middle[1])) # on both, and on two edges
+    let places = (0 .. 5).toSeq.mapIt((center[0] + it, center[1])) # on both, and on two edges
     check places.anyIt(window[].colorAt(it) notin [colors[red], colors[blue]])
     window[].switchPicture
     check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
-    window[].showPointer(some(MouseState(x: 320, y: 240)), busy = false)
+    window[].showPointer(some(middle), busy = false)
     check places.allIt(window[].colorAt(it) == colors[blue])
 
   test "what is selected glows, but stays as it is":
     window[].switchPicture
-    window[].paint(@[DrawCommand(kind: fillCommand, color: red, box: area(0, 0, 640, 480)),
-                     DrawCommand(kind: showCommand, canvas: shownScreen)])
+    window[].paint(fill(red))
     window[].showPointer(some(MouseState()), busy = true)
     window[].select(some(area(200, 100, 100, 20))) # 300 to 450 and 150 to 180 in the window
     let edge = window[].colorAt((298, 165))
@@ -364,9 +367,6 @@ suite "the window":
 
   test "the screen goes dark before what fades in is painted, and comes back":
     const place = (300, 300)
-    func fill(color: uint8): seq[DrawCommand] =
-      @[DrawCommand(kind: fillCommand, color: color, box: area(0, 0, 640, 480)),
-        DrawCommand(kind: showCommand, canvas: shownScreen)]
     window[].paint(fill(red))
     window[].paint(DrawCommand(kind: fadeCommand) & fill(blue))
     check window[].colorAt(place) == colors[red]

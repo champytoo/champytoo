@@ -8,6 +8,10 @@ import sim/teams/lineups
 import ui/[areas, controls, display, lettering, page, pictures, typing]
 from ui/tactics import Tactics, placeTarget, playerTarget, tacticsPage
 
+func follow(screen: var Screen; events: seq[PlayerEvent]) =
+  ## Let the pointer go where a controller has moved it.
+  for event in events: screen.mouse = event.mouse
+
 suite "the buttons and the stick":
   test "moves the pointer with the stick, the faster the further and the longer it is pushed":
     func move(stick: StickPosition; seconds: float): MouseState =
@@ -15,7 +19,7 @@ suite "the buttons and the stick":
       var screen = Screen(mouse: MouseState())
       controller.moveStick(stick)
       for _ in 1 .. int(seconds * 120):
-        for event in controller.update(screen, 1 / 120): screen.mouse = event.mouse
+        screen.follow(controller.update(screen, 1 / 120))
       screen.mouse
     check move((0.1, 0.0), 1.0) == MouseState() # it trembles
     check move((0.25, 0.0), 1.0).x in 30 .. 60
@@ -273,12 +277,11 @@ suite "where a controller begins on a new page":
     inc player.screen.page.number
     player.screen.page.controls = controls
     player.screen.page.opening = Opening(screen: name, start: start, isHome: isHome)
-    for event in player.controller.rest(player.screen, isUsed): player.screen.mouse = event.mouse
+    player.screen.follow(player.controller.rest(player.screen, isUsed))
 
   proc press(player: var Player; button: Command) =
-    for event in player.controller.press(player.screen, button): player.screen.mouse = event.mouse
-    for event in player.controller.release(player.screen, button):
-      player.screen.mouse = event.mouse
+    player.screen.follow(player.controller.press(player.screen, button))
+    player.screen.follow(player.controller.release(player.screen, button))
     discard player.controller.rest(player.screen)
 
   func selected(player: Player): int =
@@ -296,8 +299,7 @@ suite "where a controller begins on a new page":
   test "is so at once, also while A is still down from the page before":
     var player: Player
     player.see("list", some(1))
-    for event in player.controller.press(player.screen, actionCommand):
-      player.screen.mouse = event.mouse
+    player.screen.follow(player.controller.press(player.screen, actionCommand))
     player.see("question", some(2))
     check player.selected == 2
     check player.screen.mouse.buttons == {leftButton} # until A comes up
@@ -375,7 +377,7 @@ proc look(pitch: var Pitch) =
   pitch.screen.page = ShownPage(number: 1, controls: pitch.clickables.listControls(pitch.open))
 
 proc press(pitch: var Pitch; command: Command) =
-  for event in pitch.controller.press(pitch.screen, command): pitch.screen.mouse = event.mouse
+  pitch.screen.follow(pitch.controller.press(pitch.screen, command))
 
 proc pickUp(pitch: var Pitch; shirt: int) =
   ## Take hold of a player, a little beside his middle.

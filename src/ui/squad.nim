@@ -37,14 +37,11 @@ const
 
   usualRows = 16
   usualMembers = 2 * usualRows ## The original has room and targets for no more, though a squad can
-                               ## have some.
+                               ## have more players.
   (lateShirtBoxTarget, lateNameTarget) = (110, 120) ## of those after them
   listArea = area(10, 99, 589, 312)
-  listMargin = 2
   rowWeights = [10, 7, 48, 24] ## of the parts of a row
   shirtsArea = area(602, 99, 29, 312)
-  topBar = area(10, 65, 621, 31)
-  lowerBar = area(10, 414, 621, 31)
   applyArea = area(570, 40, 70, 21)
   smallStyle = style(tiny, white)
 

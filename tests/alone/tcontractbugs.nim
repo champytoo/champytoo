@@ -1,11 +1,11 @@
 ## What the original gets wrong about contracts, wages and the prices of players, and ChampyToo does
-## not.
+## not. There is no original behind these games.
 
 import std/[math, options, sequtils]
 import helpers/[displays, invented_worlds, suites]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/[competitions_today, league_days, organizer, playoffs]
-import play/days/[everybody, football_year, season_end]
+import play/days/[football_year, season_end]
 import play/transfers/[own_player, trade]
 import sim/[games, players]
 import sim/competitions/group_stages
@@ -15,12 +15,10 @@ import ui/[bids, lettering, page_parts]
 import world/[bookkeeping, creation, worlds]
 
 # --- Contracts ---
-# What the original gets wrong about contracts and the prices of players, and ChampyToo does not.
-# There is no original behind these games.
 
 const
   someone = PlayerId(0)
-  buyer = ClubId(592)
+  buyer = ClubId(592) ## of Portugal, where no league is played in these games
   veteran = "Oldman"
   leavers = {nonPromotionRelease}
   largeLoss = 60 * 100_000.0 ## that costs so much trust that 16 bits have no room for it
@@ -60,13 +58,16 @@ proc endPlayoffs(kept: set[Bug]): Organizer =
   result.world.game.today = some(game.today.get.dayAfter)
   result.holdPlayoffs(plan)
 
+proc letBuyerOutgrow(world: World) =
+  ## Make the buyer much bigger than the club of the player.
+  for (id, reputation) in [(world.player.club.get, 1), (buyer, 20)]:
+    (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
+                                                                            reputation * 10)
+
 proc isReleasedAtOnce(): bool =
   ## May somebody go to a much bigger club on the day when he has signed his contract?
   let world = newWorld(england)
-  let club = world.player.club.get
-  for (id, reputation) in [(club, 1), (buyer, 20)]:
-    (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
-                                                                            reputation * 10)
+  world.letBuyerOutgrow
   world.player.clauses = {bigClubRelease}
   world.player.joined = world.game.today
   world.player.isContractOver = false
@@ -91,7 +92,7 @@ proc choosePrice(world: World; kept: set[Bug]; target: int) =
 proc beginJune(kept: set[Bug]): tuple[recent, past: seq[(int, int)]] =
   ## The years and months of the transfers of the last twelve months, and of the older ones, when
   ## June begins. The last one is of June too.
-  let world = newInventedWorld({england})
+  let world = newWorld(england)
   world.transfers = @[]
   for (year, month) in [(1998, 6), (1999, 5), (1998, 7), (1998, 6)]:
     world.transfers.add Transfer(date: Date(year: year, month: month, day: 1))
@@ -99,14 +100,18 @@ proc beginJune(kept: set[Bug]): tuple[recent, past: seq[(int, int)]] =
   result.recent = world.transfers.mapIt((it.date.year, it.date.month))
   for it in world.pastTransfers: result.past.add (it.transfer.date.year, it.transfer.date.month)
 
+proc joinBesideVeteran(world: World): ClubId =
+  ## Let a person lead another club than that of a player who stops at the end of the season.
+  result = world.clubsOf(englishPremier).filterIt(some(it) != world.player.club)[0]
+  world.letJoin(result)
+  world.player.endsCareer = true
+  (world.player.ability, world.player.secondName) = (1, veteran)
+
 proc bidForVeteran(kept: set[Bug]): tuple[bids: int; isTold: bool] =
   ## A person bids for somebody who stops at the end of the season, and offers him for another
   ## player too. How many of the two bids are left then, and does the person hear of it?
   let world = newWorld(england)
-  let club = world.clubsOf(englishPremier).filterIt(some(it) != world.player.club)[0]
-  world.letJoin(club)
-  world.player.endsCareer = true
-  (world.player.ability, world.player.secondName) = (1, veteran)
+  let club = world.joinBesideVeteran
   let bid = Bid(club: club, kind: unlisted, value: 1e6)
   var swap = bid
   swap.exchanges = @[Exchange(player: someone)]
@@ -119,10 +124,7 @@ proc keepsOnShortlist(kept: set[Bug]): tuple[plays, isTold: bool] =
   ## Does somebody who should stop play on because a person has him on the shortlist? If not, does
   ## the person hear of it?
   let world = newWorld(england)
-  let club = world.clubsOf(englishPremier).filterIt(some(it) != world.player.club)[0]
-  world.letJoin(club)
-  world.player.endsCareer = true
-  (world.player.ability, world.player.secondName) = (1, veteran)
+  let club = world.joinBesideVeteran
   world.game.putOnShortlist(club, 0, ShortlistPlace(player: some(someone)), world.random)
   let display = newQuickWatcher()
   newPeople(world, display, kept).endSeason
@@ -132,10 +134,7 @@ proc bidOfBigClub(kept: set[Bug]): TransferKind =
   ## A much bigger club wants somebody whom his own one would only lend, but whose contract lets him
   ## go there. What does it ask for?
   let world = newWorld(england)
-  let club = world.player.club.get
-  for (id, reputation) in [(club, 1), (buyer, 20)]:
-    (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
-                                                                            reputation * 10)
+  world.letBuyerOutgrow
   (world.game.clubs[buyer].cash, world.player.clauses) = (1e8, {bigClubRelease})
   world.player.joined = some(world.game.today.get.daysLater(-1000))
   (world.player.isContractOver, world.player.transferStatus) = (false, forLoan)
@@ -207,8 +206,8 @@ suite "contracts and prices":
     check more > 0
 
   test "cost a board all its trust after a very large loss":
-    check countLostConfidence(largeLoss, limit = 100_000, overflows = false) > mostConfidence
-    check countLostConfidence(largeLoss, limit = 100_000, overflows = true) < mostConfidence
+    check countLostConfidence(largeLoss, limit = 100_000, {}) > mostConfidence
+    check countLostConfidence(largeLoss, limit = 100_000, {overflowingTrust}) < mostConfidence
 
   test "let a price follow what the player is worth again":
     for kept in [set[Bug]({}), {stuckPrice}]:
@@ -289,8 +288,7 @@ suite "players who keep quiet about their price":
     check moods.countIt(it != inGoodMood) > angry.len div 4
 
 # --- Demands ---
-# What the original gets wrong about what players ask for, and ChampyToo does not. There is no
-# original behind this game.
+# What players ask for when they talk about a contract.
 
 const nobody = Player(reputation: -1, level: 20, potential: 60, settled: 0)
 
@@ -326,14 +324,16 @@ suite "bugs of what players ask for":
 # How good players seem to ChampyToo where the original gets it wrong. `tquestions.nim` compares
 # the rest with the original's answers.
 
+const ratingGame = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997,
+                        usualRating: 690)
+
 func rateAt(age: int; keeps = false; isGoalkeeper = false): int =
   ## How good somebody seems who is only different by his age.
-  let game = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997, usualRating: 690)
   var player = Player(reputation: 100, potential: 100,
                       born: Date(day: 1, month: 1, year: 1998 - age))
   for skill in player.attributes.mitems: skill = 13 # so that he is well within both limits
   player.positions[if isGoalkeeper: goalkeeper else: midfielder] = 2
-  game.seemingLevel(player, if keeps: {noPrime} else: {})
+  ratingGame.seemingLevel(player, if keeps: {noPrime} else: {})
 
 suite "how good players seem in ChampyToo alone":
   test "gets less in the best years, and not all at once":
@@ -347,13 +347,12 @@ suite "how good players seem in ChampyToo alone":
     check rateAt(27, keeps = true) == rateAt(29, keeps = true)
 
   test "counts stamina and pace, and what a midfielder needs":
-    let game = Game(today: some(Date(day: 1, month: 6, year: 1998)), season: 1997, usualRating: 690)
     proc rate(position: Position; strong: set[Attribute]; misjudged: set[Misjudgement]): int =
       var player = Player(reputation: 100, potential: 100, born: Date(day: 1, month: 1, year: 1970))
       for attribute, skill in player.attributes.mpairs:
         skill = if attribute in strong: 20 else: 10
       player.positions[position] = 2
-      game.seemingLevel(player, misjudged)
+      ratingGame.seemingLevel(player, misjudged)
     for (position, attributes) in [
         (midfielder, {stamina, pace, passing, tackling, creativity, positioning}),
         (defender, {stamina, pace}), (attacker, {stamina, pace})]:

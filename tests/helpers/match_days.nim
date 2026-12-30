@@ -10,28 +10,22 @@ import sim/matches/[matches, pitch]
 import sim/games except Player
 
 # --- Match days ---
-# What tests need that let the original play the matches of real days.
+# Real days: what the original leaves open in their matches, and which matches there are.
 
 const
-  timesOfDay* = @[(0x46C'u32.toListed, 4), (0xA06060'u32, 4)]
-    ## Times that a computer notes. The original looks at the clock in every match, ChampyToo only
-    ## if somebody watches.
+  timesOfDay* = @[(tickCounter.toListed, 4), (0xA06060'u32, 4)]
+    ## Times that a computer notes: now, and when the last page was opened. The original looks at
+    ## the clock in every match, ChampyToo only if somebody watches.
 
   timeRead = 0x1E3C2'u32 ## the end of a routine that tells the time of day
   sameTime = 40000'u32
   dashesAt = 0xEC5C4'u32.listed
   firstMatchDay* = Date(day: 9, month: 8, year: 1997)
-  dayIndexAt = 0x1F3AA0'u32
-  fixturesAt = 0x97F6A4'u32
-  daySize = 0x695
-  countAt = 0x693
   fixtureSize = 0xE
-  notPlayed = 3
-  watchedAt = 0xA
+  (watchedAt, isPlayedAt) = (0xA'u32, 0xD'u32) ## in a match
   isWatched = 0x10'u8
-  rulesAt = 0x173382'u32.listed ## for a draw, of each round of each competition
+  rulesAt = 0x67A'u32 ## in a competition: what follows a draw, for each round
   roundSize = 7'u32
-  competitionSize = 0x7D4'u32
 
   # The original reads some of its notes before it has written them. They are given what ChampyToo
   # takes, at places in the stack that count from a register.
@@ -62,7 +56,6 @@ const
   asideBegun = 0x5362E'u32
   asideOver = 0x53633'u32
 
-  clubsAt = 0x585260'u32
   shirtsAt = 0x121
   squadAt = 0xDA
   squadSizeAt = 0x120
@@ -92,7 +85,7 @@ proc skipNobody(computer: Computer) =
 proc notePlaces(computer: Computer) =
   ## Whoever goes off keeps his place. It matters if he still has the ball.
   let memory = computer.memory
-  let club = (clubsAt + (computer.processor[eax] and 0xFFFF) * clubSize).listed
+  let club = clubsAt + (computer.processor[eax] and 0xFFFF) * clubSize
   for i in 0'u32 ..< uint32(memory.read(club + squadSizeAt, uint8)):
     let id = memory.read(club + squadAt + 2 * i, uint16)
     let shirt = memory.read((matchShirtsAt + uint32(id) * playerSize).listed, uint8)
@@ -155,15 +148,16 @@ proc clearUnknowns*(pair: Pair) =
 func findDay*(memory: OriginalMemory; day: int): Address =
   ## Where the matches of a day of this month are, or 0 if there are none.
   let month = int(memory.read(todaysMonthAt, uint8))
-  let index = memory.read((dayIndexAt + uint32(day * 0x1A + 2 * month)).listed, int16)
-  if index < 0: 0'u32 else: (fixturesAt + uint32(int(index) * daySize)).listed
+  let index = memory.read(Date(day: day, month: month).sheetPlace, int16)
+  if index < 0: 0'u32 else: fixturesAt + uint32(index) * sheetSize
 
 iterator matchesOf*(memory: OriginalMemory; day: int): int =
   ## The numbers of the matches of a day that were not played yet.
   let start = memory.findDay(day)
   if start != 0:
     for i in 0 ..< int(memory.read(start + countAt, int16)):
-      if (memory.read(start + uint32(i * fixtureSize + 13), uint8) and notPlayed) == 0: yield i
+      let place = start + uint32(i * fixtureSize)
+      if (memory.read(place + isPlayedAt, uint8) and flagBits) == 0: yield i
 
 proc lengthenDash*(memory: OriginalMemory) =
   ## Whoever loses a shirt gets a shorter dash in its place than the others in the original's list
@@ -177,8 +171,8 @@ proc setWatched*(memory: OriginalMemory; day, match: int) =
 
 proc setRule*(memory: OriginalMemory; competition: CompetitionId; round: int; rule: AfterDraw) =
   ## Let a draw in this round be decided in this way.
-  let rounds = rulesAt + uint32(competition) * competitionSize
-  memory.write(rounds + uint32(round) * roundSize, uint8(rule))
+  let rules = competition.placeOf.address + rulesAt
+  memory.write(rules + uint32(round) * roundSize, uint8(rule))
 
 proc setRule*(memory: OriginalMemory; day, match: int; rule: AfterDraw) =
   ## The same for the round of a match.
@@ -203,7 +197,6 @@ proc watchToEnd*(pair: Pair; where: string) =
 # Matches made up for a test: some way in, with whatever may have happened.
 
 const
-  minuteAt = 0xA41EBC'u32.listed
   levelsAt = 0x10E972'u32.listed
   levelSize = 0xF5
   lineupSize = 11

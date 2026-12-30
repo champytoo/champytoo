@@ -1,7 +1,7 @@
 ## The page that tells how the game is controlled, for each of the devices that can do it.
 
 import std/options
-import controls, languages, page, page_parts, preferences
+import controls, languages, page, page_parts, preferences, wording
 
 type
   InputHelp* = object
@@ -135,9 +135,7 @@ func addSwitch(page: var Page; help: InputHelp) =
     let buttons = case help.controller.kind
       of playStationController: tr"Swap Cross/Circle and Square/Triangle"
       of otherController, xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
-    page.addSwitch(swapTarget, buttons, if help.controller.isSwapped: tr("On",
-        context = "an option")
-                                        else: tr("Off", context = "an option"))
+    page.addSwitch(swapTarget, buttons, onOrOff(help.controller.isSwapped))
   of touchDevice: page.addSwitch(touchTarget, tr"Touch input", help.touch.trName)
   of mouseDevice, keyboardDevice: discard
 

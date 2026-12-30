@@ -117,9 +117,6 @@ func managerPoints*(game: Game; match: Match; side: MatchSide): int =
   game.competitions[id].standard * played * game.clubs[theirs.club.get].standing *
     game.weighStage(id) div scale
 
-func isClearer(margin, most, bestMargin, bestMost: int): bool =
-  margin > 0 and (margin > bestMargin or margin == bestMargin and most > bestMost)
-
 func noteScore*(book: var SeasonBook; game: Game; match: Match; side: MatchSide) =
   ## See if it is the highest win or defeat of the season.
   let (goals, others) = (match.teams[side].goals, match.teams[side.other].goals)
@@ -129,8 +126,6 @@ func noteScore*(book: var SeasonBook; game: Game; match: Match; side: MatchSide)
                        competition: match.competition.get, round: match.round,
                        opponent: match.teams[side.other].club.get),
     goalsFor: goals, goalsAgainst: others, ground: match.venue)
-  template win: untyped = book.biggestWin
-  template defeat: untyped = book.biggestDefeat
-  if isClearer(goals - others, goals, win.goalsFor - win.goalsAgainst, win.goalsFor): win = score
-  if isClearer(others - goals, others, defeat.goalsAgainst - defeat.goalsFor, defeat.goalsAgainst):
-    defeat = score
+  if goals > others and score.asWin.isBeyond(book.biggestWin.asWin): book.biggestWin = score
+  if goals < others and score.asDefeat.isBeyond(book.biggestDefeat.asDefeat):
+    book.biggestDefeat = score

@@ -178,7 +178,7 @@ func clearBooks(club: var Club; formPerMatch: int) =
   reset club.thisSeason
 
 proc prepareSeason*(world: World) =
-  ## Do all of it, but for the squads of countries.
+  ## Begin a new season with all but the squads of countries.
   template game: untyped = world.game
   world.clearCalendar
   for id in game.players.ids:

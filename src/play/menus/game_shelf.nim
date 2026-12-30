@@ -274,8 +274,7 @@ proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
     display.show(slotsPage(display.lettering, title, slots, choices, pages, autosave,
                            folder))
     number = display.ask
-    if number notin [previousSlots, nextSlots]: break
-    pages.shown = display.turnPage(pages.shown, pages.count, if number == nextSlots: 1 else: -1)
+    if not pages.turn(display, number, previousSlots, nextSlots): break
   if number == doneTarget: none(int) else: some(number)
 
 proc chooseSlot*(display: Display; slots: Slots; title: string;

@@ -1,4 +1,5 @@
-## What is written down when a player moves, and the news that waits until the rules are done.
+## How a world lends its game to the rules, what is written down when a player moves, and the news
+## that waits until the rules are done.
 
 import std/sequtils
 import ../sim/[bugs, random, teams]
@@ -195,7 +196,8 @@ func closeTransfers*(world: World; game: Game; player: PlayerId; kept: set[Bug])
     else: inc number
 
 func openBooks*(world: World; marksExchanges: bool; tell: TellMove): Books =
-  ## All of it, for the rules of the market.
+  ## What the rules of the market call to have a move written down. `tell` lets people read about
+  ## it, and can be nil where the rules have nothing to tell.
   Books(
     marksExchanges: marksExchanges,
     openCareer: proc (market: var Market; id: PlayerId) = world.noteSeason(market.game, id),

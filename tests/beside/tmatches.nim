@@ -10,8 +10,8 @@ import play/matches/[match_host, match_report, match_show]
 import play/teams/team_pages
 import sim/[clubs, lists]
 import sim/competitions/rounds
-import sim/matches/[course, matches]
-import sim/teams/[availability, squads, team_sheets]
+import sim/matches/[course, matches, team_sheets]
+import sim/teams/[availability, squads]
 import ui/[match_report, tactics]
 import world/[guests, match_traces, soundness]
 import play/days/football_year except Player
@@ -266,7 +266,7 @@ suite "the page about a match in a world":
 # Matches of two persons in a world, also with each other and what can come after a draw, against
 # those of the original.
 
-const (chelsea, everton) = (ClubId(620), ClubId(640))
+const everton = ClubId(640)
 
 proc letDecide(day: int; rule: AfterDraw): proc (memory: OriginalMemory) =
   ## What happens after a draw of the persons' teams on this day.

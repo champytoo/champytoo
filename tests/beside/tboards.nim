@@ -5,7 +5,9 @@ import std/[options, os, random]
 import helpers/[pairs, player, prepared_teams, states, suites, walks]
 import host/[addresses, club_bridges, computer, live_game, processor]
 import original_saves/[game_reader, original_memory]
+import sim/bugs
 import sim/managers/boards
+from io/club_layouts import mostSeasons
 import sim/transfers/transfers
 import sim/teams except Player
 import sim/games except Player
@@ -18,7 +20,6 @@ import world/worlds except Player
 const
   lastTicketsAt = 0x223'u32 ## the first amount of the last month, in the record of a club
   rules = [securityAt, demandsAt]
-  arsenal = ClubId(592)
   person = HumanId(0)
   months = ["1997-08", "1998-01", "1998-05"]
   moods = [0, 1200, 2499, 2500, 3000, 3001, 3499, 4999, 5000, 6499, 6999, 7000, 7499, 8499, 8500,
@@ -89,7 +90,7 @@ suite "the boards of clubs and countries":
     for id, club in game.clubs:
       if club.manager.isNone: continue
       let security = int(cast[int16](computer.call(rules[0], {eax: int(id)}) and 0xFFFF))
-      check game.security(id, overflows = true) == security
+      check game.security(id, {overflowingTrust}) == security
       if security < 0: inc overflows
     check overflows > 0
     pair.close
@@ -181,7 +182,7 @@ suite "what boards say":
 # How ChampyToo writes down the season of a player, against the original's way.
 
 const
-  careerSize = 720
+  careerSize = mostSeasons * seasonSize
   thisYear = 97'u8
   playerStep = 13
 

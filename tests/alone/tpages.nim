@@ -4,14 +4,14 @@ import std/[algorithm, deques, options, os, sequtils, sets, strutils, times]
 import helpers/[displays, invented_worlds, own_games, own_display, suites]
 import app/[clickables, controller, exchange, navigation, photos, player_input, window_display]
 import io/[game_files, texts]
-import play/days/everybody
+import play/everybody
 import play/transfers/[search, transfers]
 import sim/[clubs, games, players, random]
 import sim/players/careers
 import sim/matches/matches
 import sim/teams/[availability, lineups, squads]
 import sim/transfers/[deals, transfers]
-import ui/[controls, display, game_options, lettering, letters, list_pages, menus, page,
+import ui/[controls, display, game_options, lettering, list_pages, menus, messages, page,
            page_parts, player, squad]
 import world/creation
 import ui/managers as manager_pages
@@ -135,7 +135,7 @@ proc findGoals(picked: int): seq[int] =
 
 suite "the page of a squad":
   test "has room for as many as a squad can hold":
-    let world = newWorld()
+    let world = newInventedWorld()
     let team = world.clubsOf(englishPremier)[0]
     world.letJoin(team)
     for id in world.game.players.ids:
@@ -350,8 +350,8 @@ suite "the search for players":
       check oldest in ages and youngest + 1 in ages
 
 # --- Lists of transfers ---
-# What a list of transfers shows, by ChampyToo alone. `tworldtransfers.nim` compares the lists
-# with the original's.
+# What a list of transfers shows, by ChampyToo alone. `ttransfers.nim` compares the lists with
+# the original's.
 
 const
   firstPlayerControl = 10

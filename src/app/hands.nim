@@ -32,7 +32,7 @@ type
   Hands* = object
     source: InputSource
     mouse*: MouseState ## as it was at the last step
-    held*: set[MouseButton] ## and have not done yet what they were pressed for
+    held*: set[MouseButton] ## that are down and have not done yet what they were pressed for
     pressedLast*: MouseButton
     device*: InputDevice ## which the player uses
     moves: Deque[MouseState] ## the steps to come

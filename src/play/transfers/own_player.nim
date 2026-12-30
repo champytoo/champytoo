@@ -122,7 +122,7 @@ proc releaseForNothing(talk: Talk): bool =
   let worth = talk.trade.estimateWorth(talk.id)
   let decision = judgeFreeTransfer(talk.player, worth,
                                    talk.trade.findStanding(talk.team, withFunds = true),
-                                   overflows = overflowingTrust in talk.trade.kept)
+                                   talk.trade.kept)
   if decision.opinion == refused:
     talk.tell(tr("{player} in Free Transfer veto !", player = talk.name),
               tr("The Board have refused to sanction the release of {player} on a Free Transfer.",

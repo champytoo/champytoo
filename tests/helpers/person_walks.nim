@@ -6,7 +6,7 @@ import ../host/[computer, devices, page_display]
 import sim/[lists, teams]
 import sim/teams/squads
 import sim/transfers/player_choices
-import ui/[bids, contract, fixtures, letters, match_report, menus, page_parts, squad, tactics,
+import ui/[bids, contract, fixtures, match_report, menus, messages, page_parts, squad, tactics,
            team_choice]
 import world/guests
 import sim/matches/contests except Player

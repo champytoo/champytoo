@@ -83,7 +83,8 @@ const
                  bytes(0x18BBC8, 0x11FB0)])]
   historySizes*: array[HistoryFile, tuple[items, size: int]] = [(7000, 0x887), (2300, 0x13DD),
     (10000, 0x2D0), (400, 0xA9EC)]
-    ## About how many matches, clubs, players and managers each has something, and how many bytes
+    ## How many matches, clubs, players and managers each file has room for, and how many bytes it
+    ## has about each of them
 
 func nameIn*(file: string; slot: int; program = sixteenMegabytes): string =
   ## What a file of a slot is called.
@@ -96,6 +97,17 @@ func item*(contents: string; file: HistoryFile; number: int): string =
   contents[number * size ..< (number + 1) * size]
 
 func takeText(cursor: var Cursor): string = cursor.takeBytes(int(cursor.takeNumber(uint16)))
+
+func takeStoredText*(cursor: var Cursor): string =
+  ## A text with its length in front of it.
+  result = cursor.takeBytes(sizeof(uint16))
+  result.add cursor.takeBytes(int(result.read(0, uint16)))
+
+func usualPriceLevel*(): string =
+  ## A number by which all prices are multiplied. It is 1 in every game of version 2.93, and older
+  ## programs do not have it.
+  result = newString(sizeof(float64))
+  result.write(0, 1.0)
 
 func takeCount(cursor: var Cursor; part: StoredPart): string =
   ## The number of records in a table, as it is kept in memory.

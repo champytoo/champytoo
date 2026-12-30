@@ -130,7 +130,7 @@ type
     visits: Visits
     turned: TurnedPage
   TurnedPage = object
-    ## The page before L1 or R1 was pressed.
+    ## The page from which the player has gone to the one before or after it.
     isLeft: bool ## The next new page is the one that it was turned to.
     selected: Option[Control]
     pointer: Place ## Where that is on the page now. It is still selected if the pointer is there.
@@ -146,6 +146,7 @@ const
   quick = 700.0 ## at first, with the stick all the way
   quickest = 1600.0 ## when it has been so for `hurryTime`
   hurryTime = 0.6
+  slowness = 1.5 ## The higher it is, the slower the pointer is while the stick is not all the way.
   turnButtons: array[Turning, MouseButton] = [previousPageButton, nextPageButton]
 
 func controls(screen: Screen): seq[Control] = screen.page.controls
@@ -162,7 +163,8 @@ func click*(mouse: MouseState; button: MouseButton): seq[PlayerEvent] =
     toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {button}))]
 
 func findSelected*(controller: Controller; screen: Screen): Option[Control] =
-  ## What a press of A counts for. While a text is typed that is only what the stick points at.
+  ## What the action command counts for. While a text is typed, that is only what the stick points
+  ## at.
   let (x, y) = (screen.mouse.x, screen.mouse.y)
   if controller.movesFreely: screen.controls.findAt(x, y)
   elif screen.typing.isTyping: none(Control)
@@ -376,7 +378,7 @@ func speedUp(controller: var Controller; seconds: float): float =
   let strength = min(1.0, (controller.stick.push - deadZone) / (allTheWay - deadZone))
   controller.hurriedFor = if strength < 1: 0.0 else: min(hurryTime, controller.hurriedFor + seconds)
   let top = quick + (quickest - quick) * controller.hurriedFor / hurryTime
-  slowest + (top - slowest) * pow(strength, 1.5)
+  slowest + (top - slowest) * pow(strength, slowness)
 
 func followStick(controller: var Controller; screen: Screen; seconds: float): seq[PlayerEvent] =
   ## Move the pointer the way the stick points.
@@ -403,7 +405,7 @@ func update*(controller: var Controller; screen: Screen; seconds: float): seq[Pl
     result.add controller.go(screen, controller.held.get, isHeld = true)
 
 func findOnTurned(controller: var Controller; screen: Screen): Option[Place] =
-  ## Where the pointer has to go on a page that L1 or R1 has led to, to stay on the same thing.
+  ## Where the pointer has to go when the page was turned, to stay on the same thing.
   controller.turned.isLeft = false
   if controller.turned.selected.isNone: return none(Place)
   let (before, sideways) = (controller.turned.selected.get, controller.turned.sideways)

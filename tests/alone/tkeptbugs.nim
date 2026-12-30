@@ -5,7 +5,7 @@ import helpers/[invented_worlds, own_games, suites]
 import play/menus/game_shelf
 import sim/[calendar, name_book]
 import sim/transfers/transfers
-import ui/[letters, menus, page_parts]
+import ui/[menus, messages, page_parts]
 from helpers/folders import newFolder
 
 const

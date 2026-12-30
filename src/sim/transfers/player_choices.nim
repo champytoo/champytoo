@@ -38,6 +38,7 @@ func listOtherOptions*(game: Game; team: ClubId; id: PlayerId; bid: Option[(Deal
 
 type
   OwnPlayerOption* = enum
+    ## With the numbers that their buttons have in the original.
     listForTransfer = 0, listForLoan = 1, freeTransfer = 2, setAskingPrice = 4, removeFromList = 5,
     makeAvailable = 6, offerContract = 7, withdrawOffer = 8, recallFromLoan = 9,
     sendToReserves = 10

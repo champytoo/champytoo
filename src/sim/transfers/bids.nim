@@ -3,6 +3,7 @@
 
 import ../random
 import ../clubs/finances
+import ../players/injuries
 import joining, market, search, shortlists, worth
 
 # --- Hindrances ---
@@ -96,7 +97,6 @@ func lacksWorkPermit(market: Market; player: Player; buyer: ClubId): bool =
 func askBoards*(market: Market; id: PlayerId; buyer: ClubId; price: float;
                 exchanges = 0): BoardView =
   ## What stands in the way of a transfer at a price and for so many other players.
-  const longInjury = 15 # days
   template player: untyped = market.game.players[id]
   let owner = player.club.get
   template seller: untyped = market.game.clubs[owner]
@@ -119,7 +119,6 @@ type DecideBid* = proc (market: var Market; place: BidPlace; random: var Random)
 
 const
   mostDeals = 200 ## in the whole game: with so many the computer's clubs begin no other
-  percent = 0.01
   kindOfOffer: array[TransferStatus, TransferKind] = [
     undecided: unlisted, forSale: listed, wantsToGo: onRequest, forLoan: onLoan,
     released: withoutFee, keptByClub: contractEnding]
@@ -138,9 +137,9 @@ func namePrice(market: Market; id: PlayerId; buyer: ClubId; random: var Random):
 
 func raisePrice(player: Player; deal: Deal; price: float): float =
   ## Offer more than what was refused before, and no less than the others.
-  const (sixth, fifth) = (6.0, 0.2) # together a fifth more
+  const (six, fifth) = (6.0, 0.2) # six fifths of it
   result = price
-  if price <= player.refusedOffer: result = roundDown(player.refusedOffer * sixth * fifth)
+  if price <= player.refusedOffer: result = roundDown(player.refusedOffer * six * fifth)
   result = max(result, deal.highestBid)
 
 func canExchange(market: var Market; place: BidPlace; wish: ShortlistPlace;

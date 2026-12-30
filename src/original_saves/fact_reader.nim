@@ -37,29 +37,12 @@ const
     belgianPlayoffs: 0xA4490B, belgianSuperCup: 0xA44910,
     portugueseFirst: 0xA4490A, portugueseSecond: 0xA4490C, portugueseCup: 0xA44911,
     portugueseOther: 0xA4490D, portugueseChampionshipPlayoff: 0xA44909]
-  otherPlaces = {"EFR": 0xA44934'u32, "ENL": 0xA4493A, "SFR": 0xA44933, "SNL": 0xA44938,
-    "GFR": 0xA44936, "GNL": 0xA4493D, "FFR": 0xA4491B, "FNL": 0xA44928, "IFR": 0xA4491F,
-    "ISC": 0xA44919, "SPF": 0xA44924, "SPN": 0xA44927, "HFR": 0xA4491D, "HNL": 0xA44929,
-    "BFR": 0xA44906, "BNL": 0xA44908, "PFR": 0xA44904, "PNL": 0xA44907}
-    ## friendlies and lower divisions
 
 func readFamous(memory: OriginalMemory): array[FamousCompetition, CompetitionId] =
   ## The number of each famous competition.
   result = default(array[FamousCompetition, CompetitionId])
   for competition, place in places:
     result[competition] = CompetitionId(memory.read(place.listed, uint8))
-
-proc findFamous*(memory: OriginalMemory; codes: openArray[string]) =
-  ## Note the numbers after a saved game is restored, by the English codes of all competitions.
-  func placeOf(code: string): Option[Address] =
-    for competition, known in competitionMarks:
-      if known == code: return some(places[competition])
-    for (known, place) in otherPlaces:
-      if known == code: return some(place)
-    none(Address)
-  for number, code in codes:
-    let place = code.placeOf
-    if place.isSome: memory.write(place.get.listed, uint8(number))
 
 # --- Other facts ---
 
@@ -68,7 +51,8 @@ type
     ## Where the numbers are that belong to a country.
     isPlayed*: Address
     nations, divisions: seq[Address]
-    lowerDivision: Address
+    lowerDivision, friendlies: tuple[code: string; place: Address]
+      ## They have no names in `FamousCompetition`, so their English codes are here.
 
 const
   (retiredAt, minorTeamAt, nonLeagueAt, freeTransferAt, schoolboyAt) =
@@ -95,40 +79,51 @@ const
   settingUpAt = 0xA44965'u32
   foreignerRuleAt = 0xA4496A'u32
   friendliesAt = [places[internationalFriendlies], places[foreignFriendlies]]
-  homeFriendliesAt: array[Country, Address] = [0xA44934'u32, 0xA44933, 0xA44936, 0xA4491B,
-    0xA4491F, 0xA44924, 0xA4491D, 0xA44906, 0xA44904]
   specialNationsAt: array[SpecialNation, Address] = [0xA3AF70'u32, 0xA3AF74, 0xA3AF58, 0xA3AF44,
     0xA3AF52, 0xA3AF54, 0xA3AF5A]
   countries*: array[Country, CountryPlaces] = [
     CountryPlaces(isPlayed: 0xA448FB, nations: @[0xA3AF70'u32, 0xA3AF64, 0xA3AF6E, 0xA3AF66],
                   divisions: @[places[englishPremier], places[englishFirst],
                               places[englishSecond], places[englishThird]],
-                  lowerDivision: 0xA4493A),
+                  lowerDivision: ("ENL", 0xA4493A'u32), friendlies: ("EFR", 0xA44934'u32)),
     CountryPlaces(isPlayed: 0xA448FC, nations: @[0xA3AF74'u32],
                   divisions: @[places[scottishPremier], places[scottishFirst],
                               places[scottishSecond], places[scottishThird]],
-                  lowerDivision: 0xA44938),
+                  lowerDivision: ("SNL", 0xA44938'u32), friendlies: ("SFR", 0xA44933'u32)),
     CountryPlaces(isPlayed: 0xA448FE, nations: @[0xA3AF6C'u32],
                   divisions: @[places[germanFirst], places[germanSecond]],
-                  lowerDivision: 0xA4493D),
+                  lowerDivision: ("GNL", 0xA4493D'u32), friendlies: ("GFR", 0xA44936'u32)),
     CountryPlaces(isPlayed: 0xA448FF, nations: @[0xA3AF68'u32],
                   divisions: @[places[frenchFirst], places[frenchSecond]],
-                  lowerDivision: 0xA44928),
+                  lowerDivision: ("FNL", 0xA44928'u32), friendlies: ("FFR", 0xA4491B'u32)),
     CountryPlaces(isPlayed: 0xA448FD, nations: @[0xA3AF4E'u32],
                   divisions: @[places[italianFirst], places[italianSecond]],
-                  lowerDivision: 0xA44919),
+                  lowerDivision: ("ISC", 0xA44919'u32), friendlies: ("IFR", 0xA4491F'u32)),
     CountryPlaces(isPlayed: 0xA44900, nations: @[0xA3AF72'u32],
                   divisions: @[places[spanishFirst], places[spanishSecond]],
-                  lowerDivision: 0xA44927),
+                  lowerDivision: ("SPN", 0xA44927'u32), friendlies: ("SPF", 0xA44924'u32)),
     CountryPlaces(isPlayed: 0xA44901, nations: @[0xA3AF62'u32],
                   divisions: @[places[dutchFirst], places[dutchSecond]],
-                  lowerDivision: 0xA44929),
+                  lowerDivision: ("HNL", 0xA44929'u32), friendlies: ("HFR", 0xA4491D'u32)),
     CountryPlaces(isPlayed: 0xA44902, nations: @[0xA3AF60'u32],
                   divisions: @[places[belgianFirst], places[belgianSecond]],
-                  lowerDivision: 0xA44908),
+                  lowerDivision: ("BNL", 0xA44908'u32), friendlies: ("BFR", 0xA44906'u32)),
     CountryPlaces(isPlayed: 0xA44903, nations: @[0xA3AF58'u32],
                   divisions: @[places[portugueseFirst], places[portugueseSecond]],
-                  lowerDivision: 0xA44907)]
+                  lowerDivision: ("PNL", 0xA44907'u32), friendlies: ("PFR", 0xA44904'u32))]
+
+proc findFamous*(memory: OriginalMemory; codes: openArray[string]) =
+  ## Note the numbers after a saved game is restored, by the English codes of all competitions.
+  func placeOf(code: string): Option[Address] =
+    for competition, known in competitionMarks:
+      if known == code: return some(places[competition])
+    for country in countries:
+      for (known, place) in [country.lowerDivision, country.friendlies]:
+        if known == code: return some(place)
+    none(Address)
+  for number, code in codes:
+    let place = code.placeOf
+    if place.isSome: memory.write(place.get.listed, uint8(number))
 
 func readByte*(memory: OriginalMemory; listing: Address): int =
   int(memory.read(listing.listed, uint8))
@@ -160,8 +155,8 @@ func readLeagues(memory: OriginalMemory): array[Country, League] =
     league.nations = memory.readClubIds(countries[country].nations)
     for place in countries[country].divisions:
       league.divisions.add CompetitionId(memory.readByte(place))
-    league.lowerDivision = CompetitionId(memory.readByte(countries[country].lowerDivision))
-    league.friendlies = CompetitionId(memory.readByte(homeFriendliesAt[country]))
+    league.lowerDivision = CompetitionId(memory.readByte(countries[country].lowerDivision.place))
+    league.friendlies = CompetitionId(memory.readByte(countries[country].friendlies.place))
 
 func readFriendlies(memory: OriginalMemory; leagues: array[Country, League]): seq[CompetitionId] =
   result = @[]

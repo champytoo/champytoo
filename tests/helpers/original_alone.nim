@@ -94,8 +94,8 @@ template withClearSpareRecord*(memory: OriginalMemory; isWanted: bool; action: u
   if isWanted: memory.writeBytes(place, before)
 
 # --- Original alone ---
-# What the original needs to be compared with a world while no part of ChampyToo helps it: it uses
-# bytes that it has never set, and takes new luck from the clock.
+# All that it needs for that. It uses bytes that it has never set, and takes new luck from the
+# clock.
 
 const
   (nameRoundAt, nextTextPlace) = (0x43FF4'u32, 0x1BE94'u32)

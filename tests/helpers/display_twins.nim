@@ -7,7 +7,7 @@ import app/[clickables, exchange, hands, photos, pixel_canvas, player_input, sho
             window_display]
 import original_saves/[fact_reader, original_memory, world_reader]
 import sim/[games, random]
-import ui/[controls, display, draw_commands, letters, page_parts, pictures]
+import ui/[controls, display, draw_commands, messages, page_parts, pictures]
 import ../host/page_display as host_photos
 import ui/page except Picture
 
@@ -203,8 +203,6 @@ proc takePhoto*(twin: Twin) =
 
 const photoSeed = 5'u32
 
-privateAccess(WindowDisplay) # for what it has not looked at yet
-
 proc askAgain(twin: Twin): Option[int] =
   let question = twin.questions[^1]
   if question.patience.isSome: twin.window.askFor(question.patience)
@@ -242,7 +240,7 @@ template answerBoth(twin: Twin; question: Question; asking: untyped): untyped =
   finally: twin.questions.setLen(twin.questions.len - 1)
   answer
 
-template showBoth(twin: Twin; shown: Photo; hostShow, windowShow: untyped) =
+template showBoth(twin: Twin; hostShow, windowShow: untyped) =
   ## Begin a page on both. If a click has opened it, the page before was asked for that. If not, a
   ## test has called for it, and nobody has answered.
   twin.handOn
@@ -285,7 +283,7 @@ proc compareDragged*(twin: Twin) =
          expected.corners)
 
 method show(twin: Twin; page: Page) =
-  twin.showBoth(page.photo, twin.host.show(page), twin.window.show(page.withPrintButton))
+  twin.showBoth(twin.host.show(page), twin.window.show(page.withPrintButton))
   twin.comparePage("a page")
   inc twin.pageCount
 

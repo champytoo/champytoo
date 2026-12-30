@@ -266,7 +266,7 @@ func addStatistics(page: var Page; match: Match) =
     page.writeCentered(area(columns[1].across, down), [name], style(large, silver))
 
 # --- Match report ---
-# The page about a match, during it or later.
+# The page as a whole, which shows one of these views at a time.
 
 func reportPage*(lettering: Lettering; game: Game; report: MatchReport; view: ReportView;
                 title: string): Page =

@@ -4,6 +4,12 @@ import std/strutils
 import ../sim/calendar
 import languages
 
+# --- Switches ---
+
+func onOrOff*(isOn: bool): string =
+  ## Whether an option is turned on.
+  if isOn: tr("On", context = "an option") else: tr("Off", context = "an option")
+
 # --- Numbers ---
 # Numbers and places as words, and with their endings.
 

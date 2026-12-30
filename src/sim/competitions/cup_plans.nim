@@ -9,6 +9,7 @@ export famous_competitions, games, rounds, calendar
 
 type
   PlannedRound* = object
+    ## A round as it is planned for every season. `CompetitionRound` says what the fields mean.
     stage*: RoundStage
     leg*: Leg
     day*: Option[SeasonDay] ## none for a replay that there is never one of
@@ -89,6 +90,23 @@ func unused*(stage = noStage; leg = singleMatch; afterDraw = noDecider; limit = 
              groundRule = onOwnGround): PlannedRound =
   ## A round that is only there because most have two.
   PlannedRound(stage: stage, leg: leg, afterDraw: afterDraw, limit: limit, groundRule: groundRule)
+
+func twoLegs*(stage: RoundStage; first, second: SeasonDay; number: int;
+              afterDraw = awayGoalsAndExtraTime): seq[PlannedRound] =
+  ## Two rounds from this number on, each of which has to be over before the next one.
+  @[planned(stage, first.day, first.month, noDecider, number + 1, firstLeg),
+    planned(stage, second.day, second.month, afterDraw, number + 2, secondLeg)]
+
+func withReplay*(stage: RoundStage; first, second: SeasonDay; number: int): seq[PlannedRound] =
+  ## The same for a match and its replay, which both have to be over before the round after them.
+  @[planned(stage, first.day, first.month, replay, number + 2),
+    planned(stage, second.day, second.month, extraTimeAndPenalties, number + 2, replayedMatch)]
+
+func finalOn*(day, month: int): PlannedRound =
+  ## A final on a ground that is chosen long before.
+  planned(final, day, month, extraTimeAndPenalties, 0, singleMatch, onFixedGround)
+
+func seat*(group, line: int): GroupSeat = GroupSeat(group: group, line: line)
 
 func areGroupsAt*(plan: CupPlan; round: int): bool =
   ## Does a round begin the matches in groups?

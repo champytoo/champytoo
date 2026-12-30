@@ -135,7 +135,7 @@ suite "how players get hurt":
 # How ChampyToo makes up what is not known of a player, against the original's way.
 
 const
-  attributesAt = 0xEA'u32
+  attributesAt = 0xEA'u32 ## in a player's record
   attributeCount = 24
   summerState = seasonFolder / "1998-06"
 
@@ -188,8 +188,8 @@ suite "what is not known of a player":
 # New players who are not in the database, against the original's.
 
 const
-  listAt = 0x4F00000'u32 ## where the original has nothing
-  countAt = 0x4F10000'u32
+  listAt = spareMemory
+  countAt = listAt + 0x10000 ## behind the list, which is shorter
   countryStep = 3
 
 proc listNames(computer: Computer): seq[Note] =
@@ -216,14 +216,14 @@ suite "new players":
 # Players who are made up for teams that have too few, against the original's.
 
 const
-  sizeAt = 0x120
+  sizeAt = 0x120 ## of its squad, in a club's record
   (clubAt, bannedAt) = (0x0F'u32, 0x8D'u32) ## in a player's record, as the next ones
   (loanClubAt, isOnLoanAt) = (0xBF'u32, 0xC2'u32)
   (injuredAt, suspendedAt) = (0xCB'u32, 0xD2'u32)
   competitionCount = 50'u32
   mostNew = 34
   clubStep = 7
-  someMonth = stateFolder / "season" / "1998-03"
+  someMonth = seasonFolder / "1998-03"
 
 proc makeUnavailable(memory: OriginalMemory; random: var Rand; game: Game; id: ClubId;
                      side: MatchSide) =

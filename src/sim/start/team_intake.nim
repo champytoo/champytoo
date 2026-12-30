@@ -15,10 +15,6 @@ const
   lowerDivisions: array[Country, seq[string]] = [@["ED1", "ED2", "ED3"], @["SD1", "SD2", "SD3"],
     @["GD2", "GNL"], @["FD2"], @["ISB", "ISC"], @["SP2", "SPN"], @["HD2"], @["BD2"],
     @["PD2", "PNL"]] ## by their codes
-  passing = 1 ## a style of play
-  purePassing = 0
-    ## Nobody can choose it, and no rule knows it. The original meant it for clubs from Spain and
-    ## France, but gives it to all that pass.
   unknownClub* = "Minor Team" ## stands for each club that is not in the game
   standIns* = [unknownClub, "Retired", "Non League", "Free Transfer", "Schoolboy"]
     ## These are no real clubs, and may be from nowhere.
@@ -94,7 +90,8 @@ func takeIn*(entry: TeamEntry; id: ClubId; game: Game; divisions: NameIndex;
   ## only be found when all teams have a name.
   result = entry.team
   book.shareNames(result, id)
-  if result.continent.isNone and result.style == passing: result.style = purePassing
+  if result.continent.isNone and result.style == passingStyle:
+    result.style = purePassing # the original meant this for clubs from Spain and France
   result.division = divisions.findCompetition(entry.division)
   result.lastDivision = divisions.findCompetition(entry.lastDivision)
   for country, codes in lowerDivisions:

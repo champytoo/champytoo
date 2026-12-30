@@ -2,14 +2,14 @@
 ##
 ##     tools/bin/nim c -r tests/record/step_times.nim [SNAPSHOT [DAYS]]
 ##
-## Without a snapshot it takes a season that nobody plays. Steps that a world cannot do yet are left
-## out, so the numbers are not those of a real season after some days. It counts the time of the
-## processor, which other programs change less.
+## Without a snapshot it takes a season that nobody plays. The main menu and saving are left out, as
+## nobody is there for them. It counts the time of the processor, which other programs change less.
 
 import std/[math, options, os, sequtils, strformat, strutils, times]
 import helpers/[displays, states]
 import host/[page_display, slots]
-import play/days/[everybody, football_year]
+import play/everybody
+import play/days/football_year
 from helpers/player import close, computer
 
 type
@@ -25,7 +25,7 @@ proc add(times: var Times; time: float) =
   times.longest = max(times.longest, time)
 
 proc playDays(year: WorldYear; count: int): array[DayStep, Times] =
-  ## Play all steps of some days, but for those that nobody does yet.
+  ## Play all steps of some days, but for menus and saves.
   var days = 0
   year.goOnAfterStart(isSavedGame = true)
   result = default(array[DayStep, Times])

@@ -4,11 +4,11 @@
     package="io.github.champytoo.champytoo">
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <uses-feature android:name="android.hardware.gamepad" android:required="false" />
-  <!-- SDL hears of the gesture to go back as a key, and since Android 16 that needs
-       `enableOnBackInvokedCallback`. -->
   <!-- To import databases, photos, sounds and saved games from wherever the player has them. -->
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+  <!-- SDL hears of the gesture to go back as a key, and since Android 16 only
+       without `enableOnBackInvokedCallback`. -->
   <application
       android:label="ChampyToo"
       android:icon="@mipmap/icon"

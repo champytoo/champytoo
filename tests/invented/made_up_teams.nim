@@ -130,7 +130,6 @@ const
     leagues("Portugal", shape(portugueseFirst, 18), shape(portugueseSecond, 18), lower("PNL"))]
 
 # --- Made up teams ---
-# The clubs and countries of the invented game.
 
 type
   Team* = object
@@ -158,6 +157,7 @@ const
   formations = ["442N", "433N", "352N", "442A", "532N"]
   styles = ["PASS", "DRCT", "LONG", "CONT"]
   levels = 1 .. 20
+  (levelsWithLeagues, levelsWithout) = (14 .. 18, 3 .. 18) ## of countries
   seatsPerLevel = 1500
   (leastNationalSeats, seatsPerNationalLevel) = (10_000, 4000)
     ## Some countries need room for the 60,000 who come to the final of the Champions League.
@@ -232,15 +232,16 @@ func makeTeams*(maker: var NameMaker): TeamList =
   for name in standIns: result.clubs.add Team(name: name, shortName: name, town: name, ground: name)
   for names in ofEurope:
     let leagues = names.name.findLeagues
-    let level = if leagues.isSome: maker.random.between(14, 18) else: maker.random.between(3, 18)
-    let country = maker.toTeam(names, "EUROPE", level)
+    let span = if leagues.isSome: levelsWithLeagues else: levelsWithout
+    let country = maker.toTeam(names, "EUROPE", maker.random.between(span.a, span.b))
     result.countries.add country
     if leagues.isSome: result.addLeagues(maker, country, leagues.get)
     else: result.addClubs(maker, country, clubsAbroad)
     result.addUnder21(country)
   for (continent, countries) in ofOtherContinents:
     for names in countries:
-      let country = maker.toTeam(names, continent, maker.random.between(3, 18))
+      let level = maker.random.between(levelsWithout.a, levelsWithout.b)
+      let country = maker.toTeam(names, continent, level)
       result.countries.add country
       result.addClubs(maker, country, clubsOverseas)
   result.useRealNames

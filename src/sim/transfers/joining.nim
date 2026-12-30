@@ -24,8 +24,8 @@ type
 const downhill = 7 ## what each division further down takes from a club
 
 func comfort(market: Market; id: PlayerId; buyer: ClubId): int =
-  ## What keeps a player at his club besides its standing. The older ones do not leave a league that
-  ## is played for a small one.
+  ## What keeps a player at his club besides its standing. Unless he is famous, he does not like to
+  ## leave a league that is played for a small one. The younger he is, the more he minds.
   const famous = 150
   template player: untyped = market.game.players[id]
   let club = player.club.get
@@ -46,6 +46,7 @@ func judgeManager(market: Market; player: Player; buyer: ClubId): int =
 func judgeCountry(market: Market; id: PlayerId; buyer: ClubId; isLoan: bool): int =
   ## What a player thinks of the country of a club. Hardly anybody goes to another part of the world
   ## unless the club is great.
+  const greatest = 180 ## a club that attracts him so much can be anywhere
   template player: untyped = market.game.players[id]
   let (club, country) = (market[player.club.get], market[buyer].country)
   result = 0
@@ -55,7 +56,7 @@ func judgeCountry(market: Market; id: PlayerId; buyer: ClubId; isLoan: bool): in
   let attraction = player.aging mod 75 + market[buyer].fairPull - 25 - 20 * market[buyer].tier
   if market.game.isFromElsewhere(buyer, player) and
       market.club(market.countryOfPlay(player)).region != market[buyer].region:
-    result -= (180 - min(180, attraction)) * (if isLoan: 2 else: 1)
+    result -= (greatest - min(greatest, attraction)) * (if isLoan: 2 else: 1)
 
 func judge(market: Market; invitation: Invitation): int =
   ## What speaks for a club besides its standing.
@@ -144,8 +145,8 @@ func findShortage(market: Market; player: Player; seller: ClubId): Option[Refusa
 
 func isWorthKeeping(market: var Market; id: PlayerId; seller: ClubId; price: float;
                     random: var Random): bool =
-  ## Does a club want to keep a player who is not listed, and can it? The price that would change
-  ## its mind is twice as high if he does complain, as in the original.
+  ## Does a club want to keep a player who is not listed, and can it? If he complains, half the
+  ## price is enough to change its mind.
   const (important, veryPromising) = (85, 20)
   template player: untyped = market.game.players[id]
   if player.settled < important and
@@ -210,7 +211,7 @@ func bearGrudge(market: var Market; player: Player; random: var Random) =
 
 func isPoor(market: Market; id: PlayerId; random: var Random): bool =
   ## Would the money for him do his club good?
-  const share = 0.05
+  const share = 0.05 # for each point of the standard, which is 20 at most
   let club = market.player(id).club.get
   let worth = market.estimateWorth(id, asked, none(ClubId), random)
   let standard = float(market.country(market[club].country).leagueStandard)

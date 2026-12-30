@@ -100,8 +100,7 @@ func decide(market: var Market; stock: var Stock; id: PlayerId; release: Release
       market.age(player) <= youngest:
     return
   if not market.game.isForeigner(player, stock.club): dec stock.homePlayers
-  if market.estimateWorth(id, untroubled, none(ClubId), random) <
-      leastWorth:
+  if market.estimateWorth(id, untroubled, none(ClubId), random) < leastWorth:
     if miscountedSquads notin market.kept: stock.loseOne player
     market.release(id, random)
   else: market.offer(stock, id, before, random)
@@ -205,12 +204,11 @@ func isSeldomSeen(market: Market; club: ClubId; id: PlayerId): bool =
 
 func planSpending(market: Market; club: ClubId): float =
   ## The most that a club would pay for one player. It has several places to fill.
-  const (wantedSize, share, always) = (16, 0.25, 50_000.0)
+  const (wantedSize, quarter, always) = (16, 0.25, 50_000.0)
   let business = market[club]
   let size = if business.isPlayed: market.club(club).squadSize else: wantedSize
   let buys = max(1, (wantedSize - size) div 2)
-  min(max(business.funds / float(buys), always),
-      business.funds * 3 * share)
+  min(max(business.funds / float(buys), always), business.funds * 3 * quarter)
 
 func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
                   random: var Random): bool =
@@ -227,7 +225,7 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
   if market.findRefusal(Enquiry(player: id, buyer: club, isLoan: isLoan), random).isSome:
     return true
   let part = if player.transferStatus == released: partOfReleased else: wagePart
-  if market.limitWage(id, club, random) < market.demandWage(id, club) * float(part) * 0.01:
+  if market.limitWage(id, club, random) < market.demandWage(id, club) * float(part) * percent:
     return true
   market.findReluctance(Invitation(player: id, buyer: club, isLoan: isLoan)).isSome
 

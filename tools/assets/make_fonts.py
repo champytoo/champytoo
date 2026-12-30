@@ -66,14 +66,7 @@ For the permission to use, copy, modify and distribute it see DejaVu-LICENSE.txt
 which also has the terms of both.'''}
 NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LUCIDA]
 
-# In the two smallest fonts of Wine the "6" and the "9" have a straight slanted stroke. In the original it is a hook.
-# In the larger one of them the round capitals are narrow or square, the legs of the "R" begin low, and the curve of
-# the "2" is square. The two upper lines of its "a" are close together, also in the original.
-# In `medium.bdf` the strokes of the "a" and the "e" are higher than in the original, so they have little room at the
-# top, and the corners of the round capitals and the "c" are those of an octagon. The "r" is as narrow as in the
-# original, and so are the "r" and the "t" of `small.bdf`. The user found them too thin. The tail of the "a" only
-# touched the letter at a corner in both fonts, as in the original. The leg of the "R" is wavy there, and the shoulders
-# of the "h", "m", "n" and "u" of `large.bdf` were square. The "u" of `small.bdf` has a step at the bottom there.
+# Letters that are drawn anew, for each font. `docs/ASSETS.md` says what was wrong with those of its source.
 TINY_DRAWINGS = {'6': '''
 ..##.
 .#..#
@@ -230,8 +223,6 @@ SMALL_DRAWINGS = {'u': '''
 #.....#
 .#####.'''}
 
-# Characters of the smaller Helvetica, drawn anew for ChampyToo. Its own "a", "e" and "s" look like blocks, its
-# signs are thin, and the others have slanted strokes that are steep, thin or uneven.
 SMALL_DRAWINGS['а'] = SMALL_DRAWINGS['a']  # the Cyrillic one
 MEDIUM_DRAWINGS = {'a': '''
 ..####..
@@ -383,7 +374,7 @@ MEDIUM_DRAWINGS = {'a': '''
 for letter, alike in {'a': 'а', 'c': 'с', 'e': 'е', 'x': 'х', 'C': 'С', 'O': 'ОΟ'}.items():
     MEDIUM_DRAWINGS.update(dict.fromkeys(alike, MEDIUM_DRAWINGS[letter]))
 
-DRAWINGS = {'C': '''
+LARGE_DRAWINGS = {'C': '''
 ....#####...
 ..#########.
 .###......##
@@ -781,8 +772,6 @@ DRAWINGS = {'C': '''
 .######.
 ..####..'''}
 
-# In these fonts too the "2" has an uneven diagonal, the "5" is square, and the "!" is thin.
-# The original has a hyphen like a dash in headings.
 LARGER_DRAWINGS = {'r': '''
 ##..##
 ##.###
@@ -1276,6 +1265,8 @@ def draw(path, size):
 def read_original(folder, number):
     """One of the original's fonts, for the widths of its letters. Most bytes from 128 to 159 are only boxes there."""
     data = next(path for path in folder.iterdir() if path.name.lower() == f'my{number}.fnt').read_bytes()
+    # The places are those of a font for Windows 2: its height, its first and its last letter, and then for each
+    # letter how wide it is and where its pixels are.
     height, first, last = struct.unpack_from('<H', data, 0x58)[0], data[0x5F], data[0x60]
     font = {}
     for byte in range(first, last + 1):  # which is the number in Unicode, too
@@ -1512,7 +1503,7 @@ def main():
             font = mend(give_room(font, 'y'), {'\u00ff': '\u00fc'}, '')
         write_both(name, font, WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
-    large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER))
+    large = mend(redraw(read_bdf(TARGET / HELVETICA), LARGE_DRAWINGS, LIGHTER))
     write_both('large', space(large, letters), HELVETICA,
                space(widen(draw(sources / LIBERATION, 19)), letters))
     larger = flatten(mend(read_bdf(TARGET / LARGER_HELVETICA)), height=17, small_height=14)

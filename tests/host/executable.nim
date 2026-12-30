@@ -1,4 +1,4 @@
-## Load a DOS/4GW program (an LE file) into memory.
+## Load a DOS/4GW program (an LE file) into memory, and make it ready to run there.
 
 import std/strutils
 import processor
@@ -6,7 +6,7 @@ import io/bytes
 import original_saves/original_memory
 
 # --- Executable ---
-# Load a DOS/4GW program (an LE file) into memory and relocate it.
+# Copy the parts of the program to their places, and write the addresses in it that depend on these.
 
 type
   Program* = object
@@ -34,6 +34,18 @@ type
     objectNumber: int
     target: uint32
 
+const
+  stubSize = 0x40 ## of the header of a DOS program
+  nextHeaderAt = 0x3C ## in it: where the header of what it starts is
+  objectSize = 24 ## of an entry in the table of objects
+  (baseAt, firstPageAt, pagesAt) = (4, 12, 16) ## in such an entry
+
+  # What the two bytes that begin a relocation say.
+  manyPlaces = 0x20'u8 ## A list of places follows, not a single one.
+  otherTargets = 3'u8 ## The target is outside of the program.
+  hasLongObject = 0x40'u8 ## The number of its object takes two bytes.
+  hasLongTarget = 0x10'u8 ## The target takes four bytes.
+
 func `[]`(header: Header; field: HeaderField): int =
   int(header.data.read(header.start + ord(field), uint32))
 
@@ -41,8 +53,8 @@ func findHeader(data: string): Header =
   ## The LE header, behind one or more DOS programs that only start the next.
   var stub = data.find("MZ")
   while stub >= 0:
-    if stub + 0x40 <= data.len:
-      let start = stub + int(data.read(stub + 0x3C, uint32))
+    if stub + stubSize <= data.len:
+      let start = stub + int(data.read(stub + nextHeaderAt, uint32))
       if data.continuesWith("LE\0\0", start): return Header(data: data, stub: stub, start: start)
     stub = data.find("MZ", stub + 1)
   raise newException(ExecutableError, "this is not a DOS/4GW program")
@@ -50,11 +62,11 @@ func findHeader(data: string): Header =
 func readObjects(header: Header): seq[ProgramObject] =
   result = @[]
   for i in 0 ..< header[objectCount]:
-    let at = header.start + header[objectTable] + 24 * i
+    let at = header.start + header[objectTable] + objectSize * i
     result.add ProgramObject(size: header.data.read(at, uint32),
-                             base: header.data.read(at + 4, uint32).listed,
-                             firstPage: int(header.data.read(at + 12, uint32)) - 1,
-                             pages: int(header.data.read(at + 16, uint32)))
+                             base: header.data.read(at + baseAt, uint32).listed,
+                             firstPage: int(header.data.read(at + firstPageAt, uint32)) - 1,
+                             pages: int(header.data.read(at + pagesAt, uint32)))
 
 func toRelocationKind(code: uint8): RelocationKind =
   case code
@@ -67,19 +79,19 @@ func readRelocation(data: string; at: var int): Relocation =
   ## The relocation at `at`, which moves on to the next one.
   let source = data.read(at, uint8)
   let flags = data.read(at + 1, uint8)
-  if (source and 0x20) != 0 or (flags and 3) != 0:
+  if (source and manyPlaces) != 0 or (flags and otherTargets) != 0:
     raise newException(ExecutableError, "unknown relocation")
   result.kind = toRelocationKind(source and 0xF)
   result.offset = data.read(at + 2, int16)
   at += 4
-  if (flags and 0x40) != 0:
+  if (flags and hasLongObject) != 0:
     result.objectNumber = int(data.read(at, uint16))
     at += 2
   else:
     result.objectNumber = int(data.read(at, uint8))
     at += 1
   if result.kind != segmentSelector:
-    if (flags and 0x10) != 0:
+    if (flags and hasLongTarget) != 0:
       result.target = data.read(at, uint32)
       at += 4
     else:

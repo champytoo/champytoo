@@ -40,9 +40,8 @@ func findConsequence*(game: Game; match: Match; takesTitleForCup = false): Conse
   else: winsTie
 
 func dayOfReplay*(game: Game; match: Match): Date =
-  ## A Wednesday, a week or more from now. After a semi-final or a final it
-  ## can be this week or even today, though nobody plays twice on a day: whoever arranges the match
-  ## finds another day then.
+  ## A Wednesday, a week or more from now. After a semi-final or a final it can be this week or even
+  ## today, though nobody plays twice on a day: whoever arranges the match finds another day then.
   const daysToPrepare = 7
   let (id, number) = (match.competition.get, match.round)
   result = game.today.get

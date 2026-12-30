@@ -5,17 +5,6 @@ import std/options
 import ../countries/tournaments
 import cup_plans
 
-func seat(group, line: int): GroupSeat = GroupSeat(group: group, line: line)
-
-func twoLegs(stage: RoundStage; first, second: SeasonDay; number: int;
-             afterDraw = awayGoalsAndExtraTime): seq[PlannedRound] =
-  @[planned(stage, first.day, first.month, noDecider, number + 1, firstLeg),
-    planned(stage, second.day, second.month, afterDraw, number + 2, secondLeg)]
-
-func withReplay(stage: RoundStage; first, second: SeasonDay; number: int): seq[PlannedRound] =
-  @[planned(stage, first.day, first.month, replay, number + 2),
-    planned(stage, second.day, second.month, extraTimeAndPenalties, number + 2, replayedMatch)]
-
 const
   formerPlans* = [
     CupPlan(
@@ -29,8 +18,7 @@ const
         plannedGroups([on(13, 9), on(27, 9), on(18, 10), on(1, 11), on(22, 11), on(6, 12)],
                       limit = 8) &
         twoLegs(quarterFinal, on(6, 3), on(20, 3), 8) &
-        twoLegs(semiFinal, on(3, 4), on(17, 4), 10) &
-        @[planned(final, 22, 5, extraTimeAndPenalties, 0, singleMatch, onFixedGround)]),
+        twoLegs(semiFinal, on(3, 4), on(17, 4), 10) & @[finalOn(22, 5)]),
     CupPlan(
       cup: uefaCup, teams: 96, isQuiet: true, singleRounds: never, lastRound: 12,
       entries: @[Entry(round: 0, teams: 32 .. 95), Entry(round: 2, teams: 0 .. 31)],

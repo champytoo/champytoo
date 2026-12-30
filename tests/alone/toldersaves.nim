@@ -6,7 +6,7 @@ import helpers/[invented_worlds, own_games, saved_names, suites]
 import io/[bytes, sealed_files, stored_values]
 import sim/[calendar, games, lists]
 import sim/players/careers
-import ui/[letters, menus, page_parts]
+import ui/[menus, messages, page_parts]
 import world/[game_store, soundness]
 from helpers/folders import newFolder
 
@@ -108,7 +108,7 @@ tests/saves/names.txt with `tools/bin/nim c -r tests/record/keep_saves.nim`:
 
 $1"""
   slot = 1
-  savedOn = Date(year: 1997, month: 8, day: 1) ## all of `tests/record/keep_saves.nim`
+  savedOn = Date(year: 1997, month: 8, day: 1) ## the day in `tests/record/keep_saves.nim`
 
 type
   FormerMood = enum calm, whim

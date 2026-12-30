@@ -6,10 +6,14 @@ import app/[clickables, controller, exchange, player_input]
 import sim/[clubs, games, random]
 import sim/players/careers
 import sim/competitions/[standings, tables]
-import sim/teams/team_kinds
+import sim/teams/team_search
 import ui/[club_info, competition_tables, controls, credits, display, lettering, menus, page,
            page_parts, player, squad, team_choice]
 from helpers/folders import newFolder
+
+func follow(screen: var Screen; events: seq[PlayerEvent]) =
+  ## Let the pointer go where a controller has moved it.
+  for event in events: screen.mouse = event.mouse
 
 # --- Lists ---
 # A controller in the lists of a page: from row to row, to the ends, and from page to page.
@@ -40,11 +44,11 @@ suite "a page that a shoulder button leads to":
   proc show(controller: var Controller; screen: var Screen; page: ShownPage): int =
     ## The number of what is selected when the page is there.
     screen.page = page
-    for event in controller.rest(screen): screen.mouse = event.mouse
+    screen.follow(controller.rest(screen))
     controller.findSelected(screen).get.number
 
   proc push(controller: var Controller; screen: var Screen; button: Command) =
-    for event in controller.press(screen, button): screen.mouse = event.mouse
+    screen.follow(controller.press(screen, button))
 
   test "has the same row selected, or the last while there is no such row":
     var (controller, screen) = (Controller(), Screen())
@@ -141,7 +145,7 @@ suite "the directions in a list":
     let first = screen.page.controls.filterIt(it.number == start)[0].middle
     (screen.mouse.x, screen.mouse.y) = (first.x, first.y)
     for button in buttons:
-      for event in controller.press(screen, button): screen.mouse = event.mouse
+      screen.follow(controller.press(screen, button))
       result.add controller.findSelected(screen).get.number
 
   test "lead to the buttons beyond its ends":
@@ -217,11 +221,11 @@ suite "the directions in a list":
   test "stop at the last row of the screen as long as they are held, or drag something":
     var (controller, screen) = (Controller(), screen)
     (screen.mouse.x, screen.mouse.y) = (10, 130)
-    for event in controller.press(screen, downCommand): screen.mouse = event.mouse
+    screen.follow(controller.press(screen, downCommand))
     for _ in 1 .. 5:
-      for event in controller.update(screen, 1.0): screen.mouse = event.mouse
+      screen.follow(controller.update(screen, 1.0))
     check controller.findSelected(screen).get.number == 3
-    for event in controller.press(screen, actionCommand): screen.mouse = event.mouse
+    screen.follow(controller.press(screen, actionCommand))
     check controller.press(screen, downCommand).len == 0 # with something that is dragged
 
 # --- New pages ---
@@ -256,7 +260,7 @@ proc followTour(): tuple[selected: seq[int]; pages: seq[ShownPage]] =
       elif selected[].len == tour.len: clicker.leave
       else:
         var screen = Screen(page: clicker.exchange.readPage)
-        for event in controller[].rest(screen): screen.mouse = event.mouse
+        screen.follow(controller[].rest(screen))
         pages[].add screen.page
         selected[].add controller[].findSelected(screen).get.number
         let target = tour[selected[].high][1]
@@ -272,7 +276,7 @@ proc press(page: ShownPage; start: Control; button: Command): Control =
   ## Where a direction leads to from something on a page.
   var (controller, screen) = (Controller(), Screen(page: page))
   (screen.mouse.x, screen.mouse.y) = start.middle
-  for event in controller.press(screen, button): screen.mouse = event.mouse
+  screen.follow(controller.press(screen, button))
   controller.findSelected(screen).get
 
 suite "what a controller selects":
@@ -415,14 +419,14 @@ suite "the way through the pages of a screen":
       for target in page.targets: clickables.add target
       screen.page = ShownPage(number: screen.page.number + 1, opening: page.findOpening,
                               controls: clickables.listControls(OpenPages.default))
-      for event in controller.rest(screen): screen.mouse = event.mouse
+      screen.follow(controller.rest(screen))
       controller.findSelected(screen).get.number
     check show(1) == 0 # the first team, and not `Done`
     let row = screen.page.controls.filterIt(it.number == chosen)[0].middle
     (screen.mouse.x, screen.mouse.y) = (row.x, row.y)
     for (command, shown, selected) in [(nextPageCommand, 2, teamsOnLast - 1),
                                        (previousPageCommand, 1, chosen)]:
-      for event in controller.press(screen, command): screen.mouse = event.mouse
+      screen.follow(controller.press(screen, command))
       check show(shown) == selected
 
   test "goes through the credits":

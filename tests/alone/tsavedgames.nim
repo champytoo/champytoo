@@ -8,7 +8,7 @@ import play/menus/game_shelf
 import sim/[calendar, football_year, lists, random]
 import sim/managers/manager_tables
 import sim/transfers/deals
-import ui/[bids, letters, menus, page_parts]
+import ui/[bids, menus, messages, page_parts]
 import world/[creation, game_store, soundness, worlds]
 from helpers/folders import allow, forbid, newFolder, reading
 

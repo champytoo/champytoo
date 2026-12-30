@@ -224,7 +224,8 @@ suite "the start after a program that failed":
       for day in 10 .. 17: writeFile(folder / "problem-202701" & $day & "-120000" & ending, "")
     writeFile(folder / "picture-20270110-120000.png", "")
     beginReports(folder, folder / "autosave")
+    const dayAt = "problem-YYYYMM".len
     for ending in [".txt", ".zip"]:
-      check findReports(folder, ending).mapIt(it.extractFilename[14 .. 15]) ==
+      check findReports(folder, ending).mapIt(it.extractFilename[dayAt .. dayAt + 1]) ==
         ["13", "14", "15", "16", "17"]
     check fileExists(folder / "picture-20270110-120000.png")

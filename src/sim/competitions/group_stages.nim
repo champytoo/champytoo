@@ -48,8 +48,9 @@ func judgeGroup*(table: LeagueTable; plan: GroupPlan): seq[Verdict] =
   result.add table.judgeBottom(cannotGoUp, lost)
 
 func countPlaces*(plan: GroupPlan; groups: int; isForFirst: bool): int =
-  ## Who should have been among so many is no surprise if they go on. In the qualifiers for the
-  ## World Cup less is expected of those who win their groups than of the others.
+  ## How many teams go on. If one of them was expected to be among so many, that is no surprise.
+  ## In the qualifiers for the World Cup fewer count for those who win their groups than for the
+  ## others.
   const (places, placesOfFirst) = (14, 12)
   case plan.seconds
   of likeFirst: groups * plan.through

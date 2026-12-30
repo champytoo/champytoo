@@ -66,11 +66,11 @@ func sort*(draft: DatabaseDraft; kind: DatabaseKind; rows: var seq[int]; field: 
     case rule.kind
     of date:
       let day = text.toDate.get(Date())
-      (400 * day.year + 32 * day.month + day.day, "")
+      (400 * day.year + 32 * day.month + day.day, "") # any number that grows from day to day
     of month:
       let month = text.toMonth.get(Month())
       (12 * month.year + month.month, "")
-    else:
+    of freeText, wholeNumber, oneOf, anyDivision, anyCountry, anyClub, countryOrContinent:
       let hasFirst = kind != teamRecords and field == draft.nameField(kind)
       (0, unicode.toLower(if hasFirst: text & " " & database.text(row, "First Name") else: text))
   var keys = rows.mapIt((key: it.keyOf, row: it))

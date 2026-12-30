@@ -1,17 +1,15 @@
 ## A game whose clubs and people are made up, and single rules that are asked about all of them.
 
 import std/[deques, options, os, random, sequtils, sets, strutils]
-import helpers/[differences, displays, invented_rules, invented_worlds, lone_days, own_games,
+import helpers/[differences, invented_rules, invented_worlds, lone_days, own_games,
                 recordings, roaming, suites]
 import app/exchange
-import play/doors
-import play/days/[everybody, football_year]
+import play/everybody
+import play/days/football_year
 import sim/competitions/european_cups
-import sim/managers/manager_tables
-import ui/[controls, fixtures, lettering, menus, page_parts, player, search, squad]
+import ui/[controls, fixtures, menus, page_parts, player, search, squad]
 import world/[guests, soundness]
 from helpers/folders import newFolder
-from sim/random as luck import nil
 
 # --- Playing it ---
 # Two months of a game whose clubs and people are made up: first nobody plays, then somebody leads
@@ -27,14 +25,6 @@ const
   clicksOfWalk = 30
   leaguesOfWalks = [@[0, 1, 8], @[2, 3, 4], @[5, 6, 7]] ## by their places in the list
 
-proc beginYear(world: World): WorldYear =
-  ## The days of a world in which nobody plays.
-  let display = newQuietDisplay(readGameFonts().measure)
-  let doors = newDoors()
-  doors.enterHallOfFame = proc (people: seq[BestManager]) = discard
-  result = newPeople(world, display).newWorldYear(doors)
-  result.goOnAfterStart(isSavedGame = false)
-
 proc hasPlayed(clicker: Clicker; world: World): bool =
   let team = world.findLed
   clicker.isAtMenu and team.isSome and world.ownMatches(team.get) >= matches
@@ -43,7 +33,8 @@ suite "an invented game":
   test "goes on for two months, and every day hangs together":
     let world = newInventedWorld()
     check world.findFault == ""
-    let year = world.beginYear
+    let year = world.newYear
+    year.goOnAfterStart(isSavedGame = false)
     for _ in 1 .. days:
       year.playDay(world)
       let fault = world.findFault
@@ -162,7 +153,7 @@ proc lookAround(world: World; kept: set[Bug]; seed = 1): Onlooker =
   let folder = newFolder()
   folder.putGame(world, slot, inventedFolder)
   let onlooker = Onlooker(chance: initRand(seed), left: clicksOfOnlooker)
-  discard folder.playWith(newAutosave(folder / "autosave"), luck.Random(state: 1),
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
     proc (clicker: Clicker; world: World) =
       clicker.numbers = restoring.toDeque
       clicker.decide = proc (clicker: Clicker) = onlooker.lookAt(clicker, world),

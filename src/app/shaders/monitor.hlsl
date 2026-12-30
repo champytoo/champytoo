@@ -89,15 +89,16 @@ float3 spread(float3 color, int2 place, float2 size) {
   float most = brightest(color);
   if (most <= middle || most == 1) return color;
   float over = (most - middle) / (1 - middle);
+  // With 6.75 the most of this, which is at two thirds of the way, is `spreading` itself.
   float less = spreading * 6.75 * over * over * (1 - over);
   float strength = 1 - min(min(color.r, color.g), color.b) / most; // of the color, 0 for a gray
   float besideBlack = 1 - smoothstep(black, shadowOnGray, darkestAround(place, size));
   return color * (1 - less * max(strength, besideBlack) / most);
 }
 
-// The light of a color at a place. A dark area gets darker as a whole, by what the usual color of its pixels
-// loses. If each pixel got darker by itself, light and dark ones would be further apart than in the
-// photo, and it would look grainy. Only colors near that of the pixel belong to its area.
+// The light of a color at a place. A dark area gets darker as a whole, by what the usual color of its
+// pixels loses. If each pixel got darker by itself, light and dark ones would be further apart than in
+// the photo, and it would look grainy. Only colors near that of the pixel belong to its area.
 float3 lightAt(float3 color, int2 place, float2 size) {
   color = spread(color, place, size);
   float3 own = lightOf(color);

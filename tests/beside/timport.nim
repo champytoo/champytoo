@@ -2,7 +2,7 @@
 
 import std/[options, os, sequtils, strutils, times]
 import helpers/[creations, differences, lone_days, own_games, pairs, player, states, suites]
-import host/[computer, devices, live_game, processor, slots]
+import host/[addresses, computer, devices, live_game, processor, slots]
 import io/game_files
 import original_saves/[original_folder, original_memory, stored_games]
 import play/menus/game_shelf
@@ -264,7 +264,6 @@ suite "the folder of the original":
 
 const
   savedSlot = 1
-  slotAt = 0xA44977'u32.listed
   restoration = [0x36804'u32, 0x36A20, 0x36DF8, 0x36F90, 0x370F8, 0x37238, 0x38294, 0x39B80,
                  0x3B0E4] ## what each takes from the files
   loadCommentaryAt = 0x3C9AC'u32

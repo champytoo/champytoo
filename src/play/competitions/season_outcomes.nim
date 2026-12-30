@@ -161,7 +161,7 @@ proc comeThrough*(organizer: Organizer; spot: Spot; places: int) =
   organizer.lineOf(spot).fate = goesUp
 
 proc goOut*(organizer: Organizer; spot: Spot; places: int) =
-  ## A team has not.
+  ## A team has not survived its group.
   if organizer.lineOf(spot).fate != undecidedYet: return
   let (club, id) = (organizer.clubAt(spot), spot.competition)
   organizer.announce(nextStageMissed, club, id)

@@ -2,7 +2,7 @@
 
 import std/[options, sequtils]
 import ../sim/[games, lists, teams]
-import ../sim/clubs/club_history
+import ../sim/clubs/[club_history, finances]
 import awards, languages, list_pages, names, page, page_parts, records, wording
 
 export club_history, countSeasonPages
@@ -74,7 +74,7 @@ func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
       page.writeLeft(columns[0], indent & name.tr, style(small, kind.nameColor).onShade)
     for i, account in accounts:
       let amount = if kind != balanceLine: account.amountFor(kind)
-                   elif i == 0: club.balance
+                   elif i == 0: club.accounts.profit + club.cash
                    else: 0
       page.addPanel(columns[i + 1])
       if isKnown and amount != 0:
@@ -84,9 +84,7 @@ func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
 # --- Competition history ---
 # How a club did in a competition in each season, a page for some of them.
 
-const
-  listMargin = 2
-  cupWeights = [1, 9]
+const cupWeights = [1, 9]
 
 func buttonName(competition: Competition): seq[string] =
   ## What the button to a competition says. There is one for all leagues together.
@@ -160,8 +158,7 @@ func addCompetitionHistory(page: var Page; game: Game; history: ClubHistory; pag
   else: page.addCupHistory(game, history, pages, id, area)
 
 # --- Club info ---
-# The pages about what a club or a country has done: its records, its money, its seasons in each
-# competition, and the records of each season.
+# The page with the buttons for all of this, the records of all seasons, and those of each season.
 
 type
   InfoTopic* = enum
@@ -172,8 +169,6 @@ const
   firstChoiceTarget* = 10 ## and the others behind it
   managerTarget* = 90
   (laterSeasonsTarget*, earlierSeasonsTarget*) = (6, 7)
-  topicBar = area(10, 65, 621, 31)
-  choiceBar = area(10, 414, 621, 31)
   (allTimeChoice, financeChoice) = (0, 1)
   topicButtons: array[InfoTopic, Text] = [
     english("Records\n& Finances"), english"Competition History", english"Attendance Records",
@@ -199,6 +194,7 @@ const
   factWeights = [3, 5, 5]
   seasonArea = area(20, 100, 601, 311)
   seasonWeights = [1, 4, 5]
+  emptyArea = area(20, 100, 601, 341) ## when there is nothing to choose
 
 func describeGround(club: Club): string =
   if club.seats in 1 ..< club.capacity:
@@ -277,7 +273,7 @@ func addTopics(page: var Page; shown: InfoTopic; isNational: bool) =
   for topic, name in topicButtons:
     let text = if topic == competitionTopic and isNational: tr"Tournament History" else: name.tr
     tabs.add (ord(topic), text.inRows)
-  page.addTabs(topicBar, tabs, ord(shown))
+  page.addTabs(topBar, tabs, ord(shown))
 
 func countPages*(game: Game; topic: InfoTopic): int =
   ## How many pages a topic has.
@@ -298,10 +294,10 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
   result.addToday(game)
   result.addPageCount(1 + ord(topic), topicButtons.len)
   result.addTopics(topic, game.isNational(id))
-  if choice.isNone: result.addShade(area(20, 100, 601, 341))
+  if choice.isNone: result.addShade(emptyArea)
   else:
     let choices = game.listChoices(id, history, topic)
-    result.addTabs(choiceBar, choices, firstChoiceTarget + choice.get)
+    result.addTabs(lowerBar, choices, firstChoiceTarget + choice.get)
     case topic
     of recordsAndFinances:
       result.addGroundAndManager(game, id)

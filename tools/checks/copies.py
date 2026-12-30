@@ -29,7 +29,7 @@ KEPT = {
     # Somebody who is made up begins as a copy of a real player.
     'src/sim/teams/squad_filling.nim: addNewPlayer', 'src/world/guests.nim: fillUpTeam',
     # The team as it was, while it changes.
-    'src/sim/matches/match_plans.nim: follow', 'src/sim/teams/team_sheets.nim: prepare',
+    'src/sim/matches/match_plans.nim: follow', 'src/sim/matches/team_sheets.nim: prepare',
 }
 KEEPING_ADVICE = """
 If it is only read, write `template player: untyped = game.players[id]` in place of `let`, also with

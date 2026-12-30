@@ -27,7 +27,6 @@ const
 
   contractDialog = Dialog(area: area(20, 120, 601, 270), rowCount: 11)
   labelWeights = [9, 6, 6, 6]
-  partsArea = area(10, 414, 621, 31)
   bottomWeights = [1, 4]
   itemStyle = style(large, gold)
   partTexts: array[ContractPart, Text] = [
@@ -95,7 +94,7 @@ func contractPage*(lettering: Lettering; game: Game; view: ContractView): Page =
   result.addFactfile(factfileTarget, view.player)
   result.addPart(game, view)
   let parts = ContractPart.toSeq.mapIt((firstPartTarget + ord(it), partTexts[it].tr.inRows))
-  result.addTabs(partsArea, parts, firstPartTarget + ord(view.part))
+  result.addTabs(lowerBar, parts, firstPartTarget + ord(view.part))
   result.letTurnTabs(parts.mapIt(it[0]), firstPartTarget + ord(view.part))
   result.addBar(bottomBar, [barButton(some(offerTarget), tr"Offer Contract".inRows, tiny),
                             cancelButton], bottomWeights)

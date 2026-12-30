@@ -6,7 +6,7 @@
 import std/options
 import ../[games, teams]
 import ../matches/matches
-import ../players/morale
+import ../players/[injuries, morale]
 import formations
 
 type
@@ -51,7 +51,6 @@ const
   percent = 100
   earlyGoalkeeperShare = 5
   unknownPlayerCost = 100
-  longInjury = 15 ## days
   injured = -250
 
 func findOccasion*(game: Game; match: Match; id: ClubId; side: MatchSide): Occasion =
@@ -165,6 +164,7 @@ func rate*(player: Player; occasion: Occasion; appearance: Option[Appearance]): 
   let judgement = player.judge(occasion, appearance)
   result = Ratings()
   for line, rating in result.onBench.mpairs:
+    # Nobody gets points for the side here, so those for the line count for more: up to `scale`.
     rating = judgement.toRating(player.rateLine(line) * 5 div 3, line == 0, occasion.minute)
   for place, rating in result.inTeam.mpairs:
     rating = judgement.toRating(player.rateSkill(place), place == goalPlace, occasion.minute)

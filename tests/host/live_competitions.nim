@@ -15,7 +15,7 @@ export competition_reader, fixture_reader
 # of them.
 
 const
-  (lastWinnerAt, lastSecondAt) = (0x5D7'u32, 0x5D9'u32)
+  (lastWinnerAt, lastSecondAt) = (finalsAt + winnerAt, finalsAt + runnerUpAt) ## in a competition
   nothing = -1'i16
 
 func isInRound*(memory: OriginalMemory; team: ClubId; cup: CompetitionId): bool =
@@ -156,13 +156,7 @@ proc writeHostGrounds*(memory: OriginalMemory; grounds: seq[ClubId]) =
 # --- Table places ---
 # Where teams are in the tables of the original's memory.
 
-const
-  tablesAt = 0x152698'u32.listed
-  tableSize = 0x67B
-  countAt = 2'u32
-  teamsAt = 8'u32
-  lineSize = 0x42
-  firstTableAt = 0x51'u32 ## in a competition
+const teamsAt = 8'u32 ## in a table: the one of the first line
 
 func tableStart(number: int): Address = tablesAt + uint32(number * tableSize)
 
@@ -170,7 +164,7 @@ func readTeams*(memory: OriginalMemory; table: int): seq[ClubId] =
   ## The teams of a table, the best one first.
   let start = tableStart(table)
   result = @[]
-  for line in 0 ..< int(memory.read(start + countAt, int8)):
+  for line in 0 ..< int(memory.read(start + teamsInTableAt, int8)):
     result.add ClubId(memory.read(start + teamsAt + uint32(line * lineSize), int16))
 
 proc writeTeams*(memory: OriginalMemory; table: int; teams: seq[ClubId]) =

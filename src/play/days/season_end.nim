@@ -4,14 +4,14 @@ import std/[options, sequtils]
 import ../../sim/teams
 import ../../sim/clubs/[club_records, club_years]
 import ../../sim/managers/[boards, manager_years]
-import ../../sim/players/[development, new_players]
-import ../../sim/start/[first_day, profiles]
+import ../../sim/players/[development, new_players, profiles]
+import ../../sim/start/first_day
 import ../../sim/transfers/[contract_days, deals, shortlists]
 import ../../ui/[board_news, competition_news, display, languages, notices]
 import ../../world/[bookkeeping, creation, guests, record_books, worlds]
-import ../doors
+import ../[doors, everybody]
 import ../managers/manager_pages
-import club_days, everybody
+import club_days
 
 export display, everybody, competition_news
 

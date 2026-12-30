@@ -1,7 +1,7 @@
 ## What the boards of clubs and the associations of countries say to and about managers.
 
 import std/options
-import ../sim/[games, teams]
+import ../sim/[bugs, games, teams]
 import ../sim/managers/[boards, job_market]
 import display, languages, names, wording
 
@@ -53,9 +53,10 @@ func describe(finances: Finances): string =
   result = words
   if finances.lastProfit != 0: result.add " " & finances.lastProfit.describeProfit(isBad)
 
-func tellOpinion*(game: Game; team: ClubId; finances: Finances; overflows = false): Message =
+func tellOpinion*(game: Game; team: ClubId; finances: Finances;
+                  kept: set[Bug] = {}): Message =
   ## The page with all of that.
-  let security = game.security(team, overflows)
+  let security = game.security(team, kept)
   result = Message(team: team, title: tr"Overall Performance",
                    text: security.describeMood(game.describeBoard(team)))
   if security <= worst: result.text.add " " & tr"Things must improve."
@@ -197,7 +198,7 @@ func describeReaction(change: int; reason: string): string =
   elif change < 2500: tr("We are very pleased at {reason}.", reason = reason)
   else: tr("We are delighted at {reason}.", reason = reason)
 
-func describeVerdict*(change: int; reason: string): Option[string] =
+func describeVerdict(change: int; reason: string): Option[string] =
   ## What a board says to its manager about something, if that is important enough.
   if change notin -smallestNews .. smallestNews - 1: some(change.describeReaction(reason))
   else: none(string)

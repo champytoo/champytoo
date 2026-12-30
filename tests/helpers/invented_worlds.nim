@@ -4,18 +4,18 @@ import std/[options, sequtils, strutils]
 import displays, folders
 import ../invented/invented_game
 import io/[databases, game_files]
-import play/doors
-import play/days/[everybody, football_year]
+import play/[doors, everybody]
+import play/days/football_year
 import sim/managers/[manager_tables, manager_years]
-import sim/matches/[contests, course, crowds, match_ratings]
-import sim/teams/[selection, team_sheets]
+import sim/matches/[contests, course, crowds, match_ratings, team_sheets]
+import sim/teams/selection
 import ui/lettering
 import world/[creation, jobs, worlds]
 
 export creation, worlds
 
 # --- Invented files ---
-# The files of an invented game, for tests that need nothing of the original.
+# The folder of the invented game, and larger databases than it has.
 
 var written = "" ## where they are, once they are written
 
@@ -44,8 +44,7 @@ func repeatRecords*(data: string; count: int): string =
     result.add data[record ..< record + size]
 
 # --- Invented worlds ---
-# Worlds of the invented game that tests begin with. ChampyToo makes them alone, so these tests need
-# nothing of the original.
+# Worlds of the invented game that tests begin with.
 
 const
   usualLuck = Random(state: 1997)
@@ -102,17 +101,15 @@ proc newSharedWorld*(): World =
 # --- Made up contests ---
 # A match between two clubs of an invented game, for rules that need one.
 
-proc newWorld*(): World =
+proc newWorld*(): World = newInventedWorld()
   ## A new game with the leagues of England.
-  create(NewWorld(leagues: {england}, random: Random(state: 1997),
-                  readOfficial: openOfficial(inventedFolder)))
 
-proc newContest*(mistakes: set[OldMistake]; luck = 1): Contest =
+proc newContest*(kept: set[Bug]; luck = 1): Contest =
   ## The first two clubs of the Premier League, whose managers have named their teams.
   let world = newWorld()
   let league = world.game.famous[englishPremier]
-  let clubs = toSeq(world.game.clubs.ids).filterIt(world.game.clubs[it].division == some(league))
-  result = Contest(game: move(world.game), stage: Stage(), mistakes: mistakes,
+  let clubs = world.clubsOf(englishPremier)
+  result = Contest(game: move(world.game), stage: Stage(), kept: kept,
                    random: Random(state: uint32(luck)))
   result.match = Match(competition: some(league), venue: clubs[0])
   for side in MatchSide:
@@ -123,6 +120,5 @@ proc newContest*(mistakes: set[OldMistake]; luck = 1): Contest =
   for side in MatchSide: result.prepare(side)
 
 proc playToEnd*(contest: var Contest) =
-  ## Play it to the end.
   contest.playMatch
   contest.rateEverybody(isFinal = true)

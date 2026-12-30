@@ -2,10 +2,9 @@
 
 import std/options
 import ../[games, lists, players, random, teams]
-import ../start/profiles
 import ../teams/squads
 import ../transfers/market
-import injuries, morale, reports
+import injuries, morale, profiles, reports
 
 # --- Fitness ---
 # What a day of rest, of training or of healing does to the body of a player.
@@ -65,6 +64,7 @@ type
 const
   areaParts: array[Area, set[BodyPart]] = [{wholeBody .. back}, {groin .. head}]
   attempts = 80
+  drawnNumbers = 80 ## a few more than there are injuries
   oldestWithShinSplints = 24
   weights: array[Severity, int] = [8, 15, 55, 105] ## the greater, the rarer
   weakSpotShare = 5
@@ -82,7 +82,7 @@ func drawPossible(player: Player; accident: Accident; age: int; random: var Rand
   ## Any injury that he can have now.
   result = noInjury
   while result == noInjury or not player.canHave(result, accident, age):
-    result = Injury.numbered(random.below(80)).get(noInjury)
+    result = Injury.numbered(random.below(drawnNumbers)).get(noInjury)
 
 func drawInjury(player: Player; accident: Accident; age: int; random: var Random): Injury =
   ## The luckiest of many injuries: mostly a light one, or the one that he always gets.
@@ -147,6 +147,10 @@ func injure*(game: Game; id: PlayerId; player: var Player; accident: Accident; o
     game.neverRecover(id, player, others, random)
   else: none(Exchange)
 
+func passOn*(game: var Game; exchange: Option[Exchange]) =
+  ## Let the other one, if there is one, become as good as the injured player was.
+  if exchange.isSome: game.players[exchange.get.player].ability = exchange.get.ability
+
 # --- Days ---
 # A day for the health of a player: he trains, rests or heals, and may hurt himself. That can matter
 # to others, and people are told of it.
@@ -167,7 +171,7 @@ type
 
 const
   famous = 160 ## so well known that everybody hears of a long injury
-  longInjury = 7 ## days, for a national team
+  longForCountry = 7 ## days of an injury, for a national team
   mostDaysToMatch = 14 ## a team that plays so soon trains
   summer = 7 .. 8 ## the months in which nobody trains at clubs that are not followed
   carelessness = 5 ## added to how easily somebody gets hurt
@@ -221,8 +225,7 @@ func injure(market: var Market; id: PlayerId; injury: Option[Injury]; others: Ot
   let accident = Accident(area: area, injury: injury)
   let exchange = market.game.injure(id, player, accident, others, random)
   market.game.players[id] = player
-  if exchange.isSome:
-    market.game.players[exchange.get.player].ability = exchange.get.ability
+  market.game.passOn(exchange)
 
 func spreadIllness(market: var Market; id: PlayerId; help: HealthHelp; random: var Random) =
   ## Let those catch it who are with a player now.
@@ -257,7 +260,7 @@ func leaveCountry(market: var Market; id: PlayerId; report: var Report; isTold: 
   if duty.isNone: return
   let isDecidedByPerson = isTold and report.team == nation and market[nation].isLedByHuman
   if not isDecidedByPerson:
-    if player.daysInjured <= longInjury: return
+    if player.daysInjured <= longForCountry: return
     report.isWithdrawn = true
     if duty.get.canReplace:
       market.game.clubs[nation].withdraw(id, takesShirt = isTold and

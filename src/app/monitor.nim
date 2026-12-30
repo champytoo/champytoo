@@ -67,7 +67,8 @@ const
   leastForEven = 2.0 ## From here on the picture may be smaller, to have even lines.
   finelyDrawn = 5.0 ## From here on nobody sees that lines are uneven.
   steps = 4.0 ## to the next scale with even lines
-  dotWidth = 4.0 ## on a screen that is not finer than usual
+  dotWidth = 4.0 ## of three phosphors, on a screen that is not finer than usual
+  leastDotWidth = 3.0 ## a pixel for each of the three
   leastForLines = 1.5 ## In a smaller window there is no room for them.
   glowing = 1 .. 3 ## the halves that are added, as the largest is hardly blurred
   strengths: array[CrtEffect, array[EffectLevel, float]] = [
@@ -77,7 +78,7 @@ const
     monitorColors: [0.0, 0.25, 0.5, 1.0],
     highlights: [0.0, 0.012, 0.025, 0.08],
     softness: [0.0, 0.09, 0.2, 0.4]]
-    ## The user chose those of the classic look by eye: the middle glow and highlights, and else the
+    ## Those of the classic look were chosen by eye: the middle glow and highlights, and else the
     ## weakest ones.
 
 func fittingScale*(window: WindowSize): float =
@@ -172,7 +173,7 @@ proc show*(monitor: Monitor; window: WindowSize; effects = classicEffects;
     scale: scale, lineShare: if scale < leastForLines: 0.0 else: scanlines.strength,
     dotShare: phosphorDots.strength, coloring: monitorColors.strength,
     spreading: highlights.strength, edge: 1 + scale * softness.strength,
-    dotWidth: max(3, round(dotWidth * fineness)))
+    dotWidth: max(leastDotWidth, round(dotWidth * fineness)))
   let place = window.areaOnMonitor
   var area = FRect(x: cfloat(place.left), y: cfloat(place.top), w: cfloat(place.width),
                    h: cfloat(place.height))

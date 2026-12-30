@@ -36,7 +36,7 @@ func addNumber*(note: var Note; number: Natural; digits = 1) =
   if number >= 10 or digits > 1: note.addNumber(number div 10, digits - 1)
   note.add [char(ord('0') + number mod 10)]
 
-func addHex*(note: var Note; number: uint) =
+func addHex(note: var Note; number: uint) =
   if number >= 16: note.addHex(number div 16)
   note.add ["0123456789ABCDEF"[number mod 16]]
 
@@ -227,23 +227,25 @@ else:
       let stackStart = stackEnd - getStackSize(pthread_self())
       result.add cast[pointer](registers.link)
       var frame = registers.frame
+      # Each frame begins with two numbers of 8 bytes: where the one before is, and the way back.
       while frame in stackStart .. stackEnd - 16 and frame mod 8 == 0:
         let (before, back) = cast[ptr (uint64, uint64)](frame)[]
         result.add cast[pointer](back)
         if before <= frame: break
         frame = before
   else:
+    const rip {.used.} = 16 ## which register of an Intel processor says where the program is
     type
       Machine {.importc: "mcontext_t", header: "<ucontext.h>".} = object
         when defined(arm64): pc: uint64
-        else: gregs: array[17, uint64]
+        else: gregs: array[rip + 1, uint64]
       Context {.importc: "ucontext_t", header: "<ucontext.h>".} = object
         uc_mcontext: Machine
 
     proc findPlace*(moment: Moment): Places =
       ## Where exactly it was.
       let machine = addr cast[ptr Context](moment).uc_mcontext
-      Places(here: cast[pointer](when defined(arm64): machine.pc else: machine.gregs[16]))
+      Places(here: cast[pointer](when defined(arm64): machine.pc else: machine.gregs[rip]))
 
     proc findCallers*(moment: Moment): Places =
       ## The way back leads from here to what was interrupted. Only what is behind that counts.
@@ -415,7 +417,9 @@ else:
 
   proc lookInto*[T](thread: Thread[T]): Places =
     ## Where another thread is now, if that can be found out. Its own signal handler looks.
-    const (glance, mostGlances) = (10, 100) ## in milliseconds
+    const
+      glance = 10 ## milliseconds between two looks at what the thread has answered
+      mostGlances = 100
     var action = handleWith(handleLook)
     discard sigaction(SIGUSR2, action)
     isSeen.store(false)

@@ -11,8 +11,8 @@ const
   (hindranceAt, boardsAt) = (0x7FFD0'u32, 0x80930'u32)
   (playerStep, clubStep, nobody) = (2, 89, -1)
   (monday, workingDays, days) = (2, 5, 8)
-  marketParts = [(0xF6ED8'u32, 4), (0xA3AF24'u32, 2), (0xA08168'u32, 200 * 0x341),
-                 (0x585260'u32, 1500 * 0x5BA), (0x1F3DE0'u32, 8000 * 0x168)]
+  marketParts = [(randomAt, 4), (dealCountAt, 2), (dealsAt, 200 * 0x341),
+                 (clubsAt, 1500 * clubSize), (playersAt, 8000 * playerSize)]
   months = ["1997-08", "1998-01", "1998-06"] ## as recorded by `season`
   busiestMonths = ["1997-08", "1998-02", "1998-06"]
   (acceptControl, considerControl, refuseControl) = (3, 4, 5)
@@ -25,7 +25,7 @@ proc readMarket(memory: OriginalMemory): string =
   memory.clearUnusedDeals
   memory.clearUnusedFlags
   result = ""
-  for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
+  for (start, size) in marketParts: result.add memory.readBytes(start, size)
 
 proc shopForDays(path: string) =
   ## Let the clubs look for players on some days in both, and let the talks go on in between. Those

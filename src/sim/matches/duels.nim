@@ -1,7 +1,7 @@
 ## Who gets to the ball, how strong he is there, what it costs him, and what is counted of it.
 
 import std/options
-import ../players
+import ../[bugs, players]
 import ../players/skills
 import contests, pitch
 
@@ -75,7 +75,7 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
   ## game, and on whether he still can.
   template player: untyped = contest.wearerOf(call.side, shirt)
   let spot = contest.clubOf(call.side).shirts[shirt]
-  let leansLeft = leaningLeft in contest.mistakes
+  let leansLeft = leaningLeft in contest.kept
   let (staying, running) = (presence(spot.place, call.zone, leansLeft),
                             presence(spot.run, call.zone, leansLeft))
   let runs = staying != running
@@ -86,7 +86,7 @@ func findPresence(contest: var Contest; call: Call; shirt, bonus: int): int =
       contest.random.upTo(5 * mostCondition div 4) < player.condition
     nearest = if isRight: max(staying, running) else: min(staying, running)
   result = nearest * player.condition div mostCondition + bonus
-  if call.task in headerDuels and (runs or headersOnTheRun notin contest.mistakes):
+  if call.task in headerDuels and (runs or headersOnTheRun notin contest.kept):
     result = player.attributes[heading] * result div 10
 
 proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] =
@@ -105,18 +105,21 @@ proc findNearest(contest: var Contest; call: Call; search: Search): Option[int] 
 
 proc tire(contest: var Contest; side: MatchSide; shirt: int; task: Task) =
   ## Take from a player's condition what a task costs him, more after many games.
+  const
+    manyGames = 40
+    (exhausted, wholeCost) = (5000, 2000) ## a cost of 2000 would leave him in this condition
   let spot = contest.clubOf(side).shirts[shirt]
   template player: untyped = contest.wearerOf(side, shirt)
   # The original takes the limit for what comes with the years.
-  let limit = if staminaByExperience in contest.mistakes: experienceLimit
+  let limit = if staminaByExperience in contest.kept: experienceLimit
               else: stamina.ageLimit
   let endurance = min(player.attributes[stamina], contest.limitOf(player, limit))
   let games = player.domesticSeason.games + player.europeanSeason.games +
               player.nationalSeason.games
-  let run = runLength(spot.place, spot.run, leaningLeft in contest.mistakes)
+  let run = runLength(spot.place, spot.run, leaningLeft in contest.kept)
   let cost = (task.tiringOf + mostSkill - endurance + run div 5 +
-              min(games, 40) div 4) * contest.team(side).effort div 100
-  player.condition = (5000 * cost + player.condition * (2000 - cost)) div 2000
+              min(games, manyGames) div 4) * contest.team(side).effort div 100
+  player.condition = (exhausted * cost + player.condition * (wholeCost - cost)) div wholeCost
 
 proc findDuelist*(contest: var Contest; call: Call): Duelist =
   ## Who gets to the ball for a task, and how strong he is there. His team helps him or not.

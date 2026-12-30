@@ -8,13 +8,14 @@ import matches
 
 const
   leastNationalCapacity = 20_000 ## with less, a national team plays on the ground of a club
-  mostAtFriendly = 20_000 ## people who watch young players
+  mostForUnder21 = 20_000 ## people who watch young players
   peoplePerFollowing = 1500
   mostAnywhere = 200_000
   mostDifference = 150 ## in the ways of the two teams to a neutral ground
   worldCupInFrance = 1997 .. 1998 ## when it is prepared
   frenchGrounds = ["France", "Marseille", "Paris-SG", "Lyon", "Nantes", "Lens", "Bordeaux",
                    "Saint-Étienne", "Toulouse", "Montpellier"]
+    ## in the order in which `worldCupPlan` counts them
   worldCupGrounds = 10
   europeanGrounds = 8
   welshClubs = ["Cardiff", "Swansea", "Wrexham"] ## where young Englishmen are not at home
@@ -70,7 +71,7 @@ func drawGround(game: Game; proposal: Proposal; isMoved: bool; taken: seq[ClubId
   ## One of the largest grounds that can be used, with some luck.
   let mostPeople =
     if not isMoved: mostAnywhere
-    elif proposal.competition == game.famous[under21Matches]: mostAtFriendly
+    elif proposal.competition == game.famous[under21Matches]: mostForUnder21
     else: peoplePerFollowing * game.clubs[proposal.teams[homeSide]].following
   var best = 0
   result = none(ClubId)

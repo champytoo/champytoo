@@ -4,8 +4,8 @@ import std/[math, options, os, sequtils, sets, strutils]
 import helpers/[folders, invented_worlds, own_games, suites]
 import io/[database_fields, databases, game_files]
 import sim/games
-import sim/teams/team_kinds
-import ui/[database_pages, list_pages, menus, page_parts]
+import sim/teams/team_search
+import ui/[database_pages, list_pages, menus, messages, page_parts]
 import sim/start/entries
 import world/[creation, database_drafts, game_store]
 
@@ -14,7 +14,7 @@ const
   (teams, players) = (ord(teamRecords), ord(playerRecords))
   firstRow = firstRowTarget
   potentialRow = firstRow + 21 ## of a player
-  yes = 1
+  premier = "EPR"
 
 proc openInvented(): DatabaseDraft = openDraft(openOfficial(inventedFolder))
 
@@ -129,7 +129,7 @@ suite "a draft of a database":
 
   test "lets everybody go along when a club gets another name":
     let draft = openInvented()
-    let row = draft.search(teamRecords, "EPR")[0]
+    let row = draft.search(teamRecords, premier)[0]
     let before = draft.nameOf(teamRecords, row)
     proc countPeople(name: string): int =
       result = 0
@@ -146,13 +146,13 @@ suite "a draft of a database":
     let (draft, read) = (openInvented(), openOfficial(inventedFolder))
     let library = openLibrary(newFolder())
     let before = readFile(inventedFolder / "TMDATA.DB1")
-    draft.change(teamRecords, draft.search(teamRecords, "EPR")[0], "Stadium Name", "The Meadow")
+    draft.change(teamRecords, draft.search(teamRecords, premier)[0], "Stadium Name", "The Meadow")
     library.keep("Mine", draft, read, usualSeason)
     check readFile(inventedFolder / "TMDATA.DB1") == before
     let kept = library.listDatabases
     check kept.mapIt(it.name) == @["Mine"]
     let again = openDraft(openOfficial(kept[0].folder))
-    check again.files[teamRecords].text(again.search(teamRecords, "EPR")[0], "Stadium Name") ==
+    check again.files[teamRecords].text(again.search(teamRecords, premier)[0], "Stadium Name") ==
       "The Meadow"
     # What else a game needs has come along.
     for file in [careerFile, extraNamesFile, oldHallFile]:
@@ -203,9 +203,9 @@ suite "the database editor":
     let folder = newFolder()
     # The first field is the long name, and all letters of the old one go away.
     let old = openInvented()
-    let row = old.search(teamRecords, "EPR")[0]
+    let row = old.search(teamRecords, premier)[0]
     let name = old.nameOf(teamRecords, row)
-    discard folder.change(["EPR", '\b'.repeat(name.len) & "Athletic Club", ""], edit, teams,
+    discard folder.change([premier, '\b'.repeat(name.len) & "Athletic Club", ""], edit, teams,
                           firstRow, firstRow, doneTarget, doneTarget, doneTarget)
     let read = openOfficial(folder.changedIn)
     check openDraft(read).rowOf(teamRecords, "Athletic Club") >= 0
@@ -217,14 +217,14 @@ suite "the database editor":
   test "keeps nothing if the player does not want that":
     let folder = newFolder()
     discard folder.change(["", "Nobody", '\b'.repeat(60)], edit, players, cornerTarget, doneTarget,
-                          doneTarget, doneTarget, yes)
+                          doneTarget, doneTarget, yesTarget)
     check newGameStore(folder).library.listDatabases.len == 0
 
   test "adds a player and deletes one":
     let folder = newFolder()
     let first = openInvented().nameOf(playerRecords, 0)
     discard folder.change(["", "Newman", ""], edit, players, cornerTarget, doneTarget, firstRow,
-                          cornerTarget, yes, doneTarget, doneTarget)
+                          cornerTarget, yesTarget, doneTarget, doneTarget)
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.rowOf(playerRecords, "Newman") == draft.files[playerRecords].len - 1
     check draft.nameOf(playerRecords, 0) != first
@@ -248,7 +248,7 @@ suite "the database editor":
     let folder = newFolder()
     let before = openInvented()
     let played = folder.change(["", "3-2", "3-5", ""], edit, players, deleteTarget, doneTarget,
-                               deleteTarget, yes, doneTarget, doneTarget)
+                               deleteTarget, yesTarget, doneTarget, doneTarget)
     check played.clicker.findPages("The list has the numbers from 1 to").len == 1
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.files[playerRecords].len == before.files[playerRecords].len - 3
@@ -258,7 +258,7 @@ suite "the database editor":
   test "says what cannot be in a field, and asks again":
     let folder = newFolder()
     let played = folder.change(["", "\b\b\b900", "\b\b\b120", ""], edit, players, firstRow,
-                               firstRow + 22 - 1, doneTarget, doneTarget, doneTarget, doneTarget)
+                               potentialRow, doneTarget, doneTarget, doneTarget, doneTarget)
     check played.clicker.findPages("<900> cannot be here.").len == 1
 
   test "tells what numbers mean that stand for something else":

@@ -2,11 +2,10 @@
 
 import std/[options, random, sequtils, sets]
 import known_runs, original_alone, pairs, player, prepared_teams, states, world_days
-import ../host/[addresses, computer, live_competitions, processor]
+import ../host/[addresses, computer, live_competitions, live_game, processor]
 import original_saves/[competition_reader, game_reader, original_memory]
-import play/[doors, whole_game]
+import play/[doors, everybody, whole_game]
 import play/competitions/[competition_pages, organizer]
-import play/days/everybody
 import play/matches/[fixtures, match_day]
 import play/menus/menus
 import play/teams/[opened_pages, team_pages]
@@ -23,11 +22,7 @@ export live_competitions, tables
 # Tables with results that chance has made up, for tests.
 
 const
-  expectedPlacesAt = 0xA6'u32
   groupSize* = 4
-  teamsLeftAt = 0x5D0'u32 ## in a competition
-  competitionsAt = 0x172D08'u32
-  competitionSize = 0x7D4
 
 func isNear(random: var Rand; share: int): bool = random.rand(99) < share
 
@@ -60,8 +55,7 @@ proc fillIn*(memory: OriginalMemory; seed: int; isOver: bool) =
                                     else: random.rand(1 .. table.lines.len)
         line.home = random.drawBalance(line.played div 2)
         line.away = random.drawBalance(line.played - line.played div 2)
-        memory.write(line.club.placeOf.address + expectedPlacesAt + uint32(division),
-                     int8(random.rand(1 .. table.lines.len)))
+        memory.writeExpectedPlace(line.club, division, random.rand(1 .. table.lines.len))
       table.news = newResults
       memory.writeTable(division, 0, table)
 
@@ -95,11 +89,9 @@ proc fillGroups*(memory: OriginalMemory; stage: CompetitionId; seed: int) =
     table.lines.setLen(groupSize)
     for i, line in table.lines.mpairs:
       line = Standing(club: teams[group * groupSize + i])
-      memory.write(line.club.placeOf.address + expectedPlacesAt + uint32(stage),
-                   int8(random.rand(groupSize)))
+      memory.writeExpectedPlace(line.club, stage, random.rand(groupSize))
     memory.writeTable(stage, group, table)
-  memory.write((competitionsAt + uint32(int(stage) * competitionSize)).listed + teamsLeftAt,
-               random.sample([2'u8, 4, 8, 16, 32, 64]))
+  memory.write(stage.placeOf.address + teamCountAt, random.sample([2'u8, 4, 8, 16, 32, 64]))
 
 # --- Competition visits ---
 # Looking at the pages about competitions, their matches and their tables, and at the calendar of a

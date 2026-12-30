@@ -216,13 +216,18 @@ func findDifferences*(reading: var Reading; world: World): seq[string] =
 # --- Replays ---
 # Seasons that were recorded beside the original, played again by ChampyToo alone.
 
-const mostShown = 12 ## of what is not the same
-
 type Replay* = object
   file*: string
   gone*: seq[string] ## kinds of values that no day is compared by any more
   gameFolder*: string
   problem*: string ## what was not the same, or went wrong
+
+proc expectSame*(differences: seq[string]; today: string) =
+  ## Raise if anything differs after a day.
+  const mostShown = 12
+  if differences.len > 0:
+    raise newException(ValueError, today & ": " & $differences.len & " kinds of values differ: " &
+      differences[0 ..< min(mostShown, differences.len)].join(", "))
 
 proc play(recording: Recording; gameFolder: string) =
   ## Play the days of a recording again. Only the first one that is not the same is of interest, as
@@ -241,9 +246,7 @@ proc play(recording: Recording; gameFolder: string) =
     year.playDay(world, proc () =
       world.putInOrder
       differences = reading.findDifferences(world))
-    if differences.len > 0:
-      raise newException(ValueError, today & ": " & $differences.len & " kinds of values differ: " &
-        differences[0 ..< min(mostShown, differences.len)].join(", "))
+    differences.expectSame(today)
 
 proc play(replay: ptr Replay) {.thread.} =
   try:

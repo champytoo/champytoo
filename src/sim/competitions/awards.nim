@@ -75,13 +75,6 @@ func listPlayed*(game: Game): seq[Country] =
   for country in awardOrder:
     if game.leagues[country].isPlayed: result.add country
 
-func findCountry*(game: Game; club: ClubId): Option[Country] =
-  ## The country that a club plays in, if it is one that can have leagues.
-  let nation = game.clubs[club].nation
-  for country in awardOrder:
-    if nation == some(game.leagues[country].nations[0]): return some(country)
-  none(Country)
-
 func chooseFirst*(game: Game; withWinner: set[Country]): Option[Country] =
   ## The country to show awards of first, which has a winner if any does: that of the first person
   ## who plays and has a club in one, or else the last, but England rather than Italy or Scotland.
@@ -89,7 +82,7 @@ func chooseFirst*(game: Game; withWinner: set[Country]): Option[Country] =
                         scotland].complete
   for human in game.humans.items:
     let club = game.managers[human.manager].club
-    let country = if club.isSome: game.findCountry(club.get) else: none(Country)
+    let country = if club.isSome: game.findCountry(game.clubs[club.get].nation) else: none(Country)
     if country.isSome and country.get in withWinner: return country
   for mustHaveWinner in [true, false]:
     for country in byImportance:
@@ -201,7 +194,7 @@ func findFairest*(game: Game; country: Country; rewardsFouls: bool): Option[Club
   var best: Leader[ClubId]
   for id, club in game.clubs:
     if game.isNational(id) or not game.isPlayed(id) or
-        club.nation != some(game.leagues[country].nations[0]): continue
+        club.nation != some(game.nationOf(country)): continue
     var points = 0
     for player in club.squadPlayers: points += game.players[player].domesticSeason.discipline
     best.challenge(id, if rewardsFouls: points else: -points)

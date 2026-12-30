@@ -13,7 +13,8 @@ type
     ## of each.
     giver, giversOpponent, receiver, receiversOpponent
   Task* = enum
-    ## The first ones are for each delivery the tasks of the four roles. The others are for one man.
+    ## First the tasks of the four roles for each delivery, in the order that `taskOf` needs. For a
+    ## dribble and a shot there are only the first two. The others are for one man.
     givePass, stopPass, receivePass, interceptPass,
     playIntoSpace, stopPlayIntoSpace, runForPass, followRun,
     giveHighBall, stopHighBall, receiveHighBall, clearHighBall,
@@ -22,7 +23,7 @@ type
     flickBallOn, stopFlickOn, receiveFlickOn, clearFlickOn,
     dribblePast, stopDribble, shoot, blockShot,
     awaitSetPiece, takeCorner, takeFreeKick, takePenalty, keepGoal, openUp, surprise, headAtGoal
-  TaskSkills* = array[Task, int] ## how good somebody is at each, about 140 to 600
+  TaskSkills* = array[Task, int] ## how good somebody is at each, up to about 500
   Weights = seq[tuple[attribute: Attribute, weight: int]] ## in tenths
 
 const
@@ -60,7 +61,7 @@ const
   tiringOfPasses: array[givePass .. clearFlickOn, int] = [
     0, 25, 5, 20, 0, 25, 10, 20, 5, 10, 20, 10, 5, 25, 5, 20, 5, 25, 10, 20, 5, 10, 20, 10]
   roleCount = ord(high(Role)) + 1
-  ease = 20 ## what the pressure has to exceed by before a player goes to pieces
+  ease = 20 ## by how much the pressure has to exceed a value before the player goes to pieces
   basis = 300 ## what everybody can do
   nervousBasis = 130
   highestStep = 220
@@ -79,8 +80,8 @@ func tiringOf*(task: Task): int =
 
 func amplify(step: int): int =
   ## The better somebody is, the more a little better counts.
-  const (firstBend, secondBend) = (81, 161)
-  139 + min(step, firstBend) + 2 * clamp(step - firstBend, 0, secondBend - firstBend) +
+  const (lowest, firstBend, secondBend) = (139, 81, 161)
+  lowest + min(step, firstBend) + 2 * clamp(step - firstBend, 0, secondBend - firstBend) +
     4 * max(step - secondBend, 0)
 
 func sharpen(value, pressure: int; isTackling = false): int =

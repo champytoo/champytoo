@@ -19,8 +19,8 @@ const
   usualPenaltyTaker = 9
   usualCornerTaker = 11
   usualFreeKickTaker = 8
-  usualFormation* = 10 ## 4-4-2
-  usualStyle* = 1
+  usualFormation* = ord(formationWith442)
+  usualStyle* = passingStyle
 
 func newLineup*(club: Club; substitutes: int;
                 appearances: array[1 .. shirtCount, Appearance]): Lineup =

@@ -10,7 +10,7 @@ import sim/[bugs, games, teams]
 import sim/clubs/[club_years, finances]
 import sim/managers/[boards, manager_years]
 import sim/matches/[match_verdicts, matches]
-import sim/teams/[selection, team_kinds]
+import sim/teams/[selection, team_search]
 import ui/[board_news, competition_news, display]
 
 # --- Boards bridge ---
@@ -89,14 +89,14 @@ proc tellOpinion*(boards: Boards; display: Display; team: ClubId) =
   if not boards.game.isLedByHuman(team): return
   partial.refreshWithNames(team)
   partial.refreshDivisions(team)
-  let lastProfit = boards.game.clubs[team].lastMonth.balance
+  let lastProfit = boards.game.clubs[team].lastMonth.profit
   display.tell(boards.game.tellOpinion(team, boards.game.findFinances(team, lastProfit),
-                                        overflows = true))
+                                        {overflowingTrust}))
 
 proc judge(boards: Boards; team: ClubId): Job =
   boards.partial.refreshFacts
   boards.refreshTeam(team)
-  boards.game.judge(team, overflows = true)
+  boards.game.judge(team, {overflowingTrust})
 
 proc listenToBoards*(computer: Computer; display: Display; boards: Boards) =
   ## Take over all of this.
@@ -176,9 +176,6 @@ proc commentForBoards*(computer: Computer; display: Display; boards: Boards) =
 const
   anything = -1
 
-func readByte(registers: Registers; register: Register): int =
-  int(cast[int8](registers[register] and 0xFF))
-
 proc noteForm(computer: Computer; registers: Registers) =
   ## `eax` is the club, `edx` is 0 for a match at home, and `ebx` has what it was worth.
   let (memory, id) = (computer.memory, ClubId(registers.readShort(eax)))
@@ -225,7 +222,7 @@ proc chooseTeams*(computer: Computer) =
     if match.competition.isSome: partial.refresh(match.competition.get)
     var random = computer.memory.readRandom
     computer.memory.writeClub(order.club, partial.game.chooseTeam(match, order, random,
-                                                               strangersAtHome = true))
+                                                               {strangersAtHome}))
     computer.memory.writeRandom(random))
 
 # --- Team choice bridge ---

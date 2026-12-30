@@ -25,14 +25,11 @@ const
     english"Competitions Won", english"Final League Positions",
     english"Promotions & Relegations", english"Players Sold", english"Players Signed",
     english"Manager Awards", english"Performance Points"]
-  topBar = area(10, 65, 621, 31)
-  lowerBar = area(10, 414, 621, 31)
   topicsPerBar = 5
   (previousNotes*, nextNotes*) = (20, 21)
 
   notesPerPage = 15
   notesArea = area(10, 99, 621, 312)
-  listMargin = 2
   noteWeights = [2, 8, 4]
   spaceBetweenSeasons = 2
 
@@ -239,10 +236,7 @@ func managerChoicePage*(lettering: Lettering; game: Game; pages: Pages): Page =
   result = newPage(lettering, managersPhoto)
   result.addTitle(tr"Select Manager")
   result.addToday(game)
-  if pages.count > 1:
-    result.addPageCount(pages.shown, pages.count)
-    result.addBottom(previousPeople, nextPeople)
-  else: result.addDone
+  result.addPageButtons(pages, previousPeople, nextPeople)
   result.opening.start = some(0) # in the list, as one has to be chosen
   result.addShade(peopleArea)
   let lines = peopleArea.inside(listMargin).shiftedRows(peopleRows)

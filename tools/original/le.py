@@ -13,8 +13,7 @@ from pathlib import Path
 
 
 class Image:
-    def __init__(self, path, slide=0):
-        """`slide` moves the whole image up, as DOS/4GW does: listing address + slide = run address."""
+    def __init__(self, path):
         data = self.data = Path(path).read_bytes()
         self.stub, self.header = self._find_header(data)
         h = self.header
@@ -26,7 +25,7 @@ class Image:
         self.objects = []
         for i in range(count):
             size, base, flags, page, n, _ = struct.unpack_from('<6I', data, h + table + 24 * i)
-            self.objects.append(dict(size=size, base=base + slide, flags=flags, page=page, pages=n))
+            self.objects.append(dict(size=size, base=base, flags=flags, page=page, pages=n))
         self.page_table = h + u32(0x68)
         self.record_table = h + u32(0x6C)
         self.data_pages = self.stub + u32(0x80)

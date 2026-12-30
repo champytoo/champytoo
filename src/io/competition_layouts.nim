@@ -10,7 +10,10 @@ import club_layouts, records
 # --- Competitions ---
 # With their rounds and tables.
 
-const noRound = 0xFF ## also the end of a competition's rounds
+const
+  roundsAt* = 0x676 ## in the record of a competition
+  roundSize* = 7
+  noRound = 0xFF ## also the end of a competition's rounds
 
 func toRound(code: int): (RoundStage, Leg) =
   ## What the number of a kind of round means. Those with two legs or a replay have several.
@@ -48,13 +51,13 @@ func exchangeGround(record: Record; offset: int; round: var CompetitionRound) =
   record.number offset, uint8, number
   round.groundRule = GroundRule.numbered(number).get(onOwnGround)
 
-func exchange*(record: Record; round: var CompetitionRound) =
-  ## A round of a competition.
-  record.exchangeStage 0, round
-  record.date 1, round.date
-  record.choice 4, round.afterDraw
-  record.number 5, int8, round.limit
-  record.exchangeGround 6, round
+func exchange*(record: Record; round: var CompetitionRound; start = 0) =
+  ## A round of a competition, which can be a part of a larger record.
+  record.exchangeStage start, round
+  record.date start + 1, round.date
+  record.choice start + 4, round.afterDraw
+  record.number start + 5, int8, round.limit
+  record.exchangeGround start + 6, round
 
 func exchangeHost(record: Record; competition: var Competition) =
   ## After a match between countries was moved, the original may have the place of one of them in
@@ -71,23 +74,17 @@ func exchangeHost(record: Record; competition: var Competition) =
 
 func exchangeRounds(record: Record; rounds: var seq[CompetitionRound]) =
   ## One after the other, up to one with a special number.
-  const (first, size, mostRounds) = (0x676, 7, 50)
+  const mostRounds = 50
   if not record.isWriting:
     var code: int
     while rounds.len < mostRounds:
-      record.number first + size * rounds.len, uint8, code
+      record.number roundsAt + roundSize * rounds.len, uint8, code
       if code == noRound: break
       rounds.add CompetitionRound()
-  for i, round in rounds.mpairs:
-    let start = first + size * i
-    record.exchangeStage start, round
-    record.date start + 1, round.date
-    record.choice start + 4, round.afterDraw
-    record.number start + 5, int8, round.limit
-    record.exchangeGround start + 6, round
+  for i, round in rounds.mpairs: record.exchange round, start = roundsAt + roundSize * i
   if record.isWriting and rounds.len < mostRounds:
     var code = noRound
-    record.number first + size * rounds.len, uint8, code
+    record.number roundsAt + roundSize * rounds.len, uint8, code
 
 func exchangeDivisionAbove(record: Record; competition: var Competition) =
   ## The number of the division above, or 0 if there is none.
@@ -218,11 +215,12 @@ func exchange(record: Record; i: int; team: var MatchTeam) =
   record.number 0x6A3 + i, int8, team.replacedCount
   record.number 0x6A5 + i, int8, team.sentOffCount
   record.number 0x69F + i, uint8, team.shownCaptain
+  const listSize = 2 * (high(Zone) + 1) ## Each side has three lists with a number for each zone.
   for zone in low(Zone) .. high(Zone):
-    let start = 0x74F + 150 * i + 2 * zone
+    let start = 0x74F + 3 * listSize * i + 2 * zone
     record.number start, int16, team.zonesTried[zone]
-    record.number start + 50, int16, team.zonesWon[zone]
-    record.number start + 100, int16, team.zonesDefended[zone]
+    record.number start + listSize, int16, team.zonesWon[zone]
+    record.number start + 2 * listSize, int16, team.zonesDefended[zone]
   record.number 0x87B + 4 * i, int32, team.fans
 
 func exchangeIncidents(record: Record; incidents: var seq[Incident]) =

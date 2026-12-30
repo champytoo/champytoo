@@ -139,7 +139,7 @@ func describeRules*(game: Game; id: CompetitionId; round: int): string =
     result.add " >" & tr"For the second leg;" & " " & game.describeDecider(id, number, level)
 
 # --- Tactics ---
-# The page of a team's tactics: its formation, who takes set pieces, and the pitch.
+# The page as a whole: the list of those with a shirt, the buttons, and the pitch.
 
 type
   Tactics* = object
@@ -178,10 +178,9 @@ const
 
   styles* = [english"Passing Style", english"Direct Style", english"Long Ball Style"]
   titleArea = area(10, 5, 314, 50)
-  topBar = area(10, 65, 315, 31)
+  choicesBar = area(10, 65, 315, 31) ## above the list; the pitch is beside both
   bottomWeights = [4, 1]
   listArea = area(10, 100, 315, 341)
-  listMargin = 2
   columnWeights: array[Column, int] = [3, 1, 15, 3, 3, 3, 3, 4, 3, 1]
 
 func listRow(number: int): Row =
@@ -263,7 +262,7 @@ func addButtons(page: var Page; tactics: Tactics) =
   ## Those above the list, and those at the bottom.
   func forUs(number: int): Option[int] = (if tactics.isOurs: some(number) else: none(int))
   let style = tactics.lineup.club.currentStyle
-  let top = topBar.columns(3)
+  let top = choicesBar.columns(3)
   let formation = if tactics.formation.isNone: tr"Custom Formation"
                   else: allFormations[tactics.formation.get].name.trName
   page.addChoice(top[0], formation, forUs(formationTarget))

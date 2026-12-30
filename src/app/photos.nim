@@ -21,7 +21,6 @@ type
 
 const
   unusedPlace = '\x10' ## of the palette: such pixels have the color before it
-  ending = ".pcx"
   usualPhotos = Photo(series: "GEN_", count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
   ownPhoto = staticRead("../../assets/photos/background.pcx")
@@ -57,7 +56,7 @@ proc nameFile(photos: Photos; photo: Photo; today: Option[Date]): string =
   var photo = photo
   if photo.isAny:
     photo = if today.isSome and today.get.isTournamentTime: tournamentPhotos else: usualPhotos
-  if photo.count > 0: photo.series & $(photos.chance.below(photo.count) + 1) & ending
+  if photo.count > 0: photo.series & $(photos.chance.below(photo.count) + 1) & photoEnding
   else: photo.file
 
 proc choose*(photos: Photos; photo: Photo; today = none(Date)) =

@@ -32,17 +32,13 @@ type
     homeTeam = 10, toBeShown = 30, report = 50, awayTeam = 70
 
 const
-  targetsOfKind* = 20
+  targetsOfKind* = 20 ## how many numbers each kind of `DayTarget` has for the rows
   mostRows = 12
-  dayArea = area(20, 120, 601, 301)
-  listMargin = 2
   dayWeights = [5, 3, 19, 6, 1, 6, 1, 19, 6, 3, 5]
-  buttonHeight = 21
-  (tableWidth, datesWidth) = (101, 141)
-  buttonTop = 57
+  (tableWidth, datesWidth) = (101, 141) ## of the buttons above the list
   earlyStages = {preliminaryRound .. sixthRound}
   under21Ending = " U21"
-  dateRight = 635
+  dateMargin = 10 ## of the text about another day, on both sides together
   (dateRowHeight, dateRowStep) = (13, 12)
 
 func isElsewhere(game: Game; fixture: Fixture): bool =
@@ -111,7 +107,7 @@ func addTeam(page: var Page; game: Game; match: ListedMatch; side: MatchSide; nu
     page.writeCentered(countryArea, [game.countryCode(team)], style(small, orange))
 
 func describeScore(goals: array[MatchSide, int]): string =
-  ## Such as ` 2:1 `, where all colons are below each other.
+  ## Such as `2 : 1` or `10: 1`, so that all colons are below each other.
   func pad(goals: int): string = (if goals < 10: " " else: "")
   $goals[homeSide] & pad(goals[homeSide]) & ":" & pad(goals[awaySide]) & $goals[awaySide]
 
@@ -151,8 +147,8 @@ func addMatch(page: var Page; game: Game; match: ListedMatch; row: int; line: Ar
   page.addMark(match, awaySide, columns[10], columns[9])
 
 func addMatches(page: var Page; game: Game; view: DayView) =
-  page.addShade(dayArea)
-  let rows = dayArea.inside(listMargin).rows(view.rows + 1)
+  page.addShade(mainArea)
+  let rows = mainArea.inside(listMargin).rows(view.rows + 1)
   var row = 0
   for match in view.part:
     var line = rows[row]
@@ -163,7 +159,7 @@ func addMatches(page: var Page; game: Game; view: DayView) =
       let columns = rows[row].columns(dayWeights)
       var place = columns[2].upTo(columns[5])
       place.y += rows[1].height div 2
-      page.writeLeft(place, game.describeGround(match.fixture.ground,
+      page.writeLeft(place, game.tellOtherGround(match.fixture.ground,
                      match.fixture.teams[homeSide]), style(small, darkOrange))
       inc row
 
@@ -172,21 +168,20 @@ func addOtherDate(page: var Page; view: DayView) =
   let texts = [if view.part[0].fixture.isPlayed: tr"PLAYED" else: tr"TO BE PLAYED",
                view.date.shortDate]
   var width = 0
-  for text in texts: width = max(width, page.lettering.width(text, tiny) + 10)
+  for text in texts: width = max(width, page.lettering.width(text, tiny) + dateMargin)
   for i, text in texts:
-    page.writeCentered(area(dateRight - width, buttonTop + i * dateRowStep, width, dateRowHeight),
+    page.writeCentered(area(noteRight - width, belowTitle + i * dateRowStep, width, dateRowHeight),
                        [text], style(tiny, silver))
 
 func addTopButtons(page: var Page; game: Game; view: DayView) =
   case view.buttons
   of tableButton:
     if game.isInTable(view.part[0].fixture.competition, view.part[0].fixture.round):
-      page.addBar(area(0, buttonTop, tableWidth, buttonHeight),
+      page.addBar(cornerArea(tableWidth),
                   [barButton(some(ord(viewTable)), @[tr"View Table"], tiny)])
   of dateButtons:
-    page.addBar(area(0, buttonTop, datesWidth, buttonHeight),
-                [barButton(some(ord(earlierDate)), @[tr"<< Date"], tiny),
-                 barButton(some(ord(laterDate)), @[tr"Date >>"], tiny)])
+    page.addBar(cornerArea(datesWidth), [barButton(some(ord(earlierDate)), @[tr"<< Date"], tiny),
+                                         barButton(some(ord(laterDate)), @[tr"Date >>"], tiny)])
 
 func dayPage*(lettering: Lettering; game: Game; view: DayView): Page =
   ## One page of the matches of a day.
@@ -236,9 +231,8 @@ type
 
 const
   daysPerPage* = 15
-  friendlyArea = area(430, 57, 210, 21)
+  friendlyArea = cornerArea(210, isOnRight = true)
   teamArea = area(10, 85, 621, 322)
-  viewArea = area(10, 414, 621, 31)
   teamWeights = [5, 10, 2, 1, 12, 2]
   weekGap = 4 ## with a line in it
   (weekLineStart, weekLineEnd) = (12, 628)
@@ -329,7 +323,7 @@ func button(view: CalendarView): TeamTarget =
 func addViewButtons(page: var Page; shown: CalendarView) =
   ## The choice between the two kinds of this page.
   let shownButton = shown.button
-  page.addTabs(viewArea, [(ord(playedDaysButton), tr"Fixtures And Results".inRows),
+  page.addTabs(lowerBar, [(ord(playedDaysButton), tr"Fixtures And Results".inRows),
                           (ord(wholeSeasonButton), tr"Full Season Calendar".inRows)],
                ord(shownButton))
 

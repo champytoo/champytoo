@@ -9,7 +9,6 @@ import fact_reader, original_memory
 export fact_reader
 
 # --- Record tables ---
-# Where the original keeps its lists of records.
 
 type
   RecordTable* = object
@@ -45,9 +44,12 @@ func count*(memory: OriginalMemory; table: RecordTable): int =
   else: int(memory.read(table.count.listed, int16))
 
 # --- Clubs ---
-# With those who lead them.
+# With those who lead them. Each `refresh`, also that of a player below, reads all of a record but
+# the names, which take longest.
 
 const
+  noClub* = ClubId(0)
+    ## The first club is no real one, and stands where nothing was written yet.
   clubsByNameAt = 0x1E8EC0'u32
   hasMadeUpAt = 0xA0572C'u32.listed ## one byte for each club
 
@@ -119,7 +121,6 @@ func placeOf*(id: PlayerId): tuple[address: Address; size: int] = playerTable.pl
   ## The stretch of memory with a player's record.
 
 func refresh*(memory: OriginalMemory; id: PlayerId; player: var Player) =
-  ## Read all of a player but his names, which take longest. The same for the others below.
   memory.open(playerTable, int(id), isWriting = false).exchange(player)
   player.isMadeUp = int(id) >= memory.count(playerTable)
 

@@ -3,8 +3,7 @@
 
 import std/options
 import ../sim/[games, players]
-import ../sim/players/habits
-import ../sim/start/profiles
+import ../sim/players/[habits, profiles]
 import records
 
 func exchangePositions(record: Record; player: var (Player | Profile)) =

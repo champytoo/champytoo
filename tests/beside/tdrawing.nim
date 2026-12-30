@@ -119,7 +119,6 @@ proc wander*(follower: Follower): int {.discardable.} =
 
 const
   blockHead = 6 ## width, height and depth, before the pixels
-  spareMemory = 0x4F00000'u32 ## far into the heap, where the original has nothing
   pitchPage = [79, 83] ## the way to it from the choice of a team
   steps = 80
 

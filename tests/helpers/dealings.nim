@@ -5,8 +5,7 @@ import std/[algorithm, math, options, random, sequtils]
 import known_runs, original_alone, pairs, player, states, walks, world_days
 import ../host/[addresses, computer, live_game, processor, slots]
 import original_saves/[original_memory, world_reader]
-import play/[doors, whole_game]
-import play/days/everybody
+import play/[doors, everybody, whole_game]
 import play/teams/[opened_pages, team_pages]
 import play/transfers/[bidding, market_days, trade]
 import sim/[games, lists, teams]

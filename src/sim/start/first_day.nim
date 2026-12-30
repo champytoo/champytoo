@@ -5,18 +5,17 @@ import ../[bugs, calendar, games, lists, random, teams]
 import ../clubs/finances
 import ../matches/matches
 import ../teams/[formations, lineups, selection, squads]
-import ../transfers/[market, transfer_windows, wages]
+import ../transfers/[contracts, market, transfer_windows, wages]
 
 # --- First contracts ---
 # The contracts that players have when a game begins. Of some the database knows since when and
 # until when they last; the others are made up.
 
 const
-  lastDays = 29 ## of a month are never drawn
+  drawnDays = 29 ## of a month: the last ones are never drawn
   mostExtraYears = 3
   leastYears = 2 ## that a contract lasts
   fullSettled = 50
-  june = 6
 
 func drawEnd(market: Market; player: Player; years: int; random: var Random): Date =
   ## When a contract ends that is known to last so many years, or not even that.
@@ -25,7 +24,7 @@ func drawEnd(market: Market; player: Player; years: int; random: var Random): Da
              else:
                market.today.year + 1 + ord(player.transferStatus == keptByClub) +
                  random.below(years)
-  Date(day: player.aging mod 15 + 1, month: june, year: year)
+  player.dayOfEnd(year)
 
 func demandFirstContract(market: Market; id: PlayerId; club: ClubId;
                          random: var Random): Contract =
@@ -34,30 +33,25 @@ func demandFirstContract(market: Market; id: PlayerId; club: ClubId;
   result.wage = roundDown(market.demandWage(id, club))
   if player.joined.isSome:
     result.joined = player.joined
-    result.joined.get.day = random.below(lastDays)
+    result.joined.get.day = random.below(drawnDays)
   var years = 0
   if player.contractEnds.isSome:
     result.ends = player.contractEnds
     result.ends.get.year = max(result.ends.get.year, market.today.year + 1)
   else:
-    years = market.countYears(player, player.findOutlook,
+    years = market.countYears(player, player.wishedTerm,
                               extraYears = random.below(mostExtraYears + 1))
     result.ends = some(market.drawEnd(player, years, random))
   result.bonuses = market.demandBonuses(player, club)
   result.clauses = market.demandClauses(player, club, years)
 
-func payDemand(market: Market; club: ClubId; demand, limit: float): float =
-  ## What a club pays of what a player wants: the rich ones all of it.
-  const (fortune, perStanding) = (34e6, 1e5)
-  let enough = fortune - perStanding * float(market[club].standing)
-  if market[club].funds > enough: demand else: min(demand, limit)
-
 func drawArrival(player: Player; today: Date; random: var Random): Date =
-  ## When a player came of whom that is not known: mostly between two seasons.
-  const (days, summer, halfYear) = (30, 6, 7)
+  ## When a player came of whom that is not known: mostly from June to December, else from January
+  ## to March.
+  const (days, june, monthsFromJune) = (30, 6, 7)
   func drawWinter(random: var Random): int = random.below(3) + 1
   result.day = random.below(days) + 1
-  result.month = if random.isOneIn(3): random.drawWinter else: summer + random.below(halfYear)
+  result.month = if random.isOneIn(3): random.drawWinter else: june + random.below(monthsFromJune)
   result.year = today.year - 1 - random.below(3)
   if player.transferStatus == keptByClub:
     result.month = if random.isOneIn(2): june else: random.drawWinter
@@ -77,13 +71,7 @@ func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
   let limit = roundDown(market.limitWage(id, club, random))
   var contract = market.demandFirstContract(id, club, random)
   contract.wage = market.payDemand(club, contract.wage, limit)
-  player.wage = contract.wage
-  player.joined = contract.joined
-  player.contractEnds = contract.ends
-  player.bonuses = contract.bonuses
-  player.clauses = contract.clauses
-  player.isContractOver = false
-  player.daysOutOfContract = 0
+  player.replaceContract(contract)
   player.offer = none(Contract)
   if player.joined.isNone: player.joined = some(player.drawArrival(today, random))
   else:
@@ -96,12 +84,10 @@ func signFirstContract*(market: var Market; id: PlayerId; random: var Random) =
 # each club a first team that has played together for long.
 
 const
-  startDay = on(16, 7)
   firstRating = 676 ## of a player in a match, in hundredths
   grades = 1 .. 20
   usualReputation = 5
   usualCapacity = 10_000
-  mostStyle = 3
   (dark, light) = (0x87, 0x81) ## colors for a team without any
   funds = 1e5 .. 5e7 ## what a club can have at first
   confidenceInNobody = 6000 ## of a board without a manager
@@ -114,7 +100,7 @@ const
 type KeepHabits* = proc (id: PlayerId; place: int) {.noSideEffect, gcsafe.}
   ## Note that a player has always played at a place of a formation.
 
-func firstDay*(season: int): Date = startDay.dateIn(season)
+func firstDay*(season: int): Date = seasonStart.dateIn(season)
   ## When a game begins whose first season is this one.
 
 func beginCalendar*(game: var Game) =
@@ -137,7 +123,7 @@ func fillStyle(own: var (Club | Manager); others: Option[Club]) =
     if own.field notin known and others.isSome: own.field = others.get.field
     if own.field notin known: own.field = usual
   takeOver(formation, 0 .. allFormations.high, usualFormation)
-  takeOver(style, 0 .. mostStyle, usualStyle)
+  takeOver(style, purePassing .. longBallStyle, usualStyle)
 
 func fillColors(colors: var Colors; text, background: int) =
   if colors.text < 0: colors.text = text

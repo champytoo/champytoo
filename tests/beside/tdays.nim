@@ -4,7 +4,7 @@ import std/[hashes, options, os, random, strutils]
 import helpers/[match_days, pairs, player, states, suites, walks, years]
 import host/[addresses, computer, devices, fixtures_bridge, live_game, processor]
 import original_saves/[game_reader, original_memory]
-import sim/teams/team_kinds
+import sim/teams/team_search
 import play/days/football_year except Player
 import sim/games except Player
 
@@ -26,7 +26,7 @@ proc drawPointerAnew(player: Player) =
 suite "days without a human manager":
   for month in busyMonths:
     test "go as in the original from " & month:
-      let path = stateFolder / "season" / month
+      let path = seasonFolder / month
       if fileExists(path):
         let pair = newPair(path)
         pair.clearUnknowns
@@ -77,8 +77,8 @@ suite "the course of the days":
 # The search for a match by its date, against the original's.
 
 const
-  dateAt = 0x4F00000'u32 ## where the original has nothing: the day, the month and the year
-  someMonth = stateFolder / "season" / "1998-03" ## with a season's matches of all kinds
+  dateAt = spareMemory ## the day, the month and the year
+  someMonth = seasonFolder / "1998-03" ## with a season's matches of all kinds
   searchCount = 20_000
   anything = -1
   startYear = 97

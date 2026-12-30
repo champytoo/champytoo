@@ -5,7 +5,7 @@ import ../sim/games
 import languages, page, page_parts
 
 type
-  CompetitionTopic* = enum
+  MenuTopic* = enum
     ## What the first menu offers. The values are the numbers of its buttons.
     internationalTopic, europeanTopic, englishTopic, scottishTopic, italianTopic, germanTopic,
     frenchTopic, spanishTopic, dutchTopic, belgianTopic, portugueseTopic, monthlyAwards,
@@ -24,7 +24,7 @@ type
     colorsOf: FamousCompetition ## whose colors the title has
     items*: seq[CompetitionItem]
 
-const topicNames: array[CompetitionTopic, Text] = [
+const topicNames: array[MenuTopic, Text] = [
   english"International Competition", english"European Competition", english"English Competition",
   english"Scottish Competition", english"Italian Competition", english"German Competition",
   english"French Competition", english"Spanish Competition", english"Dutch Competition",
@@ -106,7 +106,7 @@ func competitionMenuPage*(lettering: Lettering; game: Game; menu: CompetitionMen
   for number, item in menu.items: shown.items.add MenuItem(text: item.text.tr, number: number)
   menuPage(lettering, game, shown)
 
-func findCountry(topic: CompetitionTopic): Option[Country] =
+func findCountry(topic: MenuTopic): Option[Country] =
   case topic
   of internationalTopic, europeanTopic, monthlyAwards, annualAwards: none(Country)
   of englishTopic: some(england)
@@ -123,7 +123,7 @@ func topicMenuPage*(lettering: Lettering; game: Game): Page =
   ## The first menu, with the countries whose leagues are played.
   var menu = Menu(photo: Photo(file: "trophy2.pcx"), title: tr"Competition Info",
                   subtitle: tr"Select Type")
-  for topic in CompetitionTopic:
+  for topic in MenuTopic:
     let country = topic.findCountry
     if country.isNone or game.leagues[country.get].isPlayed:
       menu.items.add MenuItem(text: topicNames[topic].tr, number: ord(topic))

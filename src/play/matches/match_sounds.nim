@@ -61,7 +61,7 @@ proc makeNoise*(sounds: MatchSounds; comment: Comment) =
   ## Let the crowd and the referee be heard with a comment. The blinking of a goal does so again and
   ## again, and thus gets the loudest cheers.
   if not sounds.wants(crowdSounds) or sounds.display.settings.matchSpeed != normalSpeed: return
-  for noise in noisesOn(comment.number): sounds.play(noiseBegins, noise)
+  for noise in comment.noisesOn: sounds.play(noiseBegins, noise)
 
 proc speak(sounds: MatchSounds; trail: sink seq[int]; teams: seq[string]) =
   ## Say something about the last one of these comments. The same one is not said twice in a row.

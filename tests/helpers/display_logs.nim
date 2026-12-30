@@ -3,7 +3,7 @@
 import std/[options, strutils, times]
 import app/shown_game
 import play/doors
-import ui/[display, lettering, letters, page]
+import ui/[display, lettering, messages, page]
 import world/worlds
 
 # --- Display logs ---

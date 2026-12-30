@@ -7,7 +7,7 @@ import app/[photos, player_input, shown_game, window_display]
 import play/menus/menus
 import sim/[calendar, games, lists]
 import sim/transfers/deals
-import ui/[areas, bids, controls, display, lettering, letters, page, page_parts, pictures, typing]
+import ui/[areas, bids, controls, display, lettering, messages, page, page_parts, pictures, typing]
 
 type CountingGame = ref object of ShownGame
   ## Notes which pages the display opens.

@@ -151,7 +151,8 @@ proc useButton(pages: TeamPages; tactics: var Tactics; session: var Session; num
     session.formation = some(formation)
     return true
   of styleTarget:
-    club.currentStyle = 1 + pages.display.turn(club.currentStyle - 1, styles.len)
+    club.currentStyle =
+      passingStyle + pages.display.turn(club.currentStyle - passingStyle, styles.len)
     return true
   of undoTarget: pages.undo(session)
   of rulesTarget: pages.showRules(tactics.nextMatch.get)

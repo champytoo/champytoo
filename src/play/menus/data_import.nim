@@ -371,7 +371,7 @@ proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
   if store.library.canChange(entry.found):
     var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
     if entry.found.name != "": bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
-    buttons.addBar(area(0, 57, 101 * bar.len, 21), bar)
+    buttons.addBar(cornerArea(cornerButtonArea.width * bar.len), bar)
   else: text.add " >" & tr"It is not in the folder of ChampyToo, so it cannot be changed here."
   let message = Message(heading: dataTitle(), title: entry.nameOf, text: text)
   var isDone = false

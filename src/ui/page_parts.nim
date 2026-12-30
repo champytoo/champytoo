@@ -4,6 +4,28 @@
 import std/[math, options, sequtils, strutils]
 import ../sim/[games, lists]
 import languages, page
+from pictures import pictureWidth
+
+# --- Layout ---
+# Where the same things are on many pages.
+
+const
+  topBar* = area(10, 65, 621, 31) ## for tabs or buttons, on a page without a subtitle
+  lowerBar* = area(10, 414, 621, 31) ## for more of them, right above `bottomBar`
+  bottomBar* = area(10, 445, 621, 31)
+  mainArea* = area(20, 120, 601, 301) ## dim, with a list or a text, below a subtitle
+  tallArea* = area(20, 80, 601, 341) ## the same if there is none
+  listMargin* = 2 ## between the edge of such an area and the rows of a list in it
+  smallButtonHeight = 21
+  (textMargin, textWidth, textRowHeight) = (10, 580, 23)
+
+func cornerArea*(width: int; isOnRight = false): Area =
+  ## Room for small buttons right below the title, at the left or the right edge of the page.
+  area(if isOnRight: pictureWidth - width else: 0, belowTitle, width, smallButtonHeight)
+
+func textRow*(area: Area): Area =
+  ## The first row of a longer text in such an area, for `addParagraphs`.
+  area(area.x + textMargin, area.y + textMargin, textWidth, textRowHeight)
 
 # --- Headings ---
 # What stands above most pages.
@@ -40,9 +62,8 @@ type
     shown*: int ## the number of its tab
 
 const
-  bottomBar* = area(10, 445, 621, 31)
   sectionsBar = area(20, 60, 601, 31)
-  factfileArea* = area(0, 57, 101, 21) ## below the title
+  cornerButtonArea* = cornerArea(101)
   bottomWeights = [1, 3, 1]
   doneTarget* = 99
   escapeTarget* = 100 ## of no button: the player goes back from a page whose `Done` leads on
@@ -63,14 +84,14 @@ func addBar*(page: var Page; area: Area; buttons: openArray[BarButton];
   let columns = if weights.len > 0: area.columns(weights) else: area.columns(buttons.len)
   for i, column in columns: page.addButton(column, buttons[i])
 
-func addFactfile*(page: var Page; number: int; player: PlayerId; area = factfileArea) =
+func addFactfile*(page: var Page; number: int; player: PlayerId; area = cornerButtonArea) =
   ## The button that leads to the page of a player and back.
   page.addButton(area, [tr"Factfile"], some(number), style(tiny, white), box(gray),
                  player = some(player))
 
 func addSquad*(page: var Page; number: int; club: ClubId) =
   ## The button that leads to the players of a team and back.
-  page.addButton(factfileArea, [tr"Squad"], some(number), style(tiny, white), box(gray),
+  page.addButton(cornerButtonArea, [tr"Squad"], some(number), style(tiny, white), box(gray),
                  club = some(club))
 
 func tabButton*(number: int; texts: seq[string]; isShown: bool; size = tiny): BarButton =
@@ -144,7 +165,6 @@ type
 
 const
   buttonGap = 4
-  pageWidth = 640
   menuMiddle = 270 ## of the rows, from the top
   buttonWidth = 130
   tallButton = 110
@@ -169,7 +189,7 @@ func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
   let top = menuMiddle - span(height, counts.len) div 2
   var shown = 0
   for row, count in counts:
-    let left = (pageWidth - span(buttonWidth, count)) div 2
+    let left = (pictureWidth - span(buttonWidth, count)) div 2
     for column in 0 ..< count:
       let item = items[shown]
       page.addButton(area(left + column * (buttonWidth + buttonGap),
@@ -309,7 +329,8 @@ func addParagraphs*(page: var Page; area: Area; text: string; style: Style;
 # A box that explains what the pointer is on.
 
 const
-  hintArea = area(20, 80, 601, 341).columns([1, 5, 1])[1].rows(5)[2] ## in the middle of the page
+  hintArea = tallArea.columns([1, 5, 1])[1].rows(5)[2] ## in the middle of the page
+  hintMargin = 10
   behindHint = 0 ## what the hint covers is remembered under this number
   hintRowHeight = 15
   mostHintRows = 3 ## below the title
@@ -319,7 +340,7 @@ func hintPage*(lettering: Lettering; title, text: string; isFirst: bool): Page =
   result = newPage(lettering)
   if isFirst: result.keep(hintArea, behindHint)
   result.addBox(hintArea, box(gray))
-  let inner = hintArea.inside(10)
+  let inner = hintArea.inside(hintMargin)
   result.writeAt(inner.x, inner.y, title, style(small, softYellow))
   result.addParagraphs(area(inner.x, inner.y + hintRowHeight, inner.width, hintRowHeight), text,
                        style(small, white), mostHintRows)
@@ -337,15 +358,12 @@ type Dialog* = object
   area*: Area
   rowCount*: int
 
-const
-  wordsArea = area(30, 130, 580, 23) ## of the first row
-
 func row*(dialog: Dialog; number: int): Area =
   ## One of its rows. The first ones are below the text.
-  dialog.area.inside(2).rows(dialog.rowCount)[number]
+  dialog.area.inside(listMargin).rows(dialog.rowCount)[number]
 
 func addDialog*(page: var Page; dialog: Dialog; text: string; style = rowStyle;
                 mostRows = int.high): int =
   ## Dim the area and write the text. Returns the number of the first free row.
   page.addShade(dialog.area)
-  page.addParagraphs(wordsArea, text, style, mostRows)
+  page.addParagraphs(dialog.area.textRow, text, style, mostRows)

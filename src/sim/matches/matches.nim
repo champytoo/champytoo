@@ -28,7 +28,8 @@ type
     status*: AppearanceStatus
     minuteOn*, minuteOff*: int
     foulsSinceCard*: int ## those that the referee remembers
-    yellowCards*, redCard*: int
+    yellowCards*: int
+    redCard*: int ## how many matches one of today costs him in his country, or 0
     disciplinePoints*: int
     fouledBy*: int ## the shirt of the opponent who fouled him badly last, or 0
     tallies*: array[Deed, Tally]
@@ -39,7 +40,8 @@ type
     ownLevel*: int ## how well he can play today
     level*: int ## how well he plays now, among his teammates
   Score* = object
-    ## The goals of a team at the end of a part of the match, or -1 before it if somebody asks.
+    ## The goals of a team at the end of each part of the match. The home side has -1 for a part
+    ## that is not over yet.
     halfTime*, fullTime*, extraTime*, shootout*: int
   ZoneCounts* = array[Zone, int]
   MatchTeam* = object
@@ -85,8 +87,8 @@ type
     decision*: Decision
     teams*: array[MatchSide, MatchTeam]
     incidents*: seq[Incident]
-    bestShirt*: int ## the man of the match, and his team
-    bestTeam*: Option[ClubId]
+    bestShirt*: int ## of the man of the match; below 0 during the match, as he can still change
+    bestTeam*: Option[ClubId] ## his team
     attendance*: int
     minute*: int
     period*: Period

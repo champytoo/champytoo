@@ -1,7 +1,7 @@
 ## What the scouts of a club say of players.
 
 import std/options
-import ../[bugs, random, teams]
+import ../[random, teams]
 import ../players/skills
 import market, search
 
@@ -37,7 +37,7 @@ func rate(market: Market; club: ClubId; player: Player; report: Report): int =
   let age = market.age(player)
   let share = max(10, 206 - 20 * age div 3)
   result = (report.ability * (100 - share) + report.potential * share) div 100
-  if market.game.isFromElsewhere(club, player, strangersAtHome in market.kept):
+  if market.game.isFromElsewhere(club, player, market.kept):
     result -= 40 - player.skill(adaptability, age) - player.skill(influence, age)
   let steady = player.attributes[consistency]
   result = (result * steady + (result - poor) * (20 - steady)) div 20

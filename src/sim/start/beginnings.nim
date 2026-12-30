@@ -3,10 +3,10 @@
 
 import std/options
 import ../[games, random, teams]
-import ../players/[habits, health, injuries, morale, skills]
+import ../players/[habits, health, injuries, morale, profiles, skills]
 import ../teams/[formations, suitability]
 import ../transfers/worth
-import entries, profiles
+import entries
 
 export worth.Misjudgement
 
@@ -23,7 +23,6 @@ type Beginning* = object
   wayOut*: Option[ClubId] ## where he belongs if he has no club
 
 const
-  numbers = 256
   fame = 1 .. 200 ## how well known a player can be
   mostStandard = 20 ## of a country's leagues
   usualFitness = 70
@@ -54,13 +53,13 @@ func beginLevels(game: Game; player: var Player; isNewcomer: bool; random: var R
   ## Draw the numbers that are his own, and find out what he mostly shows of his ability. If his
   ## reputation is not known, it is worked out from that and from the leagues that he plays in. One
   ## who comes later is taken for what he can become, but half of it.
-  player.aging = random.below(numbers)
-  player.schedule = random.below(numbers)
+  player.aging = random.below(ownNumbers)
+  player.schedule = random.below(ownNumbers)
   let steadiness = player.attributes[consistency]
   let best = if isNewcomer: player.potential else: player.ability
   let onGoodDays = if isNewcomer: best * steadiness div 2 else: best * steadiness
-  let onBadDays = best.onBadDay * (20 - steadiness)
-  player.usualLevel = (onGoodDays + onBadDays) div 20
+  let onBadDays = best.onBadDay * (mostSkill - steadiness)
+  player.usualLevel = (onGoodDays + onBadDays) div mostSkill
   if player.reputation in fame: return
   let hasClub = player.club.get notin game.standIns
   let country = if hasClub: game.clubs[player.club.get].nation.get else: player.nation.get
@@ -133,7 +132,7 @@ func findWayOut(game: Game; player: Player): Option[ClubId] =
   let club = player.club
   if club == game.freeTransfer or club == game.schoolboy: club
   elif club != game.retired: none(ClubId)
-  elif player.age(game.today.get) < 19: game.schoolboy
+  elif player.age(game.today.get) <= oldestSchoolboy: game.schoolboy
   else: game.freeTransfer
 
 func begin*(game: Game; id: PlayerId; player: var Player; others: Others;

@@ -7,7 +7,7 @@ import play/days/football_year
 import ui/[display, notices]
 
 # --- Original year ---
-# Who does what a day brings: routines of the original's program, or what stands in for them.
+# The steps of a day: each is a routine of the original's program, or what stands in for it.
 #
 # Each one is begun as if the original's own main routine had called it, and returns to the same
 # place there. That is where a saved game goes on, whoever saved it. What a plan says is where that
@@ -28,6 +28,7 @@ type
 
 const
   startedAt* = 0x101C6'u32 ## where it returns to
+  saveByItselfAt = 0x45B48'u32 ## as nobody has asked for it; the argument says when that is
   routines: array[DayStep, Routine] = [
     newSeasonBegins: Routine(start: startSeasonAt, returnsTo: 0x1020B),
     competitionsGoOn: Routine(start: playTodayAt, returnsTo: 0x10214),
@@ -37,13 +38,13 @@ const
     nextMatchesAreTold: Routine(start: tellNextMatchesAt, returnsTo: 0x10228),
     countriesNameSquads: Routine(start: nameSquadsAt, returnsTo: 0x10233, argument: 0),
     clubsLookForPlayers: Routine(start: goShoppingAt, returnsTo: 0x1023C),
-    newYearIsSaved: Routine(start: 0x45B48, returnsTo: 0x1026C, argument: 4),
+    newYearIsSaved: Routine(start: saveByItselfAt, returnsTo: 0x1026C, argument: 4),
     dayIsPlanned: Routine(),
     menuOpens: Routine(start: mainMenuAt, returnsTo: 0x1042A),
     squadsAreChecked: Routine(start: nameSquadsAt, returnsTo: 0x10434, argument: 1),
     menuCloses: Routine(),
-    seasonIsSaved: Routine(start: 0x45B48, returnsTo: 0x104A1, argument: 3),
-    longGameIsSaved: Routine(start: 0x45B48, returnsTo: 0x104FC, argument: 2),
+    seasonIsSaved: Routine(start: saveByItselfAt, returnsTo: 0x104A1, argument: 3),
+    longGameIsSaved: Routine(start: saveByItselfAt, returnsTo: 0x104FC, argument: 2),
     matchesAreMoved: Routine(start: moveMatchesAt, returnsTo: 0x1051B),
     matchesArePlayed: Routine(start: playMatchesAt, returnsTo: 0x10520),
     tablesAreOrdered: Routine(start: orderTablesAt, returnsTo: 0x10525),

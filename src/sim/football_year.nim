@@ -11,8 +11,8 @@ import calendar, games, players, random, teams
 
 type
   DayStep* = enum
-    ## What a day brings, in this order. The days before the player goes on from the main menu are
-    ## its morning, the rest is its evening.
+    ## What a day brings, in this order. The steps before the player goes on from the main menu are
+    ## its morning, the others its evening.
     newSeasonBegins ## its calendar, and what each club expects of it
     competitionsGoOn ## draws, and what the matches of yesterday have decided
     clubsLiveOn, playersLiveOn, boardsDecide
@@ -49,7 +49,8 @@ type
     wantsMenu*: bool ## the player has asked for it with a key
 
 const
-  yearEnd = on(15, 7) ## the next day is `seasonStart`
+  yearEnd* = on(15, 7) ## the next day is `seasonStart`
+  lastOfTournaments = (month: 7, day: 14) ## no tournament in summer goes on after it
   summer = 6 .. 7 ## months without awards
   longTime = 28 ## days without a save
   longTurn = 7 ## days after which the main menu opens anyway
@@ -65,7 +66,8 @@ func endsSeason(day: YearDay; outlook: Outlook): bool =
   ## The season ends when everything is played, but not before a summer tournament is over.
   if day.isCloseSeason: return false
   day.today.isOn(yearEnd) or not outlook.hasMatches and
-    (not day.today.hasSummerTournament or (day.today.month, day.today.day) > (7, 14))
+    (not day.today.hasSummerTournament or
+     (day.today.month, day.today.day) > lastOfTournaments)
 
 func planDay*(day: YearDay; outlook: Outlook): DayPlan =
   ## Find out in the morning what the day is about.
@@ -140,7 +142,7 @@ const
 
 func beginSeason*(player: var Player; random: var Random) =
   ## Nothing of the last season counts any more, but what a player did for his country.
-  player.schedule = random.below(256)
+  player.schedule = random.below(ownNumbers)
   player.season = PlayingRecord()
   player.domesticSeason = PlayingRecord()
   player.europeanSeason = PlayingRecord()

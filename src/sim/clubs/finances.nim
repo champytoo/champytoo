@@ -3,7 +3,7 @@
 import ../[bugs, games, teams]
 
 # --- Finances ---
-# The money of clubs.
+# What a club has, what the television pays it, and how rich it seems.
 
 const
   # How much a club has to be able to spend to seem a little better than it is, for each ten of its
@@ -25,15 +25,15 @@ func moneyFor*(game: Game; division: CompetitionId; kept: set[Bug]): float =
     if game.famous[payer] == division: return money
   0.0
 
-func balance*(accounts: array[Account, float]): float =
-  ## What a month has brought so far.
+func profit*(accounts: Accounts): float =
+  ## What was earned in a month or a season, less what was spent.
   accounts[seasonTickets] + accounts[gateReceipts] + accounts[prizeMoney] +
     accounts[playerSales] + accounts[otherIncome] - (accounts[playerWages] +
     accounts[playerBonuses] + accounts[playerPurchases] + accounts[otherCosts])
 
 func countFunds*(club: Club): float =
   ## What a club can spend. A national team has no money.
-  if club.isNational: 0.0 else: club.accounts.balance + club.cash
+  if club.isNational: 0.0 else: club.accounts.profit + club.cash
 
 func wealth*(club: Club): int =
   ## What its money adds to the standing of a club.
@@ -41,7 +41,7 @@ func wealth*(club: Club): int =
   clamp(int(club.countFunds / expected), 0, mostWealth)
 
 # --- Amounts ---
-# Amounts of money that people like to name.
+# Numbers that are easy to read, such as 250,000 for 257,381.
 
 const
   (leastWage*, mostWage*) = (100.0, 50_000.0) ## of anybody, for a week

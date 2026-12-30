@@ -5,7 +5,7 @@
 
 import std/[options, strutils, times]
 import ../io/game_files
-import ../ui/[areas, controls, display, letters, page, page_parts, sounds, typing, wording]
+import ../ui/[areas, controls, display, messages, page, page_parts, sounds, typing, wording]
 import clickables, drawing_board, exchange, hands, photos, player_input, problems, shown_game
 
 when defined(android): import android

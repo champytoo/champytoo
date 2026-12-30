@@ -4,7 +4,7 @@
 ## with the best team is taken. How well a player suits a place is in `suitability.nim`.
 
 import std/options
-import ../[games, lists, random, teams]
+import ../[bugs, games, lists, random, teams]
 import ../matches/[contests, matches, team_spirit]
 import ../players/skills
 import availability, formations, lineups, suitability
@@ -33,7 +33,7 @@ type
     coming: Option[Member]
 
 const
-  firstEleven = 1 .. 11
+  firstEleven = 1 .. lineupSize
   goalkeeperShirt = 1
   reserveGoalkeeperShirt = 13
 
@@ -174,13 +174,12 @@ type Best = object
 func consider(best: var Best; number, rating: int) =
   if best.number.isNone or rating > best.rating: best = Best(number: some(number), rating: rating)
 
-func rateCaptain(game: Game; team: ClubId; player: Player; luck: int;
-                 strangersAtHome: bool): int =
+func rateCaptain(game: Game; team: ClubId; player: Player; luck: int; kept: set[Bug]): int =
   ## How good a captain he makes: experience, and being at home and settled there.
   let limit = player.highestSkill(player.age(game.today.get), experienceLimit)
   let basis = (8 * player.attributes[influence] + player.morale + player.attributes[consistency] +
       player.settled div 2) div 12
-  let strangeness = game.countStrangeness(team, player, limit, strangersAtHome)
+  let strangeness = game.countStrangeness(team, player, limit, kept)
   min(limit, basis + luck - strangeness)
 
 func ratePenalties(player: Player): int = 10 * player.attributes[shooting] + player.usualLevel
@@ -194,14 +193,14 @@ func rateFreeKicks(player: Player): int =
   5 * (player.attributes[shooting] + player.attributes[setPieces] + 2 * (player.usualLevel div 10))
 
 func chooseCaptain(game: Game; team: ClubId; lineup: var Lineup; random: var Random;
-                    strangersAtHome: bool) =
-  ## Make the best of those who play captain. For `strangersAtHome` see `isFromElsewhere`.
+                   kept: set[Bug]) =
+  ## Make the best of those who play captain.
   let isLucky = game.isLedByHuman(team)
   var best: Best
   for number in lineup.playing:
     let luck = if isLucky: random.below(captainLuck) - random.below(captainLuck) else: 0
     template player: untyped = game.players[lineup.club.shirts[number].wearer.get]
-    best.consider(number, game.rateCaptain(team, player, luck, strangersAtHome))
+    best.consider(number, game.rateCaptain(team, player, luck, kept))
   lineup.club.captain = best.number.get(noCaptain)
   lineup.club.isCaptainChosen = true
 
@@ -244,18 +243,25 @@ type
     foreigners, substitutionsLeft, sentOff: int
   Weights = array[Place, int] ## how much each place counts for a team
 
+func numbers(names: Slice[FormationName]): Slice[int] = ord(names.a) .. ord(names.b)
+
 const
-  usualFormations = 6 .. 14
-  mostDefensiveFormation = 0
+  usualFormations = numbers(formationWith532 .. attackingWith532)
+  mostDefensiveFormation = ord(ultraDefensive)
   habitKinds = 3 ## a club is open to every third of the unusual formations
-  usualStyles = 1 .. 3
+  usualStyles = passingStyle .. longBallStyle
   goalWeight = 1000
   tendencies: array[Wish, Tendency] = [
-    Tendency(formations: 0 .. 0, defending: 6, midfieldPlay: 2, attacking: 1, habit: 105),
-    Tendency(formations: 1 .. 5, defending: 4, midfieldPlay: 4, attacking: 1, habit: 105),
-    Tendency(formations: 6 .. 14, defending: 3, midfieldPlay: 3, attacking: 3, habit: 115),
-    Tendency(formations: 13 .. 15, defending: 1, midfieldPlay: 4, attacking: 4, habit: 105),
-    Tendency(formations: 15 .. 18, defending: 1, midfieldPlay: 2, attacking: 6, habit: 105)]
+    Tendency(formations: numbers(ultraDefensive .. ultraDefensive),
+             defending: 6, midfieldPlay: 2, attacking: 1, habit: 105),
+    Tendency(formations: numbers(defensiveWith532 .. counterAttack),
+             defending: 4, midfieldPlay: 4, attacking: 1, habit: 105),
+    Tendency(formations: usualFormations,
+             defending: 3, midfieldPlay: 3, attacking: 3, habit: 115),
+    Tendency(formations: numbers(formationWith433 .. attackingWith442),
+             defending: 1, midfieldPlay: 4, attacking: 4, habit: 105),
+    Tendency(formations: numbers(attackingWith442 .. allOutAttack),
+             defending: 1, midfieldPlay: 2, attacking: 6, habit: 105)]
   # What each line of the pitch does for defending, midfield play and attacking.
   lineShares = [(50, 25, 15), (40, 40, 9), (20, 28, 28), (10, 15, 20), (0, 1, 10), (0, 0, 1)]
 
@@ -385,9 +391,8 @@ func dress(club: var Club; places: SquadPlaces) =
   for number, shirt in club.shirts.mpairs: shirt.wearer = places.playerIn(number)
 
 func chooseTeam*(game: Game; match: Match; order: Order; random: var Random;
-                 strangersAtHome = false): Club =
+                 kept: set[Bug] = {}): Club =
   ## The club of the order with its team for the next match, or with the changes during the match.
-  ## For `strangersAtHome` see `isFromElsewhere`.
   result = game.clubs[order.club]
   let hasMatch = result.matchPhase != noMatch
   let limits = if hasMatch: some(game.findLimits(match, order.side)) else: none(Limits)
@@ -399,7 +404,7 @@ func chooseTeam*(game: Game; match: Match; order: Order; random: var Random;
   result.dress(places)
   if hasMatch:
     var lineup = newLineup(result, limits.get.bench.len, match.teams[order.side].appearances)
-    game.chooseCaptain(order.club, lineup, random, strangersAtHome)
+    game.chooseCaptain(order.club, lineup, random, kept)
     game.chooseTakers(order.club, lineup, random)
     result = lineup.club
 
@@ -418,7 +423,7 @@ func ensureCaptain*(contest: var Contest; side: MatchSide;
   if captain in 1 .. lineup.shirtsInUse and lineup.plays(captain) and
       (lineup.club.isCaptainChosen or not mustBeChosen): return none(PlayerId)
   contest.game.chooseCaptain(contest.team(side).club.get, lineup, contest.random,
-                             strangersAtHome in contest.mistakes)
+                             contest.kept)
   if lineup.club.captain == noCaptain: return none(PlayerId)
   contest.clubOf(side) = lineup.club
   lineup.club.shirts[lineup.club.captain].wearer
@@ -427,7 +432,7 @@ func nameDuties*(contest: var Contest; side: MatchSide) =
   ## Choose the captain and those who take set pieces from who is on the pitch now.
   let id = contest.team(side).club.get
   var lineup = contest.lineupOf(side)
-  contest.game.chooseCaptain(id, lineup, contest.random, strangersAtHome in contest.mistakes)
+  contest.game.chooseCaptain(id, lineup, contest.random, contest.kept)
   contest.game.chooseTakers(id, lineup, contest.random)
   contest.clubOf(side) = lineup.club
 

@@ -1,5 +1,5 @@
 ## ChampyToo's display with a world behind it: the pages that open each other, and the photos behind
-## them. `tworldmenus.nim` compares with the original who sends a message.
+## them. `tmenus.nim` compares with the original who sends each message.
 
 import std/[deques, options, sequtils, strutils]
 import helpers/[invented_worlds, own_games, suites]
@@ -8,9 +8,9 @@ import io/game_files
 import play/[doors, shown_world, whole_game]
 import play/teams/team_pages
 import sim/[clubs, lists, random, teams]
-import ui/[lettering, letters, names, page_parts, squad]
+import ui/[lettering, messages, names, page_parts, squad]
 import world/[bookkeeping, player_facts]
-from play/days/everybody import newPeople
+from play/everybody import newPeople
 from play/teams/squad as squad_play import listMembers
 
 type Window = object

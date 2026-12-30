@@ -3,8 +3,8 @@
 import std/[math, strutils]
 
 type Bug* = enum
-  ## By these names a player or a test can ask to keep one. `docs/FIXES.md`
-  ## describes them.
+  ## By these names a player or a test can ask to keep one. `docs/FIXES.md` describes all that
+  ## matter to a player.
   keptCancelledOffers = "kept-cancelled-offers"
   wrongExchangeClub = "wrong-exchange-club"
   cutBosmanNews = "cut-bosman-news"

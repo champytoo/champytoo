@@ -1,6 +1,6 @@
 ## What a player is worth, and how good he seems to clubs that would buy him.
 
-import ../[games, random]
+import ../[games, random, teams]
 import ../clubs/finances
 import ../players/skills
 import market
@@ -16,13 +16,13 @@ func priceDivisor*(game: Game; country: Option[ClubId]): float =
   ## By how much everything is cheaper in a country than where football is richest.
   const dearest = 10
   if country.isNone: return float(dearest)
-  for league, divisor in divisors:
-    if country == some(game.leagues[league].nations[0]): return divisor
+  let league = game.findCountry(country)
+  if league.isSome: return divisors[league.get]
   template team: untyped = game.clubs[country.get]
   float(dearest - team.reputation div (2 * max(1, team.developed)))
 
 # --- Worth ---
-# What a player is worth.
+# What a player is worth, by his level, his age, how much he plays and how long his contract lasts.
 
 type WorthOf* = enum
   ## What is asked for.
@@ -31,16 +31,16 @@ type WorthOf* = enum
   untroubled ## without a thought of his contract
 
 const
-  # What a player is worth abroad in thousands, for each ten of his level.
+  # What a player is worth in thousands where football is richest, for each ten of his level.
   worthOfLevel* = [1.0, 40, 75, 150, 250, 600, 900, 1100, 1300, 1500, 1800, 2000, 2500, 3000, 4000,
                   5000, 6000, 7000, 8000, 9000, 10000]
   # The most that an old one is worth, from 29 years on.
   worthOfAge = [7500.0, 5000, 2500, 2000, 1250, 750, 500, 250, 125, 100, 75, 50]
   oldAge = 29
-  keeperYears = 2 ## that goalkeepers last longer
   thousands = 1000.0
+  leastWorth = 5.0 ## in thousands, before what is left of his contract counts
   mostWorth = 3e7
-  percent = 0.01
+  percent* = 0.01
   tenth = 0.1
 
 func whatToPay*(player: Player): WorthOf =
@@ -51,8 +51,9 @@ func misjudge*(market: Market; player: Player; club: Option[ClubId]): int =
   ## How far the computer's manager of a club is wrong about a player. People have to make their own
   ## mistakes.
   if club.isNone or market.club(club.get).manager.isNone or market[club.get].isLedByHuman: return 0
+  const middle = 127 # of the numbers that players and managers have of their own
   let manager = market.game.managers[market.club(club.get).manager.get]
-  (player.aging - 127) * (manager.personality - 127) mod max(1, 10 - manager.judgement div 20)
+  (player.aging - middle) * (manager.personality - middle) mod max(1, 10 - manager.judgement div 20)
 
 func interpolate*(level: int; amounts: openArray[float]; divisor: float): float =
   ## An amount for a level between two that a table has. The order of the steps is the original's,
@@ -143,7 +144,7 @@ func estimateWorth*(market: Market; id: PlayerId; kind: WorthOf; club: Option[Cl
   if kind == asked and player.transferStatus == released: return 0
   var worth = if hasPrice: player.askingPrice * 0.001
               else: market.estimate(player, club, settled)
-  worth = max(worth, 5)
+  worth = max(worth, leastWorth)
   if kind != untroubled:
     worth = float(market.shareLeft(player, hasPrice)) * worth * percent
   min(roundDown(worth * thousands), mostWorth)
@@ -198,8 +199,6 @@ const demands = [
   demand(dribbling, (0, 0), (0, 2), (0, 6), (-4, 10)),
   demand(pace, (0, 2), (-10, 10), (-4, 4), (-10, 10)),
   demand(positioning, (-4, 2), (-10, 0), (-6, 6), (0, 4))]
-
-func extraYears(player: Player): int = (if player.isGoalkeeper: keeperYears else: 0)
 
 func growthAtAge(player: Player; age: int; misjudged: set[Misjudgement]): int =
   ## How much better known he gets in a year. The original forgot to say so of those in their best

@@ -11,8 +11,8 @@ import play/[doors, shown_world]
 import play/matches/match_host
 import play/menus/[game_shelf, main_menu, menus, start]
 import sim/lists
-import sim/teams/team_kinds
-import ui/[display, languages, letters, menus]
+import sim/teams/team_search
+import ui/[display, languages, menus, messages]
 import world/[game_store, guests]
 import sim/games except Player
 import ui/competition_menus as topics

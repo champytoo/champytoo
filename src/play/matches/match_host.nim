@@ -4,10 +4,9 @@ import std/[hashes, options, sequtils, tables]
 import ../../io/comments_file
 import ../../sim/[bugs, teams]
 import ../../sim/competitions/fixtures
-import ../../sim/matches/[contests, course, match_plans, match_ratings, team_spirit]
-import ../../sim/players/[habits, health]
-import ../../sim/start/profiles
-import ../../sim/teams/[availability, selection, squads, team_sheets]
+import ../../sim/matches/[contests, course, match_plans, match_ratings, team_sheets, team_spirit]
+import ../../sim/players/[habits, health, profiles]
+import ../../sim/teams/[availability, selection, squads]
 import ../../ui/[comments, display, languages, pictures, team_sheet]
 import ../../world/[bookkeeping, guests, match_traces, player_facts, worlds]
 import ../doors
@@ -79,7 +78,8 @@ template share(stage: WorldStage; contest: var Contest; work: untyped) =
 # What is shown:
 
 proc reportBetweenMatches(stage: WorldStage; contest: var Contest; event: Event) =
-  ## The same with the luck of the match, and others can be played while something is said.
+  ## Say what happens with the luck of the match itself, so that it goes another way when somebody
+  ## watches. Other matches can be played while something is said.
   if event.isByNobody: return
   var luck = contest.random
   stage.show.beginReport(event)
@@ -370,7 +370,7 @@ func toMatch(world: World; fixture: Fixture): Match =
 proc play(host: MatchHost; fixture: Fixture) =
   let world = host.world
   var hasReport = false
-  world.withContest(host.stage, host.pages.mistakes, contest):
+  world.withContest(host.stage, host.pages.kept, contest):
     host.setUp(contest, fixture)
     hasReport = host.holdMatch(contest)
     for side in MatchSide: contest.clubOf(side).matchPhase = noMatch

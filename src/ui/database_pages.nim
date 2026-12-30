@@ -48,7 +48,7 @@ func tellFaults*(faults: seq[DatabaseFault]; heading, folder: string): Message =
   Message(heading: heading, title: tr"Mistakes in the Database", text: texts.join(" >"))
 
 # --- Database pages ---
-# The pages of the database editor.
+# The menu, a list of records, the fields of one of them, and the words to choose for a field.
 
 type
   FieldRow* = object
@@ -80,8 +80,9 @@ const
   (fieldsTarget*, deleteTarget*) = (30, 31)
   firstValueTarget* = 200
   mostColumns* = 5 ## behind the names
-  listButtons = area(0, 57, 240, 21)
-  fieldsArea = area(539, 57, 101, 21)
+  mostWideColumns = 3 ## With more of them, the headings need smaller letters.
+  listButtons = cornerArea(240)
+  fieldsArea = cornerArea(101, isOnRight = true)
   adviceArea = area(20, 423, 601, 20)
   (numberWeight, recordWeight, otherWeight) = (6, 28, 52)
   fieldColumns = 2
@@ -92,7 +93,6 @@ const
   wordLines = 15
   wordsPerPage* = wordColumns * wordLines
   gridArea = area(20, 105, 601, 331)
-  gridMargin = 2
   sampleWidth = 24 ## of a color
   gap = 4
 
@@ -103,22 +103,18 @@ func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
   menu.items.add MenuItem(text: tr"Statistics", number: statisticsTarget)
   menuPage(lettering, Game(), menu)
 
-
 func gridPage(lettering: Lettering; title, subtitle, corner: string; pages: Pages): Page =
   ## A page for many small things in columns.
   result = newPage(lettering)
   result.addTitle(title)
   result.addSubtitle(subtitle)
-  if pages.count > 1:
-    result.addPageCount(pages.shown, pages.count)
-    result.addBottom(previousTarget, nextTarget)
-  else: result.addDone
+  result.addPageButtons(pages)
   result.addShade(gridArea)
   result.addCorner(corner)
   result.opening.start = some(firstRowTarget)
 
 func gridCell(i, columns, lines: int): Area =
-  gridArea.inside(gridMargin).columns(columns)[i div lines].rows(lines)[i mod lines].inside(1)
+  gridArea.inside(listMargin).columns(columns)[i div lines].rows(lines)[i mod lines].inside(1)
 
 func writeValue(page: var Page; place: Area; text: string; color: Option[PaletteColor];
                 style: Style) =
@@ -154,7 +150,7 @@ func recordsPage*(lettering: Lettering; shown: RecordsShown): Page =
   let count = max(shown.fields.len, 1)
   let weights = @[numberWeight * count, recordWeight * count] & repeat(otherWeight, count)
   let first = shown.pages.rowsShown(int.high).a + 1
-  let headSize = if count > 3: tiny else: small
+  let headSize = if count > mostWideColumns: tiny else: small
   for i, cell in weights.headerCells(rowsPerPage + 1)[1 .. shown.fields.len + 1]:
     result.addTarget(firstHeadTarget + i, cell)
     result.writeLeft(cell, if i == 0: tr("Name", context = "heading of a column")
@@ -213,10 +209,7 @@ func statisticsPage*(lettering: Lettering; topic: StatisticsTopic; heads: seq[st
   result.addTabs(topicBar, toSeq(StatisticsTopic).mapIt((firstTopicTarget + ord(it), @[it.trName])),
                  firstTopicTarget + ord(topic))
   result.addShade(listArea)
-  if pages.count > 1:
-    result.addPageCount(pages.shown, pages.count)
-    result.addBottom(previousTarget, nextTarget)
-  else: result.addDone
+  result.addPageButtons(pages)
   result.letTurnTabs(toSeq(StatisticsTopic).mapIt(firstTopicTarget + ord(it)),
                      firstTopicTarget + ord(topic))
   let weights = nameWeight & repeat(1, heads.len)

@@ -7,7 +7,7 @@ import original_saves/[competition_reader, game_reader, original_memory]
 import sim/teams
 import sim/competitions/[competition_ranks, european_cups, league_plans]
 import sim/countries/tournaments
-import sim/teams/team_kinds
+import sim/teams/team_search
 import sim/games except Player
 
 # --- Remarkable pasts ---
@@ -15,7 +15,6 @@ import sim/games except Player
 # twice, countries that nobody visits, and people who lead teams with a lot to play for.
 
 const
-  losersAt = [0x5CB'u32, 0x5CD] ## in a competition: who has lost a semi-final
   internationalsAt = 0x11C'u32 ## in a player
   (perPointAt, forWinnerAt) = (0x28'u32, 0x38'u32) ## money, in a competition
 
@@ -45,7 +44,7 @@ proc weaken*(memory: OriginalMemory) =
 proc letBannedWin*(memory: OriginalMemory) =
   ## Let the club that is banned in 1998 have won two of the cups.
   let game = memory.readGame
-  let banned = team_kinds.findTeam(game, bannedClubIn(1998)).get
+  let banned = team_search.findTeam(game, bannedClubIn(1998)).get
   for cup in [cupWinnersCup, uefaCup]: memory.setLastFinal(game.famous[cup], some(banned))
 
 proc letChampionsWin*(memory: OriginalMemory) =
@@ -102,7 +101,7 @@ proc findManager(memory: OriginalMemory; game: Game; team: ClubId) =
 proc appointHosts*(memory: OriginalMemory) =
   ## Let people lead some national teams: England, and those that hold a tournament.
   let game = memory.readGame
-  var teams = @[game.leagues[england].nations[0]]
+  var teams = @[game.nationOf(england)]
   for name in [worldCup, europeanChampionship]:
     let host = game.competitions[game.famous[name]].host.get
     if host notin teams: teams.add host

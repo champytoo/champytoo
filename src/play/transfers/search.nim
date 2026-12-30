@@ -7,7 +7,7 @@ import ../../sim/transfers/[bids, joining, scouts, search, shortlists, worth]
 import ../../ui/[display, languages, names, page_parts]
 import ../../ui/search as search_page
 import ../menus/menus
-import ../days/everybody except Standing
+import ../everybody except Standing
 
 export games, search
 

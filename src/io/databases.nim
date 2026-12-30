@@ -6,12 +6,15 @@ import bytes, texts
 import ../sim/games except Table
 
 # --- Words ---
-# Those that the databases have for what there are only so many of.
+# Some fields can only have one of these words. A formation or a region stands for its place in the
+# list, a style for the number that `sim/clubs.nim` gives it, and a color for its place in the
+# palette.
 
 const
   formations* = ["VDEF", "532VD", "SWPVD", "442D", "451D", "CNTN", "532N", "352SW", "352N", "AJAX",
     "442N", "CMSN", "DIAN", "433N", "532A", "442A", "433VA", "424VA", "VATT"]
-  styleWords* = {"CONT": 1, "PASS": 1, "DRCT": 2, "LONG": 3}
+  styleWords* = {"CONT": passingStyle, "PASS": passingStyle, "DRCT": directStyle,
+    "LONG": longBallStyle}
   colorWords* = {"BLA": 128, "WHI": 129, "DWHI": 130, "VLRED": 133, "LRED": 134, "RED": 135,
     "DRED": 136, "VDRED": 137, "VLORA": 138, "LORA": 139, "ORA": 140, "DORA": 141, "VDORA": 142,
     "VLYEL": 143, "LYEL": 144, "YEL": 145, "DYEL": 146, "VDYEL": 147, "VLGRN": 148, "LGRN": 149,

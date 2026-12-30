@@ -1,5 +1,7 @@
 ## What can happen to a player's health.
 
+const longInjury* = 15 ## days
+
 type
   BodyPart* = enum
     ## Where an injury is, in the words of doctors who do not know more yet.

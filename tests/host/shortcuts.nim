@@ -194,14 +194,10 @@ proc takeNameShortcuts*(computer: Computer) =
 const
   lookAtName = 0x66B7A'u32 ## in its loop: look at one name
   namesDone = 0x66E0F'u32 ## in its loop: is there another name to look at?
-  nameOrder = 0x8C18D8'u32.listed ## which record is at each place of the table
-  names = 0x8F06D8'u32.listed
   nameSize = 13'u32
   kindAt = 4'u32
   ownerAt = 5'u32 ## the country a name belongs to, as a number of a club
-  clubSize = 0x5BA'u32
-  regionAt = 0x1C'u32
-  groupAt = 0x1E'u32
+  (continentAt, regionAt) = (0x1C'u32, 0x1E'u32) ## in a club
 
   # The original's variables, from `esp`; its marks for the names it has taken are at `esp` itself.
   lookedAt = 0xAFD4'u32
@@ -221,16 +217,16 @@ func fits(memory: OriginalMemory; choice: Choice; owner: int): bool =
       memory.read(clubsAt + uint32(choice.country) * clubSize + offset, int16)
   if choice.pass < 3: owner == choice.country
   elif owner == choice.country: false
-  elif choice.pass == 3: isAlike(groupAt)
-  elif isAlike(groupAt): false
-  else: isAlike(regionAt) == (choice.pass == 4)
+  elif choice.pass == 3: isAlike(regionAt)
+  elif isAlike(regionAt): false
+  else: isAlike(continentAt) == (choice.pass == 4)
 
 func stopsAt(memory: OriginalMemory; choice: Choice; stack: Address; place, count: int): bool =
   ## Does the original have to look at the name at `place`? It does if the name fits, or if it is
   ## wrong in a way that the original has to report.
-  let number = memory.read(nameOrder + 4 * uint32(place), int32)
+  let number = memory.read(namePositions + 4 * uint32(place), int32)
   if number notin 0 ..< count: return true
-  let name = names + uint32(number) * nameSize
+  let name = nameRecords + uint32(number) * nameSize
   let owner = memory.read(name + ownerAt, int16)
   let isTaken = memory.read(stack + uint32(place), uint8) != 0
   memory.read(name + kindAt, uint8) == choice.kind and not isTaken and owner != -1 and
@@ -269,7 +265,6 @@ const
   loadHistory = 0x3C10C'u32 ## the routine that reads the file
   nextPlayer = 0x3C4F6'u32 ## in its search: is there another player to look at?
   currentPlayerAt = 0x14C'u32 ## from `esp`; the wanted name is at `esp` itself
-  playerSize = 360'u32
 
 type PlayersByName = Table[string, seq[int16]] ## their numbers, in order
 
@@ -311,9 +306,6 @@ proc takeHistoryShortcuts*(computer: Computer) =
 # registers and its stack as it always does.
 
 const
-  hiddenPageAt = 0xA47680'u32.listed ## where the address of the hidden page is
-  drawingColor = 0xADFE5C'u32.listed
-  textPlaceAt = 0xADFE62'u32.listed ## of the next letter: x, then y
   letterBits = 8 ## in a row of a letter, or in a part of it if it is wider
 
   # Where these loops begin with a row.
@@ -352,7 +344,7 @@ proc invertRows(computer: Computer) =
   let row = memory.read(cpu[esp] + 8, uint32)
   let rows = memory.read(cpu[esp] + 0x24, int16).int - int(row and 0xFFFF)
   if rows <= 0 or first notin 0 .. last: return
-  let color = memory.read(drawingColor, uint8)
+  let color = memory.read(colorAt, uint8)
   let size = rows * pictureWidth
   let pixels = memory.view(cpu[edi], size, uint8)
   for start in countup(0, size - 1, pictureWidth):
@@ -367,9 +359,9 @@ proc drawLetterRows(computer: Computer; width: int) =
   let row = cast[int16](cpu[esi] and 0xFFFF).int
   let rows = memory.read(cpu[esp] + 0x18, int16).int - row - 1
   if rows <= 0: return
-  let x = memory.read(textPlaceAt, int16).int
-  let y = memory.read(textPlaceAt + 2, int16).int + row
-  let color = memory.read(drawingColor, uint8)
+  let x = memory.read(penXAt, int16).int
+  let y = memory.read(penYAt, int16).int + row
+  let color = memory.read(colorAt, uint8)
   let bits = memory.view(cpu[edi], rows, uint8)
   let start = memory.read(hiddenPageAt, Address).int + y * pictureWidth + x
   let pixels = memory.view(Address(start), rows * pictureWidth, uint8)
@@ -404,7 +396,7 @@ proc takeDrawingShortcuts*(computer: Computer) =
   computer.onReaching(copyToCard, copyRowToCard)
 
 # --- Shortcuts ---
-# Faster ways through the original's slowest loops, with exactly the same results.
+# All of those above.
 
 proc takeShortcuts*(computer: Computer) =
   ## Take all of them from now on.

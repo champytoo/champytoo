@@ -70,11 +70,10 @@ proc withdrawSome*(game: var Game) =
     for team in game.clubs.ids:
       if game.isNational(team) and game.clubs[team].isInSquad(id): inc game.clubs[team].missing
 
-# --- Fixture walks ---
-# Teams of a snapshot, and people who lead them.
+# --- People and their clubs ---
+# The teams of a snapshot, and people who lead them.
 
-const
-  arsenalName* = "Arsenal"
+const arsenalName* = "Arsenal"
 
 func findTeam*(game: Game; name: string): ClubId =
   for id, club in game.clubs:
@@ -101,8 +100,7 @@ const
   daysPerMonth* = 28
   (cupBarsAt, cupCount) = (0x8D, 50) ## of a player: whether each competition lets him play
   tooLateForGroups = 3'u8
-  managersAt = 0x1EFDB0'u32.listed + 0x17 ## where it says which person each is
-  managerSize = 0x27
+  humanAt = 0x17'u32 ## in the record of a manager: which person that is
 
 proc drawDate(random: var Rand; today: Date): Date =
   ## Mostly today, or else a day of this month and any year near it.
@@ -192,14 +190,14 @@ proc letPeopleLead*(memory: OriginalMemory; game: Game; random: var Rand): seq[C
     if club.manager.isNone or not (game.isPlayed(id) or club.isNational): continue
     if random.rand(9) > 0: continue
     result.add id
-    if random.rand(2) > 0: memory.write(managersAt + managerSize * uint32(club.manager.get), 0'u8)
+    if random.rand(2) > 0: memory.write(club.manager.get.placeOf.address + humanAt, 0'u8)
   if game.humans.len == 0: memory.write(humanCountAt, 1'u8) # nobody plays in the season
 
 proc barFromCups*(memory: OriginalMemory; id: PlayerId) =
   ## Let a player have come too late for all competitions of this season.
   const tooLateForSeason = 4'u8
   for cup in 0 ..< cupCount:
-    memory.write(playersAt + uint32(int(id) * playerSize + cupBarsAt + cup), tooLateForSeason)
+    memory.write(id.placeOf.address + uint32(cupBarsAt + cup), tooLateForSeason)
 
 proc varyAll*(memory: OriginalMemory) =
   ## Let people lead some clubs and countries, whose players have all that a day can bring. Of the
@@ -216,7 +214,7 @@ proc varyAll*(memory: OriginalMemory) =
       player.varyLoan(random, clubs)
     memory.writePlayer(id, player)
     for cup in 0 ..< cupCount:
-      let place = playersAt + uint32(int(id) * playerSize + cupBarsAt + cup)
+      let place = id.placeOf.address + uint32(cupBarsAt + cup)
       if random.rand(9) == 0: memory.write(place, tooLateForGroups)
 
 proc setDay*(memory: OriginalMemory; day: int) =

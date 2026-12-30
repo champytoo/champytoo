@@ -22,7 +22,7 @@ func isForeigner*(game: Game; player: Player; team: ClubId): bool =
   else: home.isSome and game.clubs[home.get].isInEuropeanUnion
 
 # --- Availability ---
-# What keeps a player from the next match, or may take him from his club.
+# The one thing that a person has to know first about each player.
 
 type
   Notice* = enum
@@ -73,7 +73,7 @@ func transferNotice(status: TransferStatus): Option[Notice] =
 func checkFuture(game: Game; member: SquadMember; news: PlayerNews): Option[Notice] =
   ## Whether a player may leave his club soon.
   template player: untyped = member.player
-  let isEnding = not member.player.isMadeUp and (player.contractEnds.isNone or
+  let isEnding = not player.isMadeUp and (player.contractEnds.isNone or
     game.today.get.monthsUntil(player.contractEnds.get) < contractWarning)
   let status = player.transferStatus.transferNotice
   if news.hasBid: some(bidMade)

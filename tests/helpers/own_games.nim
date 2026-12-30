@@ -7,9 +7,9 @@ import play/whole_game
 import play/matches/[match_host, match_show]
 from play/teams/squad as squad_page import listMembers
 import sim/[bugs, clubs, random]
-import sim/matches/match_plans
-import sim/teams/[availability, squads, team_sheets]
-import ui/[bids, controls, draw_commands, lettering, letters, match_incidents, menus, page_parts,
+import sim/matches/[match_plans, team_sheets]
+import sim/teams/[availability, squads]
+import ui/[bids, controls, draw_commands, lettering, match_incidents, menus, messages, page_parts,
            squad, tactics]
 import world/[game_store, match_traces]
 import ui/menus as front_menu

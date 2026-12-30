@@ -1,8 +1,8 @@
 ## Persons who lead teams in a world, day after day, beside the same in the original alone.
 
 import std/[options, os, sequtils, sets, strformat, strutils, tables]
-import display_logs, match_days, original_alone, pairs, person_recordings, person_walks, states,
-       visits, walks, watched_days, world_days
+import display_logs, lone_days, match_days, original_alone, pairs, person_recordings, person_walks,
+       states, visits, walks, watched_days, world_days
 import ../host/[addresses, computer, devices, live_game, original_year, page_display, processor,
                 slots]
 import io/[comments_file, game_files]
@@ -16,6 +16,8 @@ import world/[bookkeeping, game_store]
 import world/worlds except Player
 from ui/menus import SlotNumber
 from player import gameFolder
+
+export lone_days.nameOf
 
 # --- Deeds ---
 # What the persons in a world have really done, read from the game itself: clicks alone do not tell
@@ -49,9 +51,10 @@ func listLed(game: Game): HashSet[ClubId] =
 
 func listFriendlies(world: World; teams: HashSet[ClubId]): HashSet[string] =
   ## Those that are still to come.
+  const daysAhead = 120
   result = initHashSet[string]()
   var date = world.game.today.get
-  for _ in 0 ..< 120:
+  for _ in 0 ..< daysAhead:
     for team in teams:
       for fixture in world.calendar.fixturesOn(date, some(team)):
         if fixture.competition in world.game.friendlies: result.incl $(date, fixture.teams)
@@ -178,8 +181,6 @@ type LedYear* = ref object
 const
   minuteBegins = 0x5446B'u32 ## of a match, where the original looks at the clock
   atOnce* = {dayIsPlanned, menuCloses, dayEnds} ## steps that need no page
-
-func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 
 proc openStore(days: WorldDays): GameStore =
   ## Where the world is saved: in a slot of its own with the same name.

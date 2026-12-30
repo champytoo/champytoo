@@ -147,6 +147,8 @@ type
     occasion*: Occasion ## in the first year if there was none
     goalsFor*, goalsAgainst*: int
     ground*: ClubId
+  Goals = tuple[most, least: int]
+    ## Those of the winner and of the loser.
   SeasonBook* = object
     ## A season, or the best of all. That has no cups.
     league*: LeagueFinish
@@ -154,3 +156,12 @@ type
     records*: ClubRecords
     biggestWin*, biggestDefeat*: ScoreRecord
     dearestPurchase*, dearestSale*: FeeRecord
+
+func asWin*(score: ScoreRecord): Goals = (score.goalsFor, score.goalsAgainst)
+
+func asDefeat*(score: ScoreRecord): Goals = (score.goalsAgainst, score.goalsFor)
+
+func isBeyond*(score, best: Goals): bool =
+  ## Is it a clearer result, or as clear with more goals?
+  let (margin, bestMargin) = (score.most - score.least, best.most - best.least)
+  margin > bestMargin or margin == bestMargin and score.most > best.most

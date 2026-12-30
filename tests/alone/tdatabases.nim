@@ -1,14 +1,15 @@
 ## Games from other databases than the official one of 1997/98.
 
 import std/[options, os, sequtils, strutils, tables]
-import helpers/[displays, folders, invented_worlds, own_games, suites]
+import helpers/[folders, invented_worlds, own_games, suites]
 import invented/[database_files, made_up_names, made_up_teams]
 import io/[databases, game_files, official_texts]
-import play/days/[everybody, football_year]
+import play/everybody
+import play/days/football_year
 import sim/[name_book, random, teams]
 import sim/start/[entries, team_intake]
-import sim/teams/team_kinds
-import ui/[database_pages, lettering, menus, page_parts]
+import sim/teams/team_search
+import ui/[database_pages, menus, page_parts]
 import world/[creation, database_drafts, game_library, new_people, soundness, worlds]
 import sim/games except Table
 
@@ -17,7 +18,6 @@ import sim/games except Table
 # countries, and with mistakes, which the player is told before a game begins.
 
 const
-  (teamFile, playerFile, managerFile) = ("tmdata.db1", "players.db1", "mgdata.db1")
   originalLimit = 2300 ## of teams
   days = 40
   premier = "EPR"
@@ -50,16 +50,18 @@ proc rename(teams: var TeamList; country, name: string) =
   for club in teams.clubs.mitems:
     if club.home == country: club.home = name
 
+proc newWorld(files: ReadOfficial): World =
+  create(NewWorld(leagues: {england}, random: Random(state: 1997), readOfficial: files))
+
 proc begin(files: ReadOfficial): World =
   ## A game of some days with the leagues of England.
   check files.findFaults({england}).len == 0
-  result = create(NewWorld(leagues: {england}, random: Random(state: 1997), readOfficial: files))
-  let year = result.newPeople(newQuietDisplay(readGameFonts().measure)).newWorldYear
+  let world = newWorld(files)
+  let year = world.newYear
   year.goOnAfterStart(isSavedGame = false)
-  while result.game.daysPlayed < days:
-    try: year.playStep
-    except UnfinishedStep: year.goOn(year.nextStep.get)
-  check result.findFault == ""
+  year.playUntil(proc (step: DayStep): bool = world.game.daysPlayed >= days)
+  check world.findFault == ""
+  world
 
 suite "games from other databases":
   test "have all teams, however many there are":
@@ -83,7 +85,7 @@ suite "games from other databases":
   test "find countries by their other names":
     let world = withTeams(proc (teams: var TeamList) =
       teams.rename("Holland", "Netherlands")).begin
-    let nation = world.game.leagues[netherlands].nations[0]
+    let nation = world.game.nationOf(netherlands)
     check world.game.clubs[nation].longName == "Netherlands"
 
   test "leave out clubs and players from countries that are not there":
@@ -205,9 +207,6 @@ proc writeOlderGame(folder: string) =
   writeFile(folder / "PLDATA1.DB1", players.toOlder(playerLayout, playerFields, 0 .. half - 1))
   writeFile(folder / "PLDATA2.DB1", players.toOlder(playerLayout, playerFields, half .. int.high))
   writeFile(folder / "MGDATA.DB1", read(managerFile).toOlder(managerLayout, managerFields))
-
-proc newWorld(read: ReadOfficial): World =
-  create(NewWorld(leagues: {england}, random: Random(state: 1997), readOfficial: read))
 
 proc writeOldestGame(folder: string) =
   ## The same with the files that the version for 1995/96 has. The Czech Republic is not there yet.

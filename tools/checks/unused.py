@@ -8,12 +8,13 @@ What the compiler has left out of the C code nobody calls. That also tells routi
 apart. Templates, iterators, generic routines, and what is only needed while compiling are never in it, so
 for them it counts whether their name is anywhere else.
 """
-import json, re, sys
+import re, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from copies import read_sources as read_c_code
+
 ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / 'work/nimcache'
 
 ROUTINE = re.compile(r'^(func|proc|method|iterator|template|converter) (\w+)(\*?)')
 COMPILED = re.compile(r'\b(\w+?)_u(\d+)__(\w+)\b')
@@ -81,12 +82,9 @@ def users_of(module, name, kind, mentions, importers):
 
 def read_compiled(program, folder):
     """How many routines of each module and name are in a program that was compiled in a folder."""
-    build = json.loads((CACHE / program / f'{program}.json').read_text())
     compiled = defaultdict(set)
-    for item in build['link']:   # not all in the cache: old files stay there
-        if not item.endswith('.nim.c.o'): continue   # of a library in C
-        for routine, number, module in COMPILED.findall(
-                Path(item).with_suffix('').read_text(errors='replace')):
+    for source in read_c_code(program):
+        for routine, number, module in COMPILED.findall(source):
             # `OOZsrcZsimZlong95name` is `../src/sim/long_name`, from the folder of the program.
             path = module.replace('Z', '/').replace('95', '_')
             path = path.removeprefix('OO/') if path.startswith('OO/') else f'{folder}/{path}'

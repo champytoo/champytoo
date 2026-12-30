@@ -7,6 +7,8 @@ import calendar, lists
 const
   placeCount* = 20 ## of the last matches of a player
   mostCondition* = 10000
+  ownNumbers* = 256 ## `aging` and `schedule` are each one of so many, from 0
+  oldestSchoolboy* = 18 ## a schoolboy who gets older than this looks for a club
 
 type
   Position* = enum
@@ -73,7 +75,7 @@ type
     calledFor*: int ## the place that he was called up for; below 0 for any but the goal
     club*: Option[ClubId]
     manager*: Option[ManagerId] ## himself, if he is a manager too
-    settled*: int ## of 100: how much he has played with his team
+    settled*: int ## from -100 to 100: how much he has played with his team lately
     born*: Date
     positions*: array[Position, Fit]
     sides*: array[Side, Fit]

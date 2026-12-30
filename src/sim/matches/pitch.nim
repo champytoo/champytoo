@@ -19,11 +19,12 @@ const
   centerSpot* = Zone(10)
   rowLength* = 4
   rowCount = 6
+  lastRow* = rowCount - 1
   lastZone = high(Zone)
   penaltyArea = Zone(21) .. lastZone
   inFrontOfGoal* = {Zone(22), Zone(23)}
   shootingZones* = {Zone(18), Zone(19)} + inFrontOfGoal
-  farAway = 100 ## a distance of one zone
+  oneZone = 100 ## the distance to the next one
 
   # How often the players of a line are in each row, and those of a column on each side.
   rowShares: array[rowCount, array[rowCount, int]] = [
@@ -75,15 +76,15 @@ func findPresence(place: Place; zone: Zone; leansLeft: bool): int =
 
 func findDistance(start, target: Zone): int =
   let rows = start.row - target.row
-  let straight = max(farAway, int(farAway * sqrt(float((start.column - target.column) ^ 2 +
+  let straight = max(oneZone, int(oneZone * sqrt(float((start.column - target.column) ^ 2 +
       rows ^ 2))))
-  if start in penaltyArea and target in penaltyArea: farAway
+  if start in penaltyArea and target in penaltyArea: oneZone
   elif rows > -1: straight div forwardEase
   else: straight
 
 func findRunLength(place, run: Place; leansLeft: bool): int =
-  ## How much more or less somebody is at the corner to the left of the own goal then, and at the
-  ## other one. The original forgets the other one, so that runs at the left seem to be longer. The
+  ## How long a run is, by how much more or less often it takes somebody to each corner beside the
+  ## own goal. The original forgets the right one, so that runs at the left seem to be longer. The
   ## goalkeeper counts as if he had the third place of the first line.
   func measure(corner: int): float =
     func shares(place: Place): (int, int) =

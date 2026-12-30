@@ -1,6 +1,7 @@
 ## Shots at the goal, and what becomes of them.
 
 import std/options
+import ../bugs
 import contests, duels, pitch
 
 type
@@ -23,7 +24,7 @@ type
 
 const
   atTheSpot = {penaltyKick, shootoutPenalty}
-  spread = 10 ## a shot is weighed in tenths against the goalkeeper
+  tenths = 10 ## in which a shot is weighed against the goalkeeper
 
 func neededPower(shot: Shot): int = shot.difficulty + 200
   ## What it takes to hit the goal.
@@ -35,7 +36,7 @@ func findGoalkeeper*(contest: Contest; side: MatchSide): int =
   for shirt in contest.shirtsOnPitch(side):
     if contest.isInGoal(side, shirt): return shirt
     let near = presence(contest.clubOf(side).shirts[shirt].place, ownGoal,
-                        leaningLeft in contest.mistakes)
+                        leaningLeft in contest.kept)
     if near > most: (result, most) = (shirt, near)
 
 func countKick(contest: var Contest; shot: Shot; isOnTarget: bool) =
@@ -79,7 +80,7 @@ proc takeAim(contest: var Contest; shot: Shot): Aim =
   ## Let somebody throw himself in front of the ball, and shoot.
   var blocker: Duelist
   if shot.restart notin atTheSpot:
-    let zone = Zone(contest.random.below(2) + 2)
+    let zone = Zone(contest.random.below(2) + 2) # in front of his own goal
     blocker = contest.findDuelist(Call(side: shot.side.other, zone: zone, start: shot.zone,
                                        task: blockShot, excluded: shot.beaten,
                                        restart: shot.restart))
@@ -181,7 +182,7 @@ func blameKeeper(contest: var Contest; shot: Shot; aim: Aim) =
   ## A weak shot counts against the goalkeeper if it goes in. The original compares a number that is
   ## ten times too large, so that no shot is weak.
   const (veryWeak, weak) = (5, 100)
-  if blamelessKeepers in contest.mistakes: return
+  if blamelessKeepers in contest.kept: return
   let strength = aim.power - shot.neededPower
   contest.team(shot.side.other).appearances[aim.keeper].tallies[saves].tried +=
     (if strength <= veryWeak: 2 elif strength < weak: 1 else: 0)
@@ -211,7 +212,7 @@ proc shoot*(contest: var Contest; shot: Shot): Restart =
   if aim.power < aim.blocking and aim.blocker.isSome:
     return contest.blockShot(shot, aim, onTheLine)
   let ease = if shot.restart in atTheSpot: 20 else: 3 * shot.difficulty div 5 + 40
-  let margin = spread * aim.power - ease * aim.keeping
+  let margin = tenths * aim.power - ease * aim.keeping
   if margin < 0: return contest.save(shot, aim, -margin, ease)
   let isDoubtful = shot.attempt notin {dribbledThrough, fromAfar}
   if isDoubtful and contest.random.isOneIn(if shot.restart in atTheSpot: 40 else: 20):

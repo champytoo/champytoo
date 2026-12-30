@@ -1,7 +1,7 @@
 ## The first day of a season in a league: who plays in it, when its rounds are, and all matches.
 
 import std/options
-import ../../sim/calendar
+import ../../sim/[calendar, teams]
 import ../../sim/managers/boards
 import ../../sim/competitions/[cup_draws, league_plans]
 import ../../sim/transfers/market
@@ -10,7 +10,7 @@ import organizer
 
 proc findClubs*(organizer: Organizer; country: Country; division: CompetitionId): seq[ClubId] =
   ## The clubs that a division has now.
-  let nation = organizer.game.leagues[country].nations[0]
+  let nation = organizer.game.nationOf(country)
   result = @[]
   for id, club in organizer.game.clubs:
     if club.nation == some(nation) and club.division == some(division): result.add id

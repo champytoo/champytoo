@@ -48,7 +48,7 @@ func toCharacter(rows: seq[string]; box: Box; advance, baseline: int): Character
   let top = baseline - box.bottom - box.height
   result = Character(width: width)
   for row, digits in rows:
-    for column in 0 ..< box.width:
+    for column in 0 ..< box.width: # A digit has four pixels, the left one in its highest bit.
       let bits = fromHex[int]($digits[column div 4])
       if (bits and (8 shr (column mod 4))) != 0:
         result.pixels.add (int8(left + column), int8(top + row))

@@ -1,7 +1,7 @@
 ## The original running: its program in the computer, on a thread of its own.
 ##
-## With `start` it runs beside the caller, as the app wants it. With `resume` only one of the two
-## runs at a time: the caller waits until the original calls `pause` or ends.
+## Only one of the two threads runs at a time: whoever calls `resume` waits until the original calls
+## `pause` or ends.
 
 import std/[locks, options, strutils]
 import computer, devices, dos, executable, own_pages, processor, shortcuts
@@ -40,6 +40,7 @@ const
   writableData = 0x93'u32
   wholeMemory = 0xFFFFFFFF'u32
   segmentLimit = 0xFFFF'u32
+  (environmentAt, argumentsAt) = (0x2C'u32, 0x80'u32) ## in what DOS puts before a program
   mouseFinished = 0xF0 ## an interrupt of the host's own, behind the program's mouse handler
 
   # Where the program waits for the mouse handler to change the button, without asking DOS for
@@ -72,8 +73,8 @@ proc prepareSegments(computer: Computer) =
 
 proc prepareProgram(computer: Computer; program: Program; arguments: string) =
   ## Lay out what DOS leaves in memory for a starting program.
-  computer.memory.write(prefixSegment.base + 0x2C, environmentSegment.selector)
-  computer.memory.writeBytes(prefixSegment.base + 0x80,
+  computer.memory.write(prefixSegment.base + environmentAt, environmentSegment.selector)
+  computer.memory.writeBytes(prefixSegment.base + argumentsAt,
                              char(arguments.len + 1) & " " & arguments & "\r")
   computer.memory.writeBytes(environmentSegment.base, "PATH=C:\\\0\0\1\0C:\\CM2.EXE\0")
   computer.memory.writeBytes(routineReturned, "\xCC")
@@ -193,8 +194,8 @@ proc runThread(data: pointer) {.thread.} =
     original.computer.ending = some(ending)
     original.change(over)
 
-proc start*(original: Original) =
-  ## Let the original run beside the caller, from its beginning.
+proc start(original: Original) =
+  ## Let the original run from its beginning.
   original.phase = running
   GC_ref(original) # until `close`. The thread cannot do that: it is a part of the original
   createThread(original.thread, runThread, cast[pointer](original))

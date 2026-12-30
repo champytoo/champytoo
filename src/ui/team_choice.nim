@@ -2,7 +2,7 @@
 
 import std/[options, sequtils, strutils, unicode]
 import ../sim/[games, teams]
-import ../sim/teams/team_kinds
+import ../sim/teams/team_search
 import languages, list_pages, names, page, page_parts
 
 const
@@ -12,9 +12,7 @@ const
   firstKindTarget* = 80
   firstPageTarget* = 50
   listArea = area(20, 99, 601, 337)
-  listMargin = 2
   nameShare = 4 ## of a column, for one that the country has
-  kindsBar = area(10, 65, 621, 31)
   doneShare = 3 ## of the bar, for one that each page has
 
   # The kinds that have a button, and what it says.
@@ -73,7 +71,7 @@ func addKinds(page: var Page; request: TeamRequest) =
     buttons.add barButton(if isOffered: some(kind.target) else: none(int), texts, tiny,
                           if not isOffered: lightGray elif isChosen: softYellow else: white,
                           if isChosen: darkGray else: gray)
-  page.addBar(kindsBar, buttons)
+  page.addBar(topBar, buttons)
   page.letTurnTabs(toSeq(representedTeams .. nonLeagueTeams).filterIt(it.isOffered(request))
                    .mapIt(it.target), request.kind.target)
 

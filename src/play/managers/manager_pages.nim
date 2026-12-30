@@ -12,14 +12,6 @@ import new_managers
 # --- Manager career ---
 # Show what a manager has done, until the player leaves the page.
 
-proc askForButton(display: Display; career: CareerPage): int =
-  ## Wait for a button that leads to something else than what is shown.
-  while true:
-    result = display.ask(ignored = some(ord(career.topic)))
-    let isPastEnd = result == previousNotes and career.shown == 1 or
-      result == nextNotes and career.shown == career.pageCount
-    if not isPastEnd: return
-
 proc showManagerCareer*(display: Display; game: Game; manager: ManagerId;
                         notes: sink seq[CareerNote]; writesWrongPlaces: bool) =
   ## Show all notes about him at first, and then those that the player chooses. They are a copy
@@ -28,7 +20,8 @@ proc showManagerCareer*(display: Display; game: Game; manager: ManagerId;
                           writesWrongPlaces: writesWrongPlaces)
   while true:
     display.show(managerCareerPage(display.lettering, game, career))
-    let number = display.askForButton(career)
+    let pages = Pages(shown: career.shown, count: career.pageCount)
+    let number = display.askForButton(ord(career.topic), pages, previousNotes, nextNotes)
     case number
     of doneTarget: return
     of previousNotes: dec career.shown
@@ -50,21 +43,18 @@ proc chooseManager*(display: Display; game: Game): Option[ManagerId] =
   while true:
     display.show(managerChoicePage(display.lettering, game, pages))
     let number = display.ask
-    case number
-    of doneTarget: return
-    of previousPeople: pages.shown = display.turnPage(pages.shown, pages.count, -1)
-    of nextPeople: pages.shown = display.turnPage(pages.shown, pages.count, 1)
-    else:
+    if number == doneTarget: return
+    if not pages.turn(display, number, previousPeople, nextPeople):
       let person = HumanId((pages.shown - 1) * peoplePerPage + number)
       return some(game.humans[person].manager)
 
 # --- Manager tables ---
 # Show who is the best manager, and who may lose their job.
 
-func listRows(game: Game; kind: ManagerTableKind; overflowsTrust: bool): seq[TableRow] =
+func listRows(game: Game; kind: ManagerTableKind; kept: set[Bug]): seq[TableRow] =
   case kind
   of byReputation, byPoints: game.rankManagers(kind)
-  of byDanger: game.rankJobs(overflowsTrust)
+  of byDanger: game.rankJobs(kept)
 
 func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
   ## The first row that is about one of the people who play, or the first of all.
@@ -75,7 +65,7 @@ func findHuman(game: Game; rows: seq[TableRow]; kind: ManagerTableKind): int =
 proc showManagerTable(menus: Menus; kind: ManagerTableKind) =
   ## Show a table, from the page with one of the people who play, until the player leaves it.
   template game: untyped = menus.game
-  let rows = game.listRows(kind, overflowingTrust in menus.kept)
+  let rows = game.listRows(kind, menus.kept)
   if rows.len == 0:
     menus.display.tell(emptyTable(kind))
     return

@@ -102,7 +102,7 @@ func readTeam(team: var Club; database: Database; row: int) =
   team.x = read("X Co-ord")
   team.y = read("Y Co-ord")
   team.isInEuropeanUnion = read("EEC Member") != 0
-  team.europeanPoints = read("TCoef 89-93") div 5
+  team.europeanPoints = read("TCoef 89-93") div 5 # the field has the sum of five seasons
   team.capacity = read("Capacity")
   team.seats = read("Seating")
   team.following = read("Following")

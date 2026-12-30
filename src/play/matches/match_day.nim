@@ -1,7 +1,7 @@
 ## Hold the matches of a day, and tell the player how they ended.
 
 import std/[options, sequtils, sets]
-import ../../sim/[games, teams]
+import ../../sim/[football_year, games, teams]
 import ../../sim/competitions/[competition_ranks, fixtures]
 import ../../sim/teams/squads
 import ../../ui/[display, match_news, notices]
@@ -10,8 +10,6 @@ import ../competitions/[match_results, organizer]
 import arranging, fixtures, match_host
 
 # --- Match day ---
-# Hold the matches of a day.
-#
 # First come those that the player sees something of. While the others are played, their results
 # appear one by one. Only when all are over do they count for tables, clubs and players.
 
@@ -84,7 +82,6 @@ proc playDay*(day: MatchDay) =
 
 const
   knownAhead = 8 ## days; a match that is so near needs no announcement
-  farthest = 50 ## days
   cupsForAll = {worldCup, europeanChampionship} ## whose matches everybody wants to see
 
 func concernsPlayer(game: Game; fixture: Fixture): bool =
@@ -126,7 +123,8 @@ proc tellNextMatches*(planner: MatchPlanner) =
   let today = planner.game.today.get
   for team in planner.listOwnTeams:
     let search = FixtureSearch(club: some(team))
-    let found = search.findNext(today, forward, some(farthest), planner.game, planner.fixturesOn)
+    let found = search.findNext(today, forward, some(mostDaysAhead), planner.game,
+                                planner.fixturesOn)
     if found.fixture.isNone or found.days <= knownAhead or found.fixture.get.isAnnounced: continue
     var fixture = found.fixture.get
     let news = planner.game.tellNextMatch(team, fixture)

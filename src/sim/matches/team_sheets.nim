@@ -2,10 +2,10 @@
 ## well everybody will play, and what they wear.
 
 import std/[math, options]
-import ../[lists, teams]
-import ../matches/[contests, permits, team_spirit]
+import ../[bugs, lists, teams]
 import ../players/[bans, morale, skills]
-import availability, selection, squads
+import contests, permits, team_spirit
+import ../teams/[availability, selection, squads]
 
 # --- Obstacles ---
 # What keeps a player of a team from today's match.
@@ -88,7 +88,7 @@ proc nameTeam*(contest: var Contest; side: MatchSide; wish: Wish): bool =
   let order = Order(club: contest.team(side).club.get, side: side, wish: wish)
   while true:
     contest.clubOf(side) = contest.game.chooseTeam(contest.match, order, contest.random,
-                                                    strangersAtHome in contest.mistakes)
+                                                    contest.kept)
     if not contest.missLentOut(side): break
   contest.clubOf(side).lastWish = ord(wish)
   true
@@ -191,7 +191,7 @@ func findLeader(contest: Contest; side: MatchSide): int =
 func findDayLevels(contest: var Contest; side: MatchSide) =
   ## Work it out for everybody in the team, and see whether somebody is in goal. A leader among
   ## those who begin steadies everybody, and one among the substitutes himself.
-  let isByNumber = leaderByNumber in contest.mistakes
+  let isByNumber = leaderByNumber in contest.kept
   contest.team(side).hasGoalkeeper = false
   var leader = if isByNumber: 0 else: contest.findLeader(side)
   for shirt in 1 .. contest.lastShirt:

@@ -2,21 +2,18 @@
 ## news about them. What a player's day leads to is settled before the next step begins.
 
 import std/[options, tables]
+from ../../sim/football_year import mostDaysAhead
 import ../../sim/matches/permits
 import ../../sim/competitions/fixtures
 import ../../sim/countries/national_squads
-import ../../sim/players/[development, health, player_days, reports]
-import ../../sim/start/profiles
+import ../../sim/players/[development, health, player_days, profiles, reports]
 import ../../sim/transfers/joining
 import ../../ui/[display, national_squads, player_news]
 import ../../world/[bookkeeping, player_facts]
-import ../doors
-import everybody
+import ../[doors, everybody]
 
-const
-  farAway = 50 ## days until a match; nobody looks further ahead
-  europeanSpring = (month: 1, day: 15)
-    ## when those may play in Europe whom their clubs had signed too late for the groups
+const europeanSpring = (month: 1, day: 15)
+  ## when those may play in Europe whom their clubs had signed too late for the groups
 
 type PlayerDays = ref object
   people: People
@@ -29,7 +26,7 @@ proc countDays(days: PlayerDays; team: ClubId): Option[int] =
   ## The days until the next match of a team.
   days.daysToMatch.withValue(team, known): return known[]
   let search = FixtureSearch(club: some(team))
-  let found = search.findNext(days.game.today.get, forward, some(farAway), days.game,
+  let found = search.findNext(days.game.today.get, forward, some(mostDaysAhead), days.game,
                               days.people.world.fixturesOn)
   if found.fixture.isSome: result = some(found.days)
   days.daysToMatch[team] = result

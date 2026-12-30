@@ -6,6 +6,9 @@ import ../../sim/competitions/[competition_ranks, cup_draws, cup_plans, european
 import ../../sim/start/entries
 import european_places, league_season, organizer
 
+const clubCupsOfEurope* = [championsLeague, cupWinnersCup, uefaCup]
+  ## A club that is in one of them is in no later one.
+
 # --- Cup entrants ---
 # Who takes part in a domestic cup, in the order in which they enter it.
 
@@ -18,12 +21,12 @@ proc orderClubs*(organizer: Organizer; country: Country;
 proc listTeamsInEurope(organizer: Organizer): seq[ClubId] =
   ## All who take part in a European cup.
   result = @[]
-  for name in [championsLeague, cupWinnersCup, uefaCup]:
+  for name in clubCupsOfEurope:
     result.add organizer.entrantsOf(organizer.game.famous[name])
 
 proc findClubsInEurope*(organizer: Organizer; country: Country): seq[ClubId] =
   ## Who also plays in one of the European cups.
-  let nation = organizer.game.leagues[country].nations[0]
+  let nation = organizer.game.nationOf(country)
   let european = organizer.listTeamsInEurope
   result = @[]
   for id, club in organizer.game.clubs:
@@ -32,7 +35,7 @@ proc findClubsInEurope*(organizer: Organizer; country: Country): seq[ClubId] =
 proc findRegionalEntrants(organizer: Organizer; plan: CupPlan): seq[ClubId] =
   ## The clubs of the lower divisions that do not play in Europe, and the last ones of the division
   ## above them until there are enough.
-  let nation = organizer.game.leagues[plan.country].nations[0]
+  let nation = organizer.game.nationOf(plan.country)
   let inEurope = organizer.listTeamsInEurope
   let lower = plan.divisions[0 .. ^2].mapIt(some(organizer.game.famous[it]))
   result = @[]
@@ -67,7 +70,7 @@ proc orderEntrants*(organizer: Organizer; plan: CupPlan; teams: seq[ClubId]): se
 proc fillUp*(organizer: Organizer; plan: CupPlan; cup: CompetitionId; entered: int) =
   ## Let clubs from below the divisions take part too.
   const extraLuck = 2
-  let nation = organizer.game.leagues[plan.country].nations[0]
+  let nation = organizer.game.nationOf(plan.country)
   let below = organizer.game.competitions[organizer.game.famous[plan.divisions[^1]]].divisionBelow
   for _ in entered ..< plan.teams:
     organizer.addEntrant(cup, organizer.chooseFromBelow(nation, below, cup, extraLuck))
@@ -85,9 +88,8 @@ type Selection = object
   banned: Option[ClubId]
   hasLostHolder: bool ## The banned one was in it, so its country may send another club.
 
-const
-  cups = [championsLeague, cupWinnersCup, uefaCup] ## A club that is in one is in no later one.
-  mostSeconds = 9 ## countries, of which all but the last send their second to the Champions League
+const mostSeconds = 9
+  ## countries, of which all but the last send their second to the Champions League
 
 proc findBanned*(organizer: Organizer): Option[ClubId] =
   ## The club that may not play in Europe this year, if the original's ban is kept.
@@ -97,7 +99,7 @@ proc findBanned*(organizer: Organizer): Option[ClubId] =
 
 proc startSelection(organizer: Organizer; cup: EuropeanCup): Selection =
   result.cup = organizer.game.famous[cup.plan.cup]
-  for name in cups:
+  for name in clubCupsOfEurope:
     result.closed.add organizer.game.famous[name]
     if name == cup.plan.cup: break
   result.banned = organizer.findBanned
@@ -113,7 +115,7 @@ proc enter(organizer: Organizer; selection: Selection; club: ClubId; place: int)
   organizer.addEntrant(selection.cup, club)
   organizer.expectedPlaceOf(club, selection.cup) = place
 
-proc isInFirstSeason(organizer: Organizer): bool = 
+proc isInFirstSeason(organizer: Organizer): bool =
   organizer.game.season == organizer.game.firstSeason
 
 proc isIn1997(organizer: Organizer): bool =
@@ -142,7 +144,7 @@ proc listEuropean(organizer: Organizer): seq[ClubId] =
 proc enterChampions(organizer: Organizer; selection: Selection; country: Country) =
   ## The champions, and the second of a good country. In Belgium others come in for those who
   ## cannot.
-  let nation = organizer.game.leagues[country].nations[0]
+  let nation = organizer.game.nationOf(country)
   let rank = organizer.world.readPlaces(nation).rank
   let sendsSecond = rank < mostSeconds and (country != belgium or organizer.game.seasonsBegun > 1)
   let ranking = organizer.orderClubs(country, topDivisions[country])
@@ -164,7 +166,7 @@ proc chooseChampions(organizer: Organizer; selection: Selection; nation: ClubId)
     if club.isSome: organizer.enter(selection, club.get, placeOfChampion(rank))
   if rank < mostSeconds or isFirst and organizer.game.clubs[nation].englishShortName == turkey:
     let club = organizer.choose(selection, nation, luck, place = some(2))
-    if club.isSome and not (isFirst and nation == organizer.game.leagues[belgium].nations[0]):
+    if club.isSome and not (isFirst and nation == organizer.game.nationOf(belgium)):
       organizer.enter(selection, club.get, placeOfSecond(rank))
 
 proc enterCupWinners(organizer: Organizer; selection: Selection; country: Country) =
@@ -200,7 +202,7 @@ proc enterNextBest(organizer: Organizer; selection: Selection; nation: ClubId) =
   let share = organizer.world.readPlaces(nation)
   let played = organizer.findPlayed(nation)
   let hasLeagueCup = played.isNone and organizer.isIn1997 and
-    nation == organizer.game.leagues[england].nations[0]
+    nation == organizer.game.nationOf(england)
   for number in 1 .. share.places - ord(hasLeagueCup):
     let club =
       if played.isSome:
@@ -280,7 +282,7 @@ proc fillWithOthers(organizer: Organizer; selection: Selection; cup: EuropeanCup
     of champions: discard
     of cupWinners:
       if organizer.findPlayed(nation).isSome and
-          not (selection.hasLostHolder and nation == organizer.game.leagues[belgium].nations[0]):
+          not (selection.hasLostHolder and nation == organizer.game.nationOf(belgium)):
         continue
     of nextBest:
       if organizer.game.isPlayed(nation): continue

@@ -10,7 +10,7 @@ import bids, contracts, market, wages, worth
 # new one that his club offers him.
 
 const
-  neverPlayed = -95
+  neverPlayed = -95 ## a player who is less settled has not played for a very long time
   weekLength = 7
   monthsForRenewal* = 3 ## the last ones of a contract, when it is time for a new one
   almostAlways = 90 ## how settled a player is whom his club wants to keep for longer
@@ -73,7 +73,7 @@ func endContract*(market: var Market; id: PlayerId; random: var Random): Outcome
 func offerContract(market: Market; id: PlayerId; random: var Random): Contract =
   ## What a club of the computer offers one of its players.
   template player: untyped = market.game.players[id]
-  market.offerContract(id, player.club.get, player.findOutlook, random)
+  market.offerContract(id, player.club.get, player.wishedTerm, random)
 
 func signNewcomer*(market: var Market; id: PlayerId; random: var Random) =
   ## Let a newcomer sign with his first club.
@@ -111,7 +111,7 @@ func answerOffer*(market: var Market; id: PlayerId; random: var Random): Outcome
       player.schedule mod weekLength != market.game.daysPlayed mod weekLength: return
   let club = player.club.get
   if market.findComplaint(id, random).isSome or
-      not market.acceptsContract(id, club, player.offer.get, player.findOutlook):
+      not market.acceptsContract(id, club, player.offer.get, player.wishedTerm):
     return market.reject(id, random)
   player.sign(player.offer.get, market.today)
   player.hasExtended = true
@@ -129,9 +129,7 @@ func waitForContract*(market: var Market; id: PlayerId; random: var Random) =
 # --- Loan days ---
 # What a day brings to players on loan, and to those whom their clubs would lend.
 
-const
-  adult = 18 ## the oldest that may still be a schoolboy
-  endOfLoans = (month: 6, day: 1)
+const endOfLoans = (month: 6, day: 1)
 
 func isWatched(market: Market; player: Player): bool =
   ## Does a person lead one of his two clubs?
@@ -176,5 +174,5 @@ func leaveReserves*(market: Market; id: PlayerId): Outcome =
 func growUp*(market: var Market; id: PlayerId) =
   ## Schoolboys look for a club once they are old enough.
   template player: untyped = market.game.players[id]
-  if player.club == market.game.schoolboy and market.age(player) > adult:
+  if player.club == market.game.schoolboy and market.age(player) > oldestSchoolboy:
     player.club = market.game.freeTransfer

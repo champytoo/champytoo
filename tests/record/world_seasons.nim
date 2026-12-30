@@ -8,12 +8,10 @@
 ## took, and for each season who won what.
 
 import std/[algorithm, options, os, sequtils, strformat, strutils, times]
-import helpers/[displays, lone_days]
+import helpers/[invented_worlds, lone_days]
 import io/game_files
-import play/doors
-import play/days/[everybody, football_year]
-import sim/managers/manager_tables
-import ui/lettering
+import play/everybody
+import play/days/football_year
 import world/[creation, game_store, soundness]
 from helpers/folders import gameFolder
 
@@ -87,10 +85,7 @@ proc main() =
   let folder = worldFolder / names & "-" & $seed
   createDir(folder)
   let world = begin(folder, leagues, uint32(seed))
-  let display = newQuietDisplay(readGameFonts().measure)
-  let doors = newDoors()
-  doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-  let year = newPeople(world, display).newWorldYear(doors)
+  let year = world.newYear
   year.beginDay(world)
   while world.game.today.get.year < firstYear + years or world.game.today.get.month < lastMonth:
     let name = world.nameOfMonth

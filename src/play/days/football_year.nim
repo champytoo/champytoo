@@ -4,14 +4,14 @@ import std/[options, strutils]
 import ../../sim/[calendar, football_year, games, teams]
 import ../../ui/[display, languages, notices, wording]
 import ../../world/[bookkeeping, record_books]
-import ../doors
+import ../[doors, everybody]
 import ../competitions/[competitions_today, league_days, match_results, organizer]
 import ../countries/associations
 import ../managers/job_days
 import ../matches/[match_day, match_host]
 import ../teams/team_pages
 import ../transfers/market_days
-import awards, club_days, everybody, player_days, season_end
+import awards, club_days, player_days, season_end
 
 export games
 export football_year

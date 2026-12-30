@@ -1,4 +1,4 @@
-## Show ChampyToo's own pages through the original, as long as it is there.
+## Pages of ChampyToo that the original draws, in its own memory, and its messages and questions.
 
 import std/[options, sequtils, strutils, times]
 import addresses, computer, devices, drawing, processor
@@ -6,7 +6,7 @@ import io/[records, texts]
 import original_saves/[game_reader, original_memory]
 import play/menus/menus
 import sim/[games, lists]
-import ui/[areas, competition_tables, display, fixtures, lettering, letters, notices, page,
+import ui/[areas, competition_tables, display, fixtures, lettering, messages, notices, page,
            pictures, squad, typing]
 
 export typing
@@ -56,7 +56,7 @@ proc chooseGround*(computer: Computer; club: ClubId) =
 const
   oldPound = "œ"
     ## The sign of DOS, read as Windows does. Amounts have it that the original writes itself.
-  colorsAt = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed] ## of the next title: text and band
+  colorsAt* = [0xA3AF98'u32.listed, 0xA3AF96'u32.listed] ## of the next title: text and band
 
 proc takeTitleColors(memory: OriginalMemory): Colors =
   ## The colors that the next title was to have. They are good for one title only.
@@ -131,10 +131,9 @@ proc askForKey*(computer: Computer; typed: string): TypedKey =
     elif key >= ' ': return TypedKey(kind: addsLetter, letter: ($key).decode)
 
 # --- Page display ---
-# Show ChampyToo's own pages through the original, as long as it is there.
-#
-# The original's routines draw them. So its memory holds the same page as if it were its own, and
-# all that builds on it goes on working: the pointer, the next page, the original's pixels.
+# The original's routines draw ChampyToo's pages. So its memory holds the same page as if it were
+# its own, and all that builds on it goes on working: the pointer, the next page, the original's
+# pixels.
 
 type HostDisplay = ref object of Display
   computer: Computer
@@ -142,7 +141,6 @@ type HostDisplay = ref object of Display
 
 const
   filledBox = 3
-  surfaceAt = 0xA47680'u32.listed
   dashes = 0xF0F0'u16
   unbroken = 0xFFFF'u16
   drawPitch = 0x16564'u32
@@ -193,7 +191,7 @@ proc draw(computer: Computer; stroke: Stroke) =
   of shadeStroke: computer.shade(stroke.area)
   of lineStroke:
     if stroke.isDashed: computer.memory.write(linePatternAt, dashes)
-    computer.call(drawLineAt, noRegisters, computer.memory.read(surfaceAt, int32).int, stroke.x,
+    computer.call(drawLineAt, noRegisters, computer.memory.read(hiddenPageAt, int32).int, stroke.x,
                   stroke.y, stroke.toX, stroke.toY, stroke.color)
     computer.memory.write(linePatternAt, unbroken)
   of textStroke: computer.write(stroke)
@@ -363,7 +361,7 @@ const
 proc show(computer: Computer; display: Display; registers: Registers; isLine: bool): int =
   ## Show what a routine of the original has to say. With a negative number of answers, the routine
   ## waits for the player by itself.
-  let number = int(cast[int8](registers[ecx] and 0xFF))
+  let number = registers.readByte(ecx)
   let letter = computer.memory.readLetter(registers[eax], registers[edx], registers[ebx], isLine,
                                           abs(number).meaning(Answers))
   if number >= 0: return display.open(Photo(), letter)

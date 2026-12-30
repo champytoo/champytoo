@@ -18,7 +18,7 @@ type
   DrawnTeams = array[MatchSide, array[2, Option[ClubId]]]
     ## Who was drawn. Where a replay is still to come it is one of two teams.
 
-func describeGround*(game: Game; ground, home: ClubId): string =
+func tellOtherGround*(game: Game; ground, home: ClubId): string =
   ## Where a match is, such as ` at Wembley, London`, if it is not at home.
   if ground == home: return
   template owner: untyped = game.clubs[ground]
@@ -54,7 +54,7 @@ func tellAboutNew(game: Game; fixture: Fixture): Option[MatchNews] =
   let names = game.longNames(fixture.teams)
   let (home, away) = (names[homeSide], names[awaySide])
   let day = fixture.date.describeMatchDay
-  let ground = game.describeGround(fixture.ground, fixture.teams[homeSide])
+  let ground = game.tellOtherGround(fixture.ground, fixture.teams[homeSide])
   var news: MatchNews
   case round.leg
   of singleMatch:

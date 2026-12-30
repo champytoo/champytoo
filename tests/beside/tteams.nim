@@ -13,7 +13,7 @@ import sim/teams/[formations, squads]
 import ui/[lettering, squad, tactics]
 import world/bookkeeping
 import play/matches/tactics as tacticsPage
-import play/days/everybody except Player
+import play/everybody except Player
 import sim/games except Player
 from sim/teams/lineups import takeFormation
 
@@ -304,7 +304,6 @@ const
   showTacticsAt = 0x6CBDC'u32
   teamStep = 97
   noControl = 0
-  yesControl = 1
   freeShirt = 15 ## that nobody wears
 
   # What to drag where, and with which button.

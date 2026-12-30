@@ -17,8 +17,7 @@ func meaning*[T: enum](number: SomeInteger; values: typedesc[T]): T =
   value.get
 
 # --- Records ---
-# One description of a record serves for reading it and for
-# writing it.
+# One description of a record serves for reading it and for writing it.
 #
 # Each routine moves one field between a record and a value, in the direction the record was opened
 # for. When writing, a field that already means the value is left alone: so bytes with an unusual
@@ -161,8 +160,8 @@ func colors*(record: Record; offset: int; value: var Colors) =
   record.number offset + 2, int16, value.background
 
 func dateOrMonth*(record: Record; offset: int; value: var Option[Date]) =
-  ## The same, but where only the month may be known: then the day is 0 too. If all is missing, the
-  ## month is 0.
+  ## A date of which only the month may be known: then the day is 0. If all of it is missing, the
+  ## month is 0 too.
   let stored = record.loadDate(offset)
   record.move(value, (if stored.month == 0: none(Date) else: some(stored)),
               record.storeDate(offset, value.get(Date(year: firstYear))))

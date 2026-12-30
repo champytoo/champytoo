@@ -19,7 +19,8 @@ const
   space = ' '.code
   usualMinute = passagesInMinute * 150 ## milliseconds
   tolerance = 25 ## The game looks at the clock every few milliseconds.
-  longComment = 2400
+  longComment = 2400 ## milliseconds, with the pause after it
+  blink = 107 ## milliseconds, of a goal
 
 type Watcher = object
   exchange: exchange.Exchange
@@ -104,7 +105,7 @@ suite "the speed of a match":
     check abs(time - (600 + (longComment - 600) div 2)) <= tolerance
 
   test "changes while a goal blinks, which is over sooner then":
-    func isAbout(time, blinks, pause: int): bool = abs(time - (blinks * 107 + pause)) <= 60
+    func isAbout(time, blinks, pause: int): bool = abs(time - (blinks * blink + pause)) <= 60
     for (isPressed, blinks, pause) in [(false, 30, 600), (true, 22, 300)]:
       let watcher = newWatcher()
       watcher.show.lines = @[CommentLine(number: 600, text: "Goal", goalParts: {0})]
@@ -164,7 +165,6 @@ suite "the choice of a comment":
 const
   (kickOff, corner, goal, lostBall) = (0, 102, 600, 410)
   (cornerTaken, comesToNothing) = (302, 317)
-  longPauses = 2400 ## milliseconds
   bytesPerSecond = 2 * speechRate
   list = """
 0000  1 0 START.RAW
@@ -189,22 +189,15 @@ proc writeSounds(): string =
 
 let olderGame = writeSounds()
 
-type Listener = object
-  exchange: exchange.Exchange
-  script: Script
-  show: MatchShow
+type Listener = Watcher
 
 proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arsenal"): Listener =
   ## Somebody at a match that is about to begin.
-  let (exchange, script) = (newExchange(), newScript())
-  let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
-  let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
-  (display.settings.preferences, display.settings.matchSpeed) = (preferences, speed)
-  let store = newGameStore(newFolder(), olderGame)
-  let lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
+  result = newWatcher(speed)
+  result.show.display.settings.preferences = preferences
+  result.show.lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
-  result = Listener(exchange: exchange, script: script, show: MatchShow(
-    display: display, lines: lines, sounds: newMatchSounds(display, store)))
+  result.show.sounds = newMatchSounds(result.show.display, newGameStore(newFolder(), olderGame))
   var contest = newContest({})
   contest.clubOf(homeSide).shortName = home
   contest.clubOf(homeSide).longName = home
@@ -213,11 +206,10 @@ proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arse
 
 proc say(listener: Listener; number: int): int =
   ## Show a comment, and return for how many milliseconds.
-  let began = listener.script.time
-  var random = Random(state: 1)
-  listener.show.beginReport(Event(kind: kickOffEvent))
-  listener.show.say(Match(), some(Comment(number: number, side: some(homeSide))), random)
-  int((listener.script.time - began).inMilliseconds)
+  listener.measure(proc () =
+    var random = Random(state: 1)
+    listener.show.beginReport(Event(kind: kickOffEvent))
+    listener.show.say(Match(), some(Comment(number: number, side: some(homeSide))), random))
 
 proc heard(listener: Listener; kind: SoundKind): seq[string] =
   ## Each recording with the letters that it is made of.
@@ -245,7 +237,7 @@ suite "spoken comments":
   test "stay on the page until they are over, and never shorter than without a voice":
     let listener = newListener({spokenComments})
     check listener.say(goal) in 4000 .. 4010
-    check listener.say(kickOff) in longPauses .. longPauses + 10
+    check listener.say(kickOff) in longComment .. longComment + 10
 
   test "are not said twice in a row, nor when the number had another meaning":
     let listener = newListener({spokenComments})
@@ -255,23 +247,23 @@ suite "spoken comments":
 
   test "are for the normal speed only, and end when the match goes faster":
     let fast = newListener({spokenComments, crowdSounds}, fastSpeed)
-    check fast.say(goal) in longPauses div 2 .. longPauses div 2 + 10
+    check fast.say(goal) in longComment div 2 .. longComment div 2 + 10
     check fast.exchange.takeSounds.mapIt(it.kind) == [crowdBegins]
     let listener = newListener({spokenComments})
-    listener.script.press(' '.code, initDuration(seconds = 1))
+    listener.script.press(space, initDuration(seconds = 1))
     check listener.say(goal) < 2000
     check listener.exchange.takeSounds.mapIt(it.kind) == [speechBegins, speechEnds]
 
   test "are only there if the player wants them":
     let listener = newListener({})
-    check listener.say(goal) in longPauses .. longPauses + 10
+    check listener.say(goal) in longComment .. longComment + 10
     listener.show.sounds.fallSilent
     check listener.exchange.takeSounds.len == 0
 
 suite "the crowd and the referee":
   test "leave the murmur when the match goes faster, until it ends":
     let listener = newListener({crowdSounds, spokenComments})
-    listener.script.press(' '.code, initDuration(milliseconds = 500)) # while somebody speaks
+    listener.script.press(space, initDuration(milliseconds = 500)) # while somebody speaks
     for number in [kickOff, goal, corner]: discard listener.say(number)
     check listener.show.display.settings.matchSpeed == fastSpeed
     check listener.exchange.takeSounds.mapIt(it.kind) ==

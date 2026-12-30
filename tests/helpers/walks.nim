@@ -104,17 +104,13 @@ proc walk*(pair: Pair; listing: Address; registers: openArray[(Register, int)]; 
 proc appoint*(memory: OriginalMemory; team: ClubId; human: int) =
   ## Let one more person lead a team.
   const
-    humansAt = 0x18BBC8'u32.listed
-    humanSize = 0x11FB
-    holidayAt = 0x11FA
-    managersAt = 0x1EFDB0'u32.listed
-    managerSize = 0x27
-    humanAt = 0x17
+    holidayAt = 0x11FA'u32 ## in the record of a person
+    humanAt = 0x17'u32 ## in that of a manager
   let manager = memory.readClub(team).manager.get
-  let record = humansAt + uint32(human * humanSize)
+  let record = HumanId(human).placeOf.address
   memory.write(record, int16(manager))
   memory.write(record + holidayAt, 0'u8)
-  memory.write(managersAt + uint32(int(manager) * managerSize + humanAt), uint8(human))
+  memory.write(manager.placeOf.address + humanAt, uint8(human))
   memory.write(humanCountAt, uint8(human + 1))
 
 proc shrink*(memory: OriginalMemory; team: ClubId; count: int) =

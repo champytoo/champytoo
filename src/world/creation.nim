@@ -5,8 +5,8 @@ import ../io/game_files
 import ../sim/[bugs, teams]
 import ../sim/competitions/[competition_ranks, european_cups, official_competitions]
 import ../sim/countries/tournaments
-import ../sim/players/health
-import ../sim/start/[beginnings, entries, first_day, missing_facts, profiles]
+import ../sim/players/[health, profiles]
+import ../sim/start/[beginnings, entries, first_day, missing_facts]
 import ../sim/transfers/[market, moves, squad_planning, wages]
 import bookkeeping, landmarks, new_people, worlds
 from ../sim/transfers/worth import misjudgements
@@ -62,7 +62,7 @@ proc awardLastTitles(world: World) =
   world.award([championsLeague, cupWinnersCup, uefaCup], game.rankInEurope)
 
 # --- New competitions ---
-# The competitions of a new game.
+# They are added before the teams, but who has won them in the years before only after those.
 
 proc addCompetition(world: World; official: OfficialCompetition) =
   world.game.competitions.add official.competition
@@ -130,7 +130,7 @@ proc chooseHosts(world: World) =
     let isWorldCup = cup == worldCup
     let planned = findPlannedHost(season.nextWith(game.firstSeason), isWorldCup)
     let host =
-      if game.firstSeason == usualSeason.first: game.leagues[known].nations[0]
+      if game.firstSeason == usualSeason.first: game.nationOf(known)
       elif planned.isSome: countries.findTeam(planned.get).get
       else: game.drawHost(isWorldCup, listPlannedHosts(isWorldCup).mapIt(
         countries.findTeam(it).get), past = @[], world.random)
@@ -180,7 +180,8 @@ proc beginClubs(world: World; market: var Market) =
     game.players[id].lastPlaces = world.playerAnnals[id].habits.places
 
 proc beginGame*(world: World; misjudged: set[Misjudgement]; kept: set[Bug]) =
-  ## Do all of it. What is `misjudged` stays wrong, and so do the bugs that are `kept`.
+  ## Give clubs and players what the official files do not say. What is `misjudged` stays wrong, and
+  ## so do the bugs that are `kept`.
   world.beginTeams
   let books = world.openBooks(marksExchanges = false, tell = nil)
   world.withMarket(market):
@@ -232,7 +233,7 @@ proc layOutTrophies(world: World) =
       if league.isPlayed: month[country].setLen(league.divisions.len)
 
 const emptySteps* = {loadFacts, loadClubHistories, loadManagerHistories, loadCommentary}
-  ## The original makes files then, for which a game here has no need. So the player is not told.
+  ## The original makes files then. A game here does not need them, so the player is not told.
 
 proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
   ## Do one step on the way to the first day of the game, after `setUp`.
@@ -250,8 +251,7 @@ proc load*(world: World; wanted: NewWorld; step: LoadingStep) =
   of loadPlayerHistories:
     world.addCareers(wanted.readOfficial, losesSingleNames = lostCareers in kept,
                      keepsWrongYears = wrongCareerYears in kept)
-  of loadFacts, loadClubHistories, loadManagerHistories, loadCommentary:
-    discard # the original makes files for these; here they are empty, or not of this game
+  of emptySteps: discard
   of beginGame:
     world.layOutTrophies
     world.beginGame(kept.misjudgements, kept)

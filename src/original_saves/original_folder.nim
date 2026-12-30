@@ -10,7 +10,7 @@ import ../sim/transfers/wages
 import ../ui/[languages, menus]
 import ../world/[creation, game_store, guests, landmarks, new_people, record_books, soundness,
                   worlds]
-import older_games, original_memory, sentences, stored_games, world_reader
+import game_reader, older_games, original_memory, sentences, stored_games, world_reader
 import ../sim/games except Table
 from ../sim/managers/boards import mendTrials
 
@@ -129,11 +129,10 @@ proc giveUpCompetitions(world: World) =
 func forgetOthers(manager: var Manager) =
   ## 95/96 linked everybody who plays the game to the first player and to the first club, which is
   ## not a real one.
-  const nowhere = some(ClubId(0))
   manager.player = none(PlayerId)
-  if manager.favoriteClub == nowhere: manager.favoriteClub = none(ClubId)
-  if manager.lastClub == nowhere: manager.lastClub = none(ClubId)
-  if manager.lastNationalTeam == nowhere: manager.lastNationalTeam = none(ClubId)
+  if manager.favoriteClub == some(noClub): manager.favoriteClub = none(ClubId)
+  if manager.lastClub == some(noClub): manager.lastClub = none(ClubId)
+  if manager.lastNationalTeam == some(noClub): manager.lastNationalTeam = none(ClubId)
 
 proc addMissingFacts(world: World; version: GameVersion; entries: seq[TeamEntry]) =
   ## `entries` are the teams of the database.

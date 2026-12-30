@@ -16,6 +16,9 @@ const
   ticketMonths = 7 .. 9
   leastWatched = 40_000 ## a smaller ground costs as much as one with so much room
   weeksInYear = 52
+  ticketPrice = 0.05 ## for each match, at home or away, and each point of a club's standing
+  yearlyUpkeep = 150 ## of a ground of `leastWatched`, times the square of the club's standing
+  perPlace = 2.5e-5 ## 1 / `leastWatched`
   movedDown = 20 ## by so much a club that has gone down lives above its standing
   inHundreds = 100
 
@@ -35,7 +38,7 @@ func sellSeasonTickets(club: var Club; tier, matches, seasonsBegun: int; random:
   let sold = missing * (random.below(10) + 95) div inHundreds
   club.ticketHolders += sold
   club.accounts[seasonTickets] += float(club.standing) *
-    (float(sold) * float(matches)) * 0.05
+    (float(sold) * float(matches)) * ticketPrice
 
 func expectCrowd(club: Club; crowds: Crowds): int =
   ## How many come to a match, as far as one can tell from this season.
@@ -60,8 +63,8 @@ func payWeek*(game: var Game; id: ClubId; week: Week; random: var Random) =
   for player in club.squadPlayers:
     if not game.players[player].isContractOver: accounts[playerWages] += game.players[player].wage
   let style = club.standing + (if club.hasGoneDown: movedDown else: 0)
-  let upkeep = float(style * style * 150 div weeksInYear)
-  accounts[otherCosts] += float(max(club.capacity, leastWatched)) * upkeep * 2.5e-5
+  let upkeep = float(style * style * yearlyUpkeep div weeksInYear)
+  accounts[otherCosts] += float(max(club.capacity, leastWatched)) * upkeep * perPlace
 
 func closeMonth*(club: var Club; isPlayed: bool) =
   ## At the end of a month its accounts go into those of the season. The daily life of clubs whose
@@ -110,8 +113,8 @@ const
   placesBeyondFans = 25000
   placesPerFollowing = 1750
   fewerPlaces = 200
-  seatPrice = 300 ## and up to this more, which rises with all prices:
-  seatPriceRange = 150
+  seatPrice = 300
+  seatPriceRange = 150 ## up to so much more
   manySeats = 10000 ## for each so many a stand costs more
   standPrice = 7_500_000
 

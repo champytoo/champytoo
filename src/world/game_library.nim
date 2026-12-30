@@ -15,7 +15,6 @@ type
   FoundData* = array[DataKind, string] ## the folder of each, or ""
 
 const
-  photoEnding = ".pcx"
   usualPhotoStart = "gen_" ## of those that can be behind any page
   (mostFolders, mostDepth) = (300, 3) ## to look into, so that it does not take long
 

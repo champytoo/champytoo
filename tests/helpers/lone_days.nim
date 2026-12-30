@@ -3,8 +3,8 @@
 import std/[algorithm, options, strformat, tables]
 import io/club_layouts
 import original_saves/[competition_reader, history_reader, sentences]
-import play/doors
-import play/days/[everybody, football_year]
+import play/[doors, everybody]
+import play/days/football_year
 import play/matches/match_host
 import play/teams/team_pages
 import sim/[bugs, name_book]

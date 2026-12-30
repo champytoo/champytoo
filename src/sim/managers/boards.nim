@@ -23,7 +23,7 @@ type
     ## How well a manager sits at a team.
     security*: int ## how content the board is, up to 10000
     demands*: int ## how content it wants to be
-  Outlook* = object
+  Hopes* = object
     ## What a board may still hope for this season.
     hasMatches*: bool ## that count for something
     fate*: Fate ## of a country in the group where it plays for a tournament
@@ -50,12 +50,13 @@ func wealthyStanding*(game: Game; team: ClubId): int =
   template club: untyped = game.clubs[team]
   min(club.standing + club.wealth, bestStanding)
 
-func security*(game: Game; team: ClubId; overflows = false): int =
+func security*(game: Game; team: ClubId; kept: set[Bug] = {}): int =
   ## How safe the job of its manager is. Success gives him more matches to prove himself. The
   ## original has too little room for many of them, and for how safe an association then finds the
   ## job. The numbers then "overflow", and the job of one who has won a lot is not safe at all.
   template club: untyped = game.clubs[team]
   let trial = if club.isNational: countryTrial else: clubTrial
+  let overflows = overflowingTrust in kept
   let toProve = if overflows: wrapByte(club.matchesToProve)
                 else: min(club.matchesToProve, mostToProve)
   result = max(club.confidence, club.pastConfidence)
@@ -91,8 +92,8 @@ func demands*(game: Game; team: ClubId): int =
       club.personality mod moods * moodStep + demandsPerStanding * game.wealthyStanding(team) +
       club.monthsInCharge * demandsPerYear div 12)
 
-func judge*(game: Game; team: ClubId; overflows = false): Job =
-  Job(security: game.security(team, overflows), demands: game.demands(team))
+func judge*(game: Game; team: ClubId; kept: set[Bug] = {}): Job =
+  Job(security: game.security(team, kept), demands: game.demands(team))
 
 func findWayToTournament*(game: Game): FamousCompetition =
   ## Where countries play this season to be in the next tournament.
@@ -100,15 +101,15 @@ func findWayToTournament*(game: Game): FamousCompetition =
   of afterWorldCup, withEuropeanChampionship: europeanQualifiers
   of afterEuropeanChampionship, withWorldCup: worldCupQualifiers
 
-func mayJudge*(game: Game; team: ClubId; outlook: Outlook): bool =
+func mayJudge*(game: Game; team: ClubId; hopes: Hopes): bool =
   ## Is it a time of the year when a board acts? Before the last matches of a season it waits, and
   ## an association waits for the end of a tournament and of the way there.
   let (year, month) = (game.today.get.year, game.today.get.month)
   if game.isNational(team):
-    game.today.get.seasonOf.endsWithTournament and month notin 6 .. 7 or outlook.fate == cannotGoUp
+    game.today.get.seasonOf.endsWithTournament and month notin 6 .. 7 or hopes.fate == cannotGoUp
   else:
     let firstMonth = if year == game.firstSeason: 9 else: 8
-    month >= firstMonth or month <= 2 or not outlook.hasMatches
+    month >= firstMonth or month <= 2 or not hopes.hasMatches
 
 func dismiss*(game: var Game; team: ClubId) =
   ## Its manager has to go, or wants to. If it has none, nobody was there last from now on.

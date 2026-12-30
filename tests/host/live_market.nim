@@ -332,7 +332,8 @@ proc changeMorale*(live: LiveMarket; player: PlayerId; change: int) =
 
 const
   planSquadAt* = 0x7E574'u32
-  (shoppingAt, shoppingDoneAt) = (0x7BE11'u32, 0x7C57D'u32) ## the rest of it
+  (shoppingAt, shoppingDoneAt) = (0x7BE11'u32, 0x7C57D'u32)
+    ## The part of `goShoppingAt` after people were told of deadlines.
   hasPlannedAt = 0x32'u32 ## of a club
   notTold = -1 ## in place of whether a tribunal set the fee
   managerToo = -1 ## in place of the number of players in exchange
@@ -363,7 +364,8 @@ proc shopAround(live: LiveMarket) =
       market.shopAround(live.outside, random)))
 
 proc readMove(computer: Computer; registers: Registers; market: Market): Move =
-  ## Who goes where, and for what.
+  ## Who goes where, and for what. On the stack are the fee, whether a tribunal set it, the number
+  ## of exchanges, the deal and its bid, and the names of the clubs that were rejected.
   let memory = computer.memory
   let stack = computer.processor[esp]
   let tribunal = memory.read(stack + 12, int8)

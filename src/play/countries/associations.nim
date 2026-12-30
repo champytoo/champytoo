@@ -1,6 +1,7 @@
 ## The associations of all countries: whom their managers call up, and the page for persons.
 
 import std/[options, sequtils]
+import ../everybody
 import ../../sim/[football_year, teams]
 import ../../sim/competitions/fixtures
 import ../../sim/countries/national_squads
@@ -8,7 +9,6 @@ import ../../sim/teams/squads
 import ../../sim/transfers/shortlists
 import ../../ui/[display, national_squads, page_parts]
 import ../../world/bookkeeping
-import ../days/everybody
 
 # --- Squads ---
 # Whom managers call up, and what the people who play have to do about their own squads.
@@ -168,14 +168,14 @@ proc withdraw(page: CallUpPage) =
   page.game.withdraw(page.player, page.task)
 
 proc putOnShortlist(page: CallUpPage) =
-  const importance = 1
+  const forFirstEleven = 1 # how important somebody is who would play
   let place = page.game.clubs[page.team].findFreePlace
   if place.isNone:
     page.display.tell(page.subject.tellShortlistIsFull)
     return
   page.display.tell(page.subject.tellShortlisted)
   page.game.putOnShortlist(page.team, place.get,
-                           ShortlistPlace(player: some(page.player), importance: importance),
+                           ShortlistPlace(player: some(page.player), importance: forFirstEleven),
                            page.people.world.random)
 
 proc takeOffShortlist(page: CallUpPage) =

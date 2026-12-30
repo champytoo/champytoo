@@ -5,9 +5,9 @@ import helpers/[known_runs, pairs, player, prepared_teams, states, suites, visit
                 world_days]
 import host/[addresses, computer, live_competitions, live_game, player_bridges, processor]
 import original_saves/original_memory
-import play/doors
+import play/[doors, everybody]
 import play/countries/associations
-import play/days/[everybody, player_days]
+import play/days/player_days
 import play/teams/[opened_pages, team_pages]
 import sim/[games, teams]
 import sim/competitions/fixtures
@@ -170,7 +170,7 @@ suite "the life of the players of a world":
     for day in 17 .. 23: days.compareDay(people, day)
     days.close
   test "is that of the original while national teams play, and at the end of loans":
-    let path = stateFolder / "seasons" / "france-italy-spain" / "1998-06"
+    let path = {france, italy, spain}.seasonsFolder / "1998-06"
     let (days, people) = newPlayerDays(path, varyAll)
     check days.compareDay(people, 1) > 10
     days.compareDay(people, 10)

@@ -31,11 +31,6 @@ func average(crowds: Crowds): int = crowds.sum div crowds.matches
 
 func rating(record: AverageRecord): int = 100 * record.ratingSum div record.games
 
-func isBeyond(score, best: tuple[most, least: int]): bool =
-  ## Is it a clearer result, or as clear with more goals?
-  let (margin, bestMargin) = (score.most - score.least, best.most - best.least)
-  margin > bestMargin or margin == bestMargin and score.most > best.most
-
 func isOtherHolder(record, best: SeasonRecord | AverageRecord): bool =
   ## Nobody has to hear that who holds a record has improved it.
   record.season != best.season or record.names != best.names
@@ -59,12 +54,10 @@ func noteCrowds(best: var Crowds; season: Crowds; isOver: bool; news: var set[Re
     news.incl averageCrowdRecord
 
 func noteScores(best: var SeasonBook; season: SeasonBook; news: var set[RecordKind]) =
-  func won(score: ScoreRecord): (int, int) = (score.goalsFor, score.goalsAgainst)
-  func lost(score: ScoreRecord): (int, int) = (score.goalsAgainst, score.goalsFor)
-  if season.biggestWin.won.isBeyond(best.biggestWin.won):
+  if season.biggestWin.asWin.isBeyond(best.biggestWin.asWin):
     best.biggestWin = season.biggestWin
     news.incl winRecord
-  if season.biggestDefeat.lost.isBeyond(best.biggestDefeat.lost):
+  if season.biggestDefeat.asDefeat.isBeyond(best.biggestDefeat.asDefeat):
     best.biggestDefeat = season.biggestDefeat
     news.incl defeatRecord
 
@@ -152,18 +145,6 @@ iterator holders*(book: SeasonBook): HolderNames =
 func nameHolder*(history: ClubHistory; names: HolderNames): string =
   let (first, second) = (history.names[names.first], history.names[names.second])
   if first == "": second else: first & " " & second
-
-func profit*(accounts: Accounts): float =
-  ## What was earned in a time, less what was spent.
-  result = 0.0
-  for account, amount in accounts:
-    case account
-    of seasonTickets, gateReceipts, prizeMoney, playerSales, otherIncome: result += amount
-    of playerWages, playerBonuses, playerPurchases, otherCosts: result -= amount
-    of unusedAccount: discard
-
-func balance*(club: Club): float = club.cash + club.accounts.profit
-  ## The money that a club has now.
 
 func listCompetitions*(game: Game; history: ClubHistory): seq[CompetitionId] =
   ## Those that the club is in or was in during the last seasons. One league stands for all.

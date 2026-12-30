@@ -3,6 +3,7 @@
 import std/[options, sequtils]
 import ../[bugs, calendar, games, lists]
 import ../clubs/neighbors
+import ../countries/tournaments
 import ../matches/matches
 import famous_competitions
 
@@ -100,9 +101,6 @@ const
                goUp: 3, goDown: 3)]
   earlySeason = 1997 ## in which the Premier League begins a week before its usual day
 
-func endsEarlyInItaly(season: int): bool = (season - 1994) mod 2 != 0
-  ## Every other season is moved, to make room for a World Cup or a European Championship.
-
 func hasPlan*(division: FamousCompetition): bool = plans.anyIt(it.division == division)
 
 func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeaguePlan =
@@ -116,7 +114,7 @@ func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeagueP
   of englishPremier:
     if season == earlySeason: result.first = on(9, 8)
   of italianFirst, italianSecond:
-    if not season.endsEarlyInItaly:
+    if not season.endsWithTournament: # else it is earlier, to make room for that
       result.first = on(2, 9)
       result.last = if division == italianFirst: on(7, 6) else: on(14, 6)
   of frenchSecond:

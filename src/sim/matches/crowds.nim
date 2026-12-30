@@ -12,7 +12,7 @@ import contests
 
 const
   tournaments = {worldCup, europeanChampionship} ## all matches are in one country
-  near = 50 ## a neighbor is less far away
+  near = 50 ## a match against a club less far away counts for more, as against a neighbor
   mostRespect = 50 ## what a much better opponent adds, in tenths
 
 func expectPoints(table: LeagueTable; line: Standing): int =
@@ -59,6 +59,7 @@ func findImportance*(contest: Contest; side: MatchSide; table: Option[LeagueTabl
   result = clamp((result + clamp(respect, 0, mostRespect)) div 10, 1, mostImportance)
 
 # --- Crowds ---
+# How many fans of each side come, and what they pay.
 
 const
   # How the ground is divided between the fans of both sides, if there are too many.
@@ -72,7 +73,7 @@ const
   portugueseShare = 75 ## percent of them who go to the matches in Portugal
   lukewarm = 50 ## the mood of fans who neither stay at home nor stream in
   leastCrowdAtFinal = 10_000 ## from each side
-  neutralPrice = 25.0 ## of a ticket on a ground that belongs to neither, before prices rose
+  neutralPrice = 25.0 ## of a ticket on a ground that belongs to neither
   pricePerStanding = 0.1 ## so much more costs a ticket for each point of a club's standing
 
 func findUrgency(contest: Contest; side: MatchSide): int =

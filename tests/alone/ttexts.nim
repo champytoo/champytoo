@@ -97,7 +97,6 @@ suite "what players ask for":
       gameWith(wantsToGo).players[hurst].summarizeComplaint(wantsToPlay)
 
 # --- Languages ---
-# Texts in another language.
 
 type Fruit = enum
   apple = "Apple", pear = "Pear"

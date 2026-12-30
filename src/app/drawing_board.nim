@@ -39,7 +39,7 @@ func toCommand*(stroke: Stroke; pitch: PixelPicture): DrawCommand =
 
 func pressCommands(area: Area; box: BoxColor): seq[DrawCommand] =
   ## Let a button look pressed: what is on it moves to the lower right, and the light comes from
-  ## there. How it looked is kept for `releaseCommands`.
+  ## there. How it looked is kept for `releaseCommand`.
   let (left, top) = (area.x + 1, area.y + 1)
   let (right, bottom) = (area.x + area.width - 1, area.y + area.height - 2)
   let color = if box.isGlass: glassEdges else: box.color

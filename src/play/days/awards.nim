@@ -1,6 +1,7 @@
 ## The awards of a season and of a month: choosing who gets them, and looking at them later.
 
 import std/options
+import ../everybody
 import ../../sim/[games, teams]
 import ../../sim/competitions/awards
 import ../../sim/managers/career_notes
@@ -8,7 +9,6 @@ import ../../sim/matches/permits
 import ../../sim/players/careers
 import ../../ui/[awards, competition_news, display, list_pages, page_parts]
 import ../../world/[bookkeeping, record_books]
-import everybody
 
 # --- Looking at awards ---
 # Let the player look at the awards of the seasons and at the managers of the month.
@@ -29,10 +29,7 @@ proc showAnnualAwards*(display: Display; game: Game; years: seq[AnnualAwards]) =
     let number = display.ask
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next.get
-    elif number in [laterSeasons, earlierSeasons]:
-      pages.shown = display.turnPage(pages.shown, pages.count,
-                                     if number == earlierSeasons: 1 else: -1)
-    else:
+    elif not pages.turn(display, number, laterSeasons, earlierSeasons):
       view = AwardsView.clicked(number)
       pages.shown = 1
 
@@ -53,9 +50,7 @@ proc showMonthlyAwards*(display: Display; game: Game; seasons: seq[SeasonMonths]
     let number = display.ask
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next
-    elif number in [laterSeasons, earlierSeasons]:
-      pages.shown = display.turnPage(pages.shown, pages.count,
-                                     if number == earlierSeasons: 1 else: -1)
+    else: discard pages.turn(display, number, laterSeasons, earlierSeasons)
 
 # --- Giving awards ---
 # Choose who gets them, tell the people whom it concerns, and show them all.

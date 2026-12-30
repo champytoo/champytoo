@@ -17,7 +17,7 @@ const
   isForeignAt = 0x67C60'u32
   (forTeamNumber, forBenchNumber) = (2, 3) ## how the original names what a rating is for
   nothing = 0xFF
-  someMonth = stateFolder / "season" / "1998-03" ## without a human manager
+  someMonth = seasonFolder / "1998-03" ## without a human manager
   wishCount = ord(high(Wish)) + 1
   fewestPlayers = 11
   humanRounds = 100 ## there chance has a say

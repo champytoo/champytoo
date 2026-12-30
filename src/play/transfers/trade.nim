@@ -5,17 +5,17 @@ import ../../sim/[games, teams]
 import ../../sim/transfers/[bids, contracts, deals, joining, shortlists, squad_planning, wages,
                             worth]
 import ../../ui/[display, languages, names]
-import ../days/everybody except Standing
+import ../everybody except Standing
 
 export bugs, deals, games, bids, joining, shortlists, teams
 
 # --- Trade ---
-# The rules of the market, for the pages on which people deal with players.
+# What the pages can ask and do. The market only has the game while it works on that.
 
 type Trade* = ref object
   people: People
 
-const forFirstEleven = 1
+const forFirstEleven = 1 ## how important somebody is who would play
 
 proc newTrade*(people: People): Trade = Trade(people: people)
 
@@ -83,7 +83,7 @@ proc demandContract*(trade: Trade; player: PlayerId; club: ClubId;
   ## What a player wants from a club.
   trade.people.ask:
     market.demandContract(player, club,
-                          if isNewClub: forLong else: market.player(player).findOutlook)
+                          if isNewClub: forLong else: market.player(player).wishedTerm)
 
 proc findHindrance*(trade: Trade; team: ClubId; player: PlayerId; isLoan: bool;
                     replaces = none(PlayerId)): Hindrance =

@@ -64,35 +64,38 @@ func countFrom(intake: Intake; nation: ClubId): int =
   wrapByte(intake.ofNation[int(nation)])
 
 func isKnownAbroad(game: Game; candidate: Candidate; intake: Intake): bool =
-  ## Is he worth having although nothing is played where he is from? Of small countries a few are.
+  ## Is he worth having although nothing is played where he is from? A few of each country are.
+  const (goodReputation, goodWorth, few) = (15, 110, 30)
   template club: untyped = game.clubs[candidate.club]
   template country: untyped = game.clubs[club.nation.get]
-  club.nation.isSome and (country.continent == some(europe) and club.reputation >= 15 or
-                          country.region == greatBritain and candidate.worth > 110) or
-    intake.countFrom(candidate.nation) < 30
+  club.nation.isSome and (country.continent == some(europe) and club.reputation >= goodReputation or
+                          country.region == greatBritain and candidate.worth > goodWorth) or
+    intake.countFrom(candidate.nation) < few
 
 func isWanted(game: Game; candidate: Candidate; round: range[1 .. 4]; intake: Intake;
               random: var Random): bool =
   ## Each round takes some of those that the ones before have left.
+  const (keepers, poor, great, sharePerReputation) = (2, 60, 120, 15)
   let isFromHere = intake.isPlayed[int(candidate.nation)]
   case round
   of 1:
     isFromHere and (candidate.isCapped or
-                    candidate.isKeeper and intake.keepersOfClub[int(candidate.club)] < 2)
+                    candidate.isKeeper and intake.keepersOfClub[int(candidate.club)] < keepers)
   of 2:
-    isFromHere and not (some(candidate.club) == game.freeTransfer and candidate.worth <= 60) or
-      intake.isPlayed[int(candidate.club)] or candidate.isCapped and candidate.worth > 120
+    isFromHere and not (some(candidate.club) == game.freeTransfer and candidate.worth <= poor) or
+      intake.isPlayed[int(candidate.club)] or candidate.isCapped and candidate.worth > great
   of 3:
-    let share = 15 * game.clubs[candidate.nation].reputation
+    let share = sharePerReputation * game.clubs[candidate.nation].reputation
     (isFromHere or intake.countFrom(candidate.nation) < share) and
       game.isKnownAbroad(candidate, intake)
   of 4: allPlayers in game.choices or not random.isOneIn(2)
 
 func hasRoom(game: Game; club: ClubId; intake: Intake): bool =
   ## Good clubs have more players.
+  const least = 28
   let division = game.clubs[club].division
   let standard = if division.isSome: game.competitions[division.get].standard else: 0
-  intake.ofClub[int(club)] < clamp(game.clubs[club].reputation + standard + 1, 28, fullSquad)
+  intake.ofClub[int(club)] < clamp(game.clubs[club].reputation + standard + 1, least, fullSquad)
 
 func take(intake: var Intake; candidate: var Candidate; game: Game) =
   ## Let somebody in. If his club has too many, he plays no more, but stays known.

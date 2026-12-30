@@ -1,6 +1,7 @@
 ## What is said about a match while somebody watches it.
 
 import std/[options, sequtils]
+import ../io/sound_files
 import ../sim/matches/[contests, pitch]
 import names
 
@@ -45,7 +46,7 @@ const
   slidesIn = 501
   divesIn = 502
   isThrough = 503
-  shoots* = 504
+  shoots = 504
   shootsRebound = 505
   ownGoalLow = 550
   ownGoalHigh = 551
@@ -202,7 +203,7 @@ func numberOfChange(event: Event): int =
   else: substitution + 2 * ord(event.change) + ord(event.coming.len > 1)
 
 # --- Comments ---
-# What is said about a match while somebody watches it: the comment that fits an event.
+# The comment that fits an event, and the names in it.
 
 type
   Comment* = object
@@ -215,6 +216,7 @@ const
   goalAgain = 4
   setPieceGivenFirst = 100
   setPieceDeniedFirst = 200
+  otherSetPieces = 3 ## that are given or denied, behind the first one
   setPieceTaken = 300
   disallowed = 650
   penaltyAgain = 651
@@ -311,3 +313,19 @@ func commentOn*(contest: Contest; event: Event; random: var Random): Option[Comm
   of wonByAwayGoals: say(winByAwayGoals, team)
   of wonByPenalties: say(winShootout, team)
   of wonBySuddenDeath: say(winSuddenDeath, team)
+
+# --- Noises ---
+
+func noisesOn*(comment: Comment): seq[Noise] =
+  ## What the crowd and the referee do with a comment, as in version 96/97. Two kinds of goals are
+  ## newer than that.
+  case comment.number
+  of 0 .. goalAgain: @[cheerNoise, shortWhistle] # a part of the match begins
+  of setPieceGivenFirst .. setPieceGivenFirst + otherSetPieces, penaltyShot .. shootsRebound,
+      plainGoal .. emphaticGoal, plainSaved .. penaltySaved: @[cheerNoise]
+  of setPieceDeniedFirst .. setPieceDeniedFirst + otherSetPieces, disallowed .. penaltyAgain,
+      cardFirst .. redComments.b: @[booNoise]
+  of ownGoalLow .. mixUp, missFirst .. penaltyMissedWide: @[gaspNoise]
+  of handballs .. hitsSomebody: @[longWhistle, booNoise]
+  of halfTime, fullTime, normalTime, extraHalfTime: @[shortWhistle]
+  else: @[]

@@ -18,7 +18,7 @@ proc announceBan(organizer: Organizer) =
 proc chooseHost(organizer: Organizer; cup: EuropeanCup) =
   ## Decide where the final is: each season in another country, and no two of them in the same.
   var taken: seq[ClubId]
-  for name in [championsLeague, cupWinnersCup, uefaCup]:
+  for name in clubCupsOfEurope:
     let host = organizer.game.competitions[organizer.game.famous[name]].host
     if host.isSome: taken.add host.get
     if name == cup.plan.cup: break

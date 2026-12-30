@@ -76,10 +76,7 @@ const
   startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9, 10]
   newItems* = {importItem .. editItem}
   originalVersion = "9798 v2.93 GBR"
-  (versionLeft, versionTop) = (5, 0)
-  (folderRight, folderTop) = (635, 57)
   leaguesArea = area(156, 160, 327, 221)
-  leaguesMargin = 2
   leaguesNoteArea = area(20, 390, 601, 20)
   (autosaveNoteArea, savedGamesArea) = (area(20, 398, 601, 20), area(20, 418, 601, 20))
   mostOfSavedGames = 440 ## of the path of their folder
@@ -114,8 +111,7 @@ func adjective(country: Country): string =
 
 func addVersion(page: var Page; version: string) =
   ## Which version of the program this is. Without a `version` it is the original's page.
-  page.addNote(versionLeft, versionTop,
-               if version == "": originalVersion else: "ChampyToo " & version)
+  page.addNote(noteLeft, 0, if version == "": originalVersion else: "ChampyToo " & version)
 
 func startPage*(lettering: Lettering; additions: set[StartItem]; version = "";
                 lacksDatabase = false): Page =
@@ -143,7 +139,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Pag
   result.addSubtitle(tr"Choose Leagues to Run")
   result.addVersion(version)
   result.addShade(leaguesArea)
-  for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
+  for number, row in leaguesArea.inside(listMargin).rows(leaguesInOrder.len):
     let country = leaguesInOrder[number]
     result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
                                     size = medium))
@@ -187,8 +183,8 @@ func slotsPage*(lettering: Lettering; title: string; slots: Slots; choices: seq[
     let day = if slot.date.isSome: @[slot.date.get.shortDate] else: @[]
     menu.items.add MenuItem(text: slot.name, notes: notes & day, number: number)
   if autosave.isSome and pages.shown == 1: autosave.get.add(autosaveTarget, @[tr"Autosave"])
-  for number in choices[pages.rowsShown(choices.len, slotsPerPage)]: slots[SlotNumber(number)].add(
-      number, @[])
+  for number in choices[pages.rowsShown(choices.len, slotsPerPage)]:
+    slots[SlotNumber(number)].add(number, @[])
   result = menuPage(lettering, Game(), menu, bottom = cancelButton,
                     turners = if pages.count > 1: some((previousSlots, nextSlots))
                               else: none((int, int)))
@@ -265,7 +261,8 @@ func addRows(page: var Page; view: PickView) =
       if first.isNone: first = some(target)
     elif isTable and i < shown.b and not view.rows[i + 1].isFixed:
       let y = cells[0].y + cells[0].height
-      page.addLine(listArea.x + 2, y, listArea.x + listArea.width - 3, y, cyan, isDashed = true)
+      let inner = listArea.inside(listMargin)
+      page.addLine(inner.x, y, inner.x + inner.width - 1, y, cyan, isDashed = true)
     let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
     page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
     page.writeCentered(cells[1], [row.note],
@@ -277,8 +274,7 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
                     leave = if view.canCancel: cancelButton else: doneButton, raised = 5)
   if view.path != "": # The end of a long one says more.
-    result.addNote(folderRight, folderTop, lettering.endOf(view.path, tiny, pathRoom),
-                   toLeft = true)
+    result.addNote(noteRight, belowTitle, lettering.endOf(view.path, tiny, pathRoom), toLeft = true)
   result.addCorner(view.corner)
   if view.action != "":
     result.addButton(actionArea, [view.action], if view.canAct: some(actionTarget) else: none(int),

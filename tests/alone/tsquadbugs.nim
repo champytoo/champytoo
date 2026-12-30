@@ -3,10 +3,11 @@
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, suites]
-import play/days/everybody
+import play/everybody
 import sim/countries/national_squads
-import sim/players/reports
-import sim/start/[missing_facts, profiles]
+import sim/players/[profiles, reports]
+import sim/start/missing_facts
+import sim/teams
 import sim/teams/squads
 import sim/transfers/[bids, contract_days, squad_planning]
 import ui/lettering
@@ -14,7 +15,7 @@ import world/[creation, worlds]
 
 const
   someone = PlayerId(0)
-  buyer = ClubId(592)
+  buyer = ClubId(592) ## of Portugal
   tooMany = 6 ## loans
   (poor, weak) = (5, 20) ## an attribute, and how good somebody is
   spares = 25 ## players
@@ -99,7 +100,7 @@ proc replaceThree(kept: set[Bug]): int =
   ## team. How many does that team miss then?
   let people = newPeople(england, kept)
   template game: untyped = people.game
-  let country = game.leagues[england].nations[0]
+  let country = game.nationOf(england)
   let young = game.findYoungTeam(country)
   let members = game.players.ids.toSeq.filterIt(game.players[it].nation == some(country))
   let matches = Matches(team: country, country: country, count: 1, days: 1)

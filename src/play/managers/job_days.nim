@@ -2,6 +2,7 @@
 ## think, and teams without a manager look for one.
 
 import std/[options, sequtils]
+import ../everybody
 import ../../sim/teams
 import ../../sim/clubs/finances
 import ../../sim/competitions/tables
@@ -9,7 +10,6 @@ import ../../sim/managers/[boards, job_market]
 import ../../sim/transfers/joining
 import ../../ui/[board_news, display]
 import ../../world/[jobs, record_books, worlds]
-import ../days/everybody
 
 # --- Vacancies ---
 # Teams without a manager: whom they ask, and what people answer.
@@ -138,9 +138,9 @@ const
   longestCharge = 120 ## months that are counted
   monthsUntilOpinion = 3
 
-func findOutlook(world: World; team: ClubId): Outlook =
+func findHopes(world: World; team: ClubId): Hopes =
   ## What the board of a team may still hope for.
-  result = Outlook()
+  result = Hopes()
   if world.game.isNational(team):
     let campaign {.cursor.} = world.campaigns[world.game.famous[world.game.findWayToTournament]]
     let place = campaign.findPlace(team)
@@ -170,8 +170,8 @@ proc reviewManager(people: People; team: ClubId) =
   ## Let a board decide if it wants to keep its manager.
   let world = people.world
   let hasResigned = world.game.wantsToResign(team, world.random)
-  if not world.game.mayBeDiscontent(team, overflowingTrust in people.kept): return
-  let mayJudge = world.game.mayJudge(team, world.findOutlook(team))
+  if not world.game.mayBeDiscontent(team, people.kept): return
+  let mayJudge = world.game.mayJudge(team, world.findHopes(team))
   case world.game.decide(team, world.game.daysPlayed, mayJudge, world.random)
   of keepManager: discard
   of considerManager: people.voiceDoubts(team)
@@ -183,8 +183,8 @@ proc hearOpinion(people: People; team: ClubId) =
   template club: untyped = people.world.game.clubs[team]
   if club.manager.isNone or club.monthsInCharge < monthsUntilOpinion: return
   if not game.isLedByHuman(team): return
-  let finances = game.findFinances(team, club.lastMonth.balance)
-  people.display.tell(game.tellOpinion(team, finances, overflowingTrust in people.kept))
+  let finances = game.findFinances(team, club.lastMonth.profit)
+  people.display.tell(game.tellOpinion(team, finances, people.kept))
 
 proc letBoardsDecide*(people: People) =
   ## Let the boards of all teams, clubs and countries, think about their managers.

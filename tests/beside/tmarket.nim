@@ -84,12 +84,12 @@ proc readDemand(computer: Computer): Contract =
 proc compareContracts(asking: Asking) =
   ## What contract he wants, and whether he would sign for a little less.
   let (id, club) = (asking.player, asking.club)
-  for outlook in Outlook:
+  for term in ContractTerm:
     asking.computer.call(demandContractAt, {eax: int(id), edx: int(club),
-                                             ebx: ord(outlook) + 1, ecx: 0})
+                                             ebx: ord(term) + 1, ecx: 0})
     let wanted = asking.computer.readDemand
     asking.compare("the contract", (wanted.wage, wanted.ends, wanted.bonuses, wanted.clauses),
-                   (let wish = market.demandContract(id, club, outlook);
+                   (let wish = market.demandContract(id, club, term);
                     (wish.wage, wish.ends, wish.bonuses, wish.clauses)))
     var offer = wanted
     offer.wage = wanted.wage * float(int(id) mod mostPart) / wholePart
@@ -97,8 +97,8 @@ proc compareContracts(asking: Asking) =
     let wage = cast[array[2, int32]](offer.wage)
     asking.compare("the answer to an offer",
                    asking.ask(acceptanceAt, {eax: int(id), edx: int(club)}, int(wage[0]),
-                              int(wage[1]), offer.ends.get.year - firstYear, ord(outlook) + 1),
-                   ord(market.acceptsContract(id, club, offer, outlook)))
+                              int(wage[1]), offer.ends.get.year - firstYear, ord(term) + 1),
+                   ord(market.acceptsContract(id, club, offer, term)))
 
 proc compareMinds(asking: Asking) =
   ## Whether a club lets a player go, and whether he wants to.
@@ -196,7 +196,7 @@ proc checkPlans(snapshot: string) =
 
 suite "the transfer market":
   for month in months:
-    let path = stateFolder / "season" / month
+    let path = seasonFolder / month
     test "plans the squads of clubs as in the original in " & month:
       if fileExists(path): checkPlans(path) else: skip()
     test "follows the original's rules in " & month:
@@ -209,15 +209,15 @@ const
   monthsWithMoves = ["1997-08", "1998-01", "1998-04", "1998-06"] ## as recorded by `season`
   moveCount = 60 ## in a month
   rejectedAt = messagePlace
-  marketParts = [(0xF6ED8'u32, 4), (0xA3AF24'u32, 4), (0xF9850'u32, 4000 * 0x15),
-                 (0x585260'u32, 1500 * 0x5BA), (0x1F3DE0'u32, 8000 * 0x168),
-                 (0x19DB78'u32, 30 * 24), (0xA433A8'u32, 0x19)]
+  marketParts = [(randomAt, 4), (dealCountAt, 4), (transferListAt, 4000 * 0x15),
+                 (clubsAt, 1500 * clubSize), (playersAt, 8000 * playerSize),
+                 (careerAt, 30 * seasonSize), (0xA433A8'u32.listed, 0x19)]
     ## the random numbers, how many deals and transfers there are, the transfers, the clubs, the
     ## players, the last career that was looked at and the dearest transfer
   (notTold, nobody) = (-1, 0)
   shownLast = [(videoWindow, 0x10000), (0xADFEE5'u32.listed, 0x80)]
     ## a part of the picture and the pointer, which the original turns while the clubs think
-  lastTribunalAt = 0x19DB85'u32.listed ## of the latest season of a career: did one set the fee?
+  lastTribunalAt = careerAt + 13 ## of the latest season of a career: did one set the fee?
   rejections = ["", "Leeds", "Leeds and Chelsea"]
 
 type Terms = object
@@ -229,12 +229,12 @@ type Terms = object
 proc readMarket(memory: OriginalMemory): string =
   memory.clearUnusedFlags
   result = ""
-  for (start, size) in marketParts: result.add memory.readBytes(start.listed, size)
+  for (start, size) in marketParts: result.add memory.readBytes(start, size)
 
 proc prepareContract(memory: OriginalMemory; wage: float; year: int; rejected: string) =
   ## Put down what the next player signs, and whom he did not want.
   memory.write(contractAt, wage)
-  for i, part in [1, 7, 97, 30, 6, year - 1900, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0]:
+  for i, part in [1, 7, 97, 30, 6, year - firstYear, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0]:
     memory.write(contractAt + 8 + uint32(i), uint8(part))
   memory.writeBytes(rejectedAt, rejected.encode & "\0")
 
@@ -293,7 +293,7 @@ proc finish(pair: Pair) =
 proc setDate(memory: OriginalMemory; day, month, year: int) =
   memory.write(todaysDayAt, uint8(day))
   memory.write(todaysMonthAt, uint8(month))
-  memory.write(todaysYearAt, uint8(year - 1900))
+  memory.write(todaysYearAt, uint8(year - firstYear))
 
 proc offerExchange(memory: OriginalMemory; id: PlayerId; club: ClubId; count: int) =
   ## Make the talks that lead to a transfer in which the club gives some of its players too.
@@ -414,9 +414,8 @@ const
   daysPerMonth = 31
 
 proc setToday(memory: OriginalMemory; date: Date) =
-  const places = [0xA4496C'u32, 0xA4496E'u32, 0xA4496F'u32]
   for i, number in [date.day, date.month, date.year - firstYear]:
-    memory.write(places[i].listed, uint8(number))
+    memory.write(todayAt[i], uint8(number))
 
 proc compareIntervals(computer: Computer) =
   ## Ask on some days of a month about each country, for the time that follows.

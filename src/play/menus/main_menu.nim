@@ -4,7 +4,7 @@ import std/[options, times]
 import ../../sim/[games, lists, teams]
 import ../../sim/clubs/finances
 import ../../sim/managers/boards
-import ../../sim/teams/team_kinds
+import ../../sim/teams/team_search
 import ../../ui/[board_news, competition_menus, credits, display, languages, menus,
                  notices, page_parts]
 import ../../world/[guests, record_books, worlds]
@@ -81,7 +81,7 @@ proc showCompetitions*(menus: Menus) =
     display.show(topicMenuPage(display.lettering, world.game))
     let number = display.ask
     if number == doneTarget: return
-    let topic = CompetitionTopic.clicked(number)
+    let topic = MenuTopic.clicked(number)
     case topic
     of monthlyAwards: display.showMonthlyAwards(world.game, world.listSeasonMonths)
     of annualAwards: display.showAnnualAwards(world.game, world.listSeasonAwards)
@@ -137,8 +137,8 @@ proc showBoard(menus: Menus) =
   let choice = menus.chooseOwnTeam
   if choice.isNone or not game.isLedByHuman(choice.get): return
   let team = choice.get
-  let finances = game.findFinances(team, game.clubs[team].lastMonth.balance)
-  menus.display.tell(game.tellOpinion(team, finances, overflowingTrust in menus.kept))
+  let finances = game.findFinances(team, game.clubs[team].lastMonth.profit)
+  menus.display.tell(game.tellOpinion(team, finances, menus.kept))
 
 proc clearDesk(menus: Menus) =
   ## Forget what earlier pages have left: players who were made up, and offers to managers.

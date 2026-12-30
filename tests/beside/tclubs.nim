@@ -6,8 +6,8 @@ import helpers/[busy_clubs, competition_visits, displays, known_runs, pairs, pla
 import host/[addresses, computer, live_game, processor, slots]
 import io/[bytes, records, season_layouts]
 import original_saves/[game_reader, original_memory]
-import play/doors
-import play/days/[club_days, everybody, season_end]
+import play/[doors, everybody]
+import play/days/[club_days, season_end]
 import play/teams/opened_pages
 import play/transfers/market_days
 import sim/[calendar, teams]
@@ -82,10 +82,10 @@ suite "the days of the clubs of a world":
       Date(day: 28, month: 2, year: 1998), Date(day: 30, month: 11, year: 1997),
       Date(day: 5, month: 7, year: 1998)], callFamous)
   comparedTest "are those of the original when season tickets are sold":
-    compareClubs(stateFolder / "seasons" / "netherlands-belgium-portugal" / "1997-08",
+    compareClubs({netherlands, belgium, portugal}.seasonsFolder / "1997-08",
                  [Date(day: 31, month: 8, year: 1997)])
   comparedTest "are those of the original when all plan the next season":
-    compareClubs(stateFolder / "seasons" / "france-italy-spain" / "1998-05",
+    compareClubs({france, italy, spain}.seasonsFolder / "1998-05",
                  [Date(day: 25, month: 5, year: 1998), Date(day: 31, month: 5, year: 1998)])
   comparedTest "bring the news of deadlines, once for each country":
     check compareDeadlines([Date(day: 13, month: 3, year: 1998),
@@ -102,7 +102,7 @@ suite "deadlines for transfers":
                                           (spain, 21, 5, none(DeadlineNews)),
                                           (spain, 1, 1, some(reopened))]:
       game.today = some(Date(day: day, month: month, year: 1998))
-      let nation = game.leagues[country].nations[0]
+      let nation = game.nationOf(country)
       check game.findDeadlineNews(nation) == some(reopened)
       check game.findDeadlineNews(nation, forgetsReopening = true) == before
 
@@ -114,7 +114,6 @@ suite "deadlines for transfers":
 
 const
   clubInfoAt = 0x79174'u32
-  arsenalClub = ClubId(592)
   juventus = ClubId(1159) ## of a league that is not played
   nobodysClub = ClubId(3)
   step = 47 ## for not looking at all clubs
@@ -158,18 +157,18 @@ suite "the pages of a world about what clubs have done":
   comparedTest "are the original's during a season and after it":
     for month in ["1997-08", "1998-05", "1998-08"]:
       let visit = newVisit(seasonFolder / month)
-      for club in [arsenalClub, brentford, juventus, ClubId(720), ClubId(120)]:
+      for club in [arsenal, brentford, juventus, ClubId(720), ClubId(120)]:
         visit.open(club, lookAround)
       visit.days.close
 
   comparedTest "are the original's when much has happened":
-    for club in [arsenalClub, juventus, nobodysClub]: openBusy(club)
-    openBusy(readFirstGame().leagues[england].nations[0])
+    for club in [arsenal, juventus, nobodysClub]: openBusy(club)
+    openBusy(readFirstGame().nationOf(england))
 
   comparedTest "are the original's for somebody who leads the club and has heard of its records":
     let visit = newVisit(seasonFolder / "1998-05", letLeadLater)
-    check visit.days.noteBest(arsenalClub) > 0
-    visit.open(arsenalClub, lookAround)
+    check visit.days.noteBest(arsenal) > 0
+    visit.open(arsenal, lookAround)
     visit.days.close
 
   test "tell first what is better than ever, but only who leads the club":
@@ -184,8 +183,8 @@ suite "the pages of a world about what clubs have done":
         world.showClubInfo(display, newDoors(), club, allBugs)
         display.count - before
       check countPages(brentford) == 1
-      check (countPages(arsenalClub) > 1) == tells
-      check countPages(arsenalClub) == 1 # as they are no news any more
+      check (countPages(arsenal) > 1) == tells
+      check countPages(arsenal) == 1 # as they are no news any more
 
   comparedTest "have the photo of each ground":
     let visit = newVisit(mainMenu.makePath)
@@ -197,7 +196,7 @@ suite "the pages of a world about what clubs have done":
     let game = readFirstGame()
     let win = ScoreRecord(occasion: Occasion(day: 12, month: 7, season: 1997), goalsFor: 3)
     for (forgetsJuly, year) in [(false, "98"), (true, "97")]:
-      let text = game.describeRecord(arsenalClub, ClubHistory(), SeasonBook(biggestWin: win),
+      let text = game.describeRecord(arsenal, ClubHistory(), SeasonBook(biggestWin: win),
                                      highestWin, ofAllSeasons, forgetsJuly)
       check text.get.occasion.endsWith("Jul " & year)
 
@@ -205,8 +204,7 @@ suite "the pages of a world about what clubs have done":
 # The last day of a season for the books of a world, against the original.
 
 const
-  managerPoints = 0x1EFDCF'u32.listed
-  managerSize = 0x27
+  managerPointsAt = 0x1F'u32 ## in the record of a manager
   lateSeason = 20'u8 ## in which records are news, and the oldest seasons are forgotten
   awardsKept = 14 ## of so many seasons
   season = 1997
@@ -234,7 +232,7 @@ proc earnFame(memory: OriginalMemory) =
   let people = sorted(toSeq(memory.readGame.humans.items).mapIt(int(it.manager)))
   for number, manager in people:
     let place = if number < enough: 2 + 5 * number else: best.high - enough
-    memory.write(managerPoints + uint32(manager * managerSize), int32(best[place].points))
+    memory.write(ManagerId(manager).placeOf.address + managerPointsAt, int32(best[place].points))
 
 proc newDoors(store: GameStore): Doors =
   result = newDoors()

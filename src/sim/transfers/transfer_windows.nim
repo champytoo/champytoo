@@ -1,10 +1,10 @@
 ## Until when players may change clubs in each country, and what managers hear of it.
 
 import std/options
-import ../[calendar, games]
+import ../[calendar, games, teams]
 
 # --- Transfer windows ---
-# Until when players may change clubs in each country.
+# The last day before each deadline, and how often the clubs bid until then.
 
 const
   daily = 1 ## the days between two bids of a club on the last day
@@ -12,17 +12,9 @@ const
   summer = 18
   usual = 28
   hurriedDays = 6
-  newSeasonDay = (7, 16) ## the month and the day from which the next deadline counts
 
-func findCountry(game: Game; nation: ClubId): Option[Country] =
-  ## The country with leagues whose first team it is.
-  for country, league in game.leagues:
-    if league.nations.len > 0 and league.nations[0] == nation: return some(country)
-  none(Country)
-
-func endYear(date: Date): int =
-  ## The year in which a season ends, if the date belongs to it.
-  date.year + (if (date.month, date.day) >= newSeasonDay: 1 else: 0)
+func endYear(date: Date): int = date.seasonOf + 1
+  ## The year in which the season of a date ends.
 
 func lastFriday(date: Date): Date =
   ## That day or the last Friday before it.
@@ -33,7 +25,7 @@ func findDeadline(game: Game; nation: ClubId; date, today: Date): Date =
   ## The last day of the season on which a player can come to a country. In Spain there are two: one
   ## in autumn, and another once half of January is over.
   let year = date.endYear
-  let country = game.findCountry(nation)
+  let country = game.findCountry(some(nation))
   func on(day, month: int; year = year): Date = Date(day: day, month: month, year: year)
   let latest =
     if country.isNone: on(monthDays(year, 2), 2)

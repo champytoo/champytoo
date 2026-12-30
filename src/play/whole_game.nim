@@ -10,13 +10,13 @@ import ../ui/[display, languages]
 import ../world/game_store
 import competitions/competition_pages
 import countries/associations
-import days/[everybody, football_year]
+import days/football_year
 import managers/job_days
 import matches/[arranging, fixtures, match_host, match_show, match_sounds]
 import menus/[game_shelf, main_menu, menus, start]
 import teams/[opened_pages, team_pages]
 import transfers/[other_player, own_player, search, trade]
-import doors, shown_world
+import doors, everybody, shown_world
 from ../sim/managers/manager_tables import BestManager
 from ../world/worlds import World, isEmpty
 
@@ -105,8 +105,8 @@ proc playStep*(parts: GameParts) =
   parts.year.goOn(step)
 
 # --- Whole game ---
-# The whole game, from the first menu until the player quits the program. Whoever quits only their
-# game comes back to the first menu, and all parts are put together anew.
+# If the player only quits their game, they come back to the first menu, and all parts are put
+# together anew.
 
 type
   WholeGame = ref object

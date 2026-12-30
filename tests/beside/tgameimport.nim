@@ -6,11 +6,12 @@ import host/[addresses, computer, devices, live_game, original, original_year, p
              processor, slots]
 import io/game_files
 import original_saves/[original_folder, original_memory, stored_games, world_reader]
-import play/days/[everybody, football_year]
+import play/everybody
+import play/days/football_year
 import play/matches/match_host
 import play/teams/team_pages
 import sim/random
-import ui/[competition_menus, letters, list_pages, menus, page_parts]
+import ui/[competition_menus, list_pages, menus, messages, page_parts]
 import world/game_store
 import world/worlds except Player
 import sim/matches/contests except Place
@@ -201,7 +202,7 @@ proc restoreByOriginal(folder: string): string =
   program.player.save(result)
   program.player.close
 
-proc restoreByPort(folder: string): World =
+proc restoreByChampyToo(folder: string): World =
   ## The game as it comes out of a slot of ChampyToo, with the clubs that the original mixes up.
   let store = newGameStore(newFolder())
   store.keepOther(5, "Small", importGame(
@@ -260,7 +261,7 @@ proc forgetGuests(memory: OriginalMemory) =
 
 proc compareDays(folder: string; lastDay: Date): int =
   ## Returns how many matches there were.
-  let world = restoreByPort(folder)
+  let world = restoreByChampyToo(folder)
   let days = newWorldDays(restoreByOriginal(folder), proc (memory: OriginalMemory) =
     memory.exchangeClubNames
     memory.forgetGuests, created = world)

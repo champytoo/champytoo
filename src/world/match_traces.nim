@@ -8,8 +8,8 @@ import ../ui/names
 import bookkeeping, guests, player_facts, worlds
 
 # --- Match in progress ---
-# The match that is played now. Its rules borrow the game for as long as they work on it. Everybody
-# else sees it as they have left it, once it is taken back.
+# The rules of a match borrow the game for as long as they work on it. Everybody else sees it as
+# they have left it, once it is taken back.
 
 proc noteNames(world: World; contest: Contest) =
   ## Write down who wears each shirt, for reports that somebody reads when he is long gone. Guests
@@ -40,11 +40,11 @@ proc takeBack*(world: World; contest: var Contest) =
   world.random = contest.random
   world.takeBackGame(contest.game)
 
-template withContest*(world: World; place: Stage; misses: set[OldMistake];
+template withContest*(world: World; place: Stage; bugs: set[Bug];
                       contest, action: untyped) =
   ## Let rules work on the match as a `contest`.
   block:
-    var contest {.inject.} = Contest(stage: place, mistakes: misses)
+    var contest {.inject.} = Contest(stage: place, kept: bugs)
     world.lend(contest)
     try: action
     finally: world.takeBack(contest)

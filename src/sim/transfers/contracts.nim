@@ -1,21 +1,20 @@
-## What clubs pay their players, what it takes to let one go, and what the boards say.
+## How contracts begin and end, and what the boards say about money.
 
 import std/math
-import ../[games, random]
+import ../[bugs, games, random]
 import ../clubs/finances
-import bids, market, worth
+import bids, market, wages, worth
 
 # --- Contracts ---
-# What clubs pay their players, and what it takes to let one go.
+# Signing one, what it takes to end one, and how much a board lets its club ask and pay.
 
 const
   daysPerWeek = 7
   compensationShare = 0.5 ## of the wages until the end of a contract
   mostYears* = 8 ## that a contract can last
 
-  # What a board lets a team pay to keep its players.
-  richStanding = 340.0 ## a team that is worse needs more money to be generous
-  fundsPerStanding = 100_000.0
+  # What a board lets a club ask and pay, times what a player is worth and what he demands.
+  mostTimesWorth = 1.9
   mostTimesDemand = 2.0
 
   # When a board minds that a player goes for nothing.
@@ -39,28 +38,26 @@ func contract*(player: Player): Contract =
   Contract(wage: player.wage, joined: player.joined, ends: player.contractEnds,
            bonuses: player.bonuses, clauses: player.clauses, isOver: player.isContractOver)
 
-func replaceContract*(player: var Player; contract: Contract) =
-  ## Forget the one that he has now.
+func takeTerms(player: var Player; contract: Contract) =
   player.wage = contract.wage
-  player.joined = contract.joined
-  player.contractEnds = contract.ends
-  player.bonuses = contract.bonuses
-  player.clauses = contract.clauses
-  player.dueClauses = {}
-  player.isContractOver = contract.isOver
-  player.daysOutOfContract = 0
-  player.hasExtended = false
-
-func sign*(player: var Player; contract: Contract; today: Date) =
-  ## Let a contract that he was offered begin.
-  player.wage = contract.wage
-  player.joined = some(today)
   player.contractEnds = contract.ends
   player.bonuses = contract.bonuses
   player.clauses = contract.clauses
   player.dueClauses = {} # those of the old contract
-  player.isContractOver = false
   player.daysOutOfContract = 0
+
+func replaceContract*(player: var Player; contract: Contract) =
+  ## Forget the one that he has now.
+  player.takeTerms(contract)
+  player.joined = contract.joined
+  player.isContractOver = contract.isOver
+  player.hasExtended = false
+
+func sign*(player: var Player; contract: Contract; today: Date) =
+  ## Let a contract that he was offered begin.
+  player.takeTerms(contract)
+  player.joined = some(today)
+  player.isContractOver = false
   player.offer = none(Contract) # last, as the contract can be this one
 
 func findCompensation*(player: Player; today: Date): float =
@@ -70,35 +67,35 @@ func findCompensation*(player: Player; today: Date): float =
   max(roundDown(weeks * player.wage * compensationShare), player.wage)
 
 func limitPrice*(player: Player; worth: float): float =
-  ## The highest price that a board lets its club ask for a player.
+  ## The highest price that a board lets its club ask for a player: the more he plays, the higher.
   let estimate = roundDown(worth)
-  let settled = 10 + max(0, player.settled) div 10
-  roundDown(min(max(estimate, worth * float(settled) * 0.1), estimate * 1.9))
+  let tenths = 10 + max(0, player.settled) div 10
+  roundDown(min(max(estimate, worth * float(tenths) * 0.1), estimate * mostTimesWorth))
 
 func limitWage*(limit, demanded, funds: float; standing: int): float =
   ## The highest wage that a board allows for a player who demands one. The richer ones always allow
   ## what he wants.
-  let isRich = funds >= (richStanding - float(standing)) * fundsPerStanding
-  min(if isRich: max(demanded, limit) else: limit, demanded * mostTimesDemand)
+  let isGenerous = funds >= standing.fundsToBeGenerous
+  min(if isGenerous: max(demanded, limit) else: limit, demanded * mostTimesDemand)
 
 func limitLoss(standing: int): float =
   ## How much a club of this standing can lose with a player before its board minds.
   max(float(standing) * valuePerStanding - freeValue, leastLimit)
 
-func countLostConfidence*(excess, limit: float; overflows: bool): int =
-  ## How much less a board trusts its manager who has lost so much more than the limit. If the
-  ## number `overflows`, the largest losses cost as little as small ones.
+func countLostConfidence*(excess, limit: float; kept: set[Bug]): int =
+  ## How much less a board trusts its manager who has lost so much more than the limit. With
+  ## `overflowingTrust` the largest losses cost as little as small ones.
   let lost = int(excess * confidencePerLimit / limit)
-  max(if overflows: wrapShort(lost) else: lost, leastConfidenceLoss)
+  max(if overflowingTrust in kept: wrapShort(lost) else: lost, leastConfidenceLoss)
 
 func judgeFreeTransfer*(player: Player; worth: float; standing: int;
-                        overflows: bool): FreeTransfer =
-  ## What the board thinks of losing a player for nothing. For `overflows` see above.
+                        kept: set[Bug]): FreeTransfer =
+  ## What the board thinks of losing a player for nothing.
   let limit = limitLoss(standing)
   let unsurprising = limit * surprisingShare
   func lose(opinion: BoardOpinion; allowed: float): FreeTransfer =
     FreeTransfer(opinion: opinion,
-                 lostConfidence: countLostConfidence(worth - allowed, limit, overflows))
+                 lostConfidence: countLostConfidence(worth - allowed, limit, kept))
   if not player.hasWorkPermit: FreeTransfer(opinion: agreed)
   elif worth > limit: lose(refused, limit)
   elif worth > unsurprising: lose(surprised, unsurprising)
@@ -120,7 +117,7 @@ func mind(market: Market; club: ClubId; loss: float; objection: BoardView): Boar
   if loss <= limit: return BoardAnswer(view: agreed)
   BoardAnswer(view: objection,
               lostConfidence: countLostConfidence(loss - limit, limit,
-                                                  overflowingTrust in market.kept),
+                                                  market.kept),
               scolded: (if market[club].isLedByHuman: some(club) else: none(ClubId)))
 
 func judgePrice(market: Market; deal: Deal; bid: Bid; random: var Random): BoardAnswer =

@@ -83,11 +83,15 @@ proc touchList(display: WindowDisplay) {.gcsafe.} =
       pushTouch(EVENT_FINGER_UP, goal, 360)
     touched[i].store(display.askFor(some(initDuration(seconds = 5))).get(-1))
 
+proc begin(game: Game): GameSession =
+  ## A game without any files.
+  startSession(openGameFiles(newFolder()), Random(state: 1), game)
+
 suite "a window with a game":
   test "lets a finger click on a page, and turn it":
     let window = new GameWindow
     window.openUsual
-    let session = startSession(openGameFiles(newFolder()), Random(state: 1), touchList)
+    let session = begin(touchList)
     check window.play(session).reason == exited
     check [touched[0].load, touched[1].load] == [3, 2]
     window[].close
@@ -95,7 +99,7 @@ suite "a window with a game":
   test "fills the screen when the game asks for it":
     let window = new GameWindow
     window.openUsual
-    let session = startSession(openGameFiles(newFolder()), Random(state: 1), fillTheScreen)
+    let session = begin(fillTheScreen)
     check window.play(session).reason == exited
     check window[].state.fillsScreen and hasSeenWindow.load
     window[].close
@@ -104,7 +108,7 @@ suite "a window with a game":
     let window = new GameWindow
     window.openUsual
     for key in [SCANCODE_DOWN, SCANCODE_RETURN]: pushLetter(key)
-    let session = startSession(openGameFiles(newFolder()), Random(state: 1), computeAfterClick)
+    let session = begin(computeAfterClick)
     check window.play(session).reason == exited
     window[].select(none(Area)) # nothing glows any more
     check window[].colorAt((435, 323)).red > 200 # its upper edge, which is white
@@ -117,7 +121,7 @@ suite "a window with a game":
     for help in [controllerHelp(ControllerLayout()), keyboardHelp]:
       if help != keyboardHelp: pushGamepadButton(GAMEPAD_BUTTON_START, isDown = true)
       else: pushKey(SDLK_RETURN)
-      let session = startSession(openGameFiles(newFolder()), Random(state: 1), typeOneText)
+      let session = begin(typeOneText)
       check window.play(session).reason == exited
       check helpSeen.load == help
     window[].close
@@ -126,7 +130,7 @@ suite "a window with a game":
     let window = new GameWindow
     window.openUsual
     for (game, mayDim) in [(Game(rest), true), (Game(keepMoving), false)]:
-      let session = startSession(openGameFiles(newFolder()), Random(state: 1), game)
+      let session = begin(game)
       check window.play(session, dimsAfter = initDuration(milliseconds = 200)).reason == exited
       check screenSaverEnabled() == mayDim
     window[].close
@@ -136,7 +140,7 @@ suite "a window with a game":
     window.openUsual
     for reason in [exited, left]:
       if reason == exited: pushText("*") else: pushChange(EVENT_QUIT)
-      let session = startSession(openGameFiles(newFolder()), Random(state: 1), playUntilQuit)
+      let session = begin(playUntilQuit)
       check window.play(session).reason == reason
     window[].close
 
@@ -144,7 +148,7 @@ suite "a window that fails":
   test "ends the program only after the game is kept":
     let window = new GameWindow
     window.openUsual
-    let session = startSession(openGameFiles(newFolder()), Random(state: 1), playOnePage)
+    let session = begin(playOnePage)
     var count: cint
     let windows = getWindows(count)
     destroyRenderer(getRenderer(windows[0])) # as if the graphics card was gone

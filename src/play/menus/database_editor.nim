@@ -21,7 +21,8 @@ type
     pages: Pages
 
 const
-  mostNameLetters = 30
+  mostTypedLetters = 30
+  mostClicked = 4 ## A field with so few possible numbers goes on to the next one with each click.
   colorsOfWords = colorWords.toTable
 
 func title(): string = editItem.trName
@@ -41,7 +42,7 @@ proc askForWords(editor: Editor; kind: DatabaseKind): Option[string] =
               of teamRecords: tr"Search Teams"
               of playerRecords: tr"Search Players"
               of managerRecords: tr"Search Managers"
-  editor.display.askForText(TextRequest(title: title, mostLetters: mostNameLetters,
+  editor.display.askForText(TextRequest(title: title, mostLetters: mostTypedLetters,
     prompt: tr"A part of anything that is written there. Nothing finds all"))
 
 func toWord(field, value: string): WordRow =
@@ -172,7 +173,7 @@ proc typeValue(editor: Editor; kind: DatabaseKind; field, before: string;
                rule: FieldRule): Option[string] =
   ## A text or a number that the field can have; none if the player gives up.
   template database: untyped = editor.draft.files[kind]
-  let most = if database.isText(field): min(database.mostLetters(field), mostNameLetters)
+  let most = if database.isText(field): min(database.mostLetters(field), mostTypedLetters)
              else: ($database.mostNumber(field)).len
   var text = before
   result = none(string)
@@ -189,7 +190,7 @@ proc typeValue(editor: Editor; kind: DatabaseKind; field, before: string;
                                      reason = reason))
 
 proc askForValue(editor: Editor; kind: DatabaseKind; row: int; field: string): Option[string] =
-  ## What a field is to have from now on. One with two or three numbers goes on to the next.
+  ## What a field is to have from now on.
   template database: untyped = editor.draft.files[kind]
   let rule = database.ruleOf(kind, field)
   let before = database.show(row, field)
@@ -199,7 +200,7 @@ proc askForValue(editor: Editor; kind: DatabaseKind; row: int; field: string): O
     editor.chooseWord(field, editor.draft.listWords(rule))
   of freeText, date, month: editor.typeValue(kind, field, before, rule)
   of wholeNumber:
-    if rule.numbers.len > 4: editor.typeValue(kind, field, before, rule)
+    if rule.numbers.len > mostClicked: editor.typeValue(kind, field, before, rule)
     else:
       let next = before.parseInt + 1
       some($(if next in rule.numbers: next else: rule.numbers.a))

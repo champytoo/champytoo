@@ -28,8 +28,7 @@ proc readLines*(official: ReadOfficial): seq[CommentLine] =
   official(commentaryFile).readComments
 
 # --- Match show ---
-# Show a match while it is played: what happens, and the comments on it, as fast as the player
-# likes. The match goes the same way when nobody watches.
+# The match goes the same way when nobody watches, unless `changesMatch` is set.
 
 type
   Telling = enum
@@ -68,7 +67,7 @@ const
     shortPause: initDuration(milliseconds = 600), pause: initDuration(milliseconds = 1200),
     longPause: initDuration(milliseconds = 2400)]
   oldSpeedUp = 3 ## The space bar made the original so many times as fast.
-  blinks: array[MatchSpeed, int] = [30, 22, 14, 8]
+  blinks: array[MatchSpeed, int] = [30, 22, 14, 8] ## of a goal
   oldBlinks = 30 ## The original blinks as long when it is fast.
   blinkTime = initDuration(milliseconds = 107)
     ## The original waits for 60, but by the clock of DOS, which only moved every 55: so most blinks

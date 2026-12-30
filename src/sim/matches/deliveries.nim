@@ -47,7 +47,7 @@ proc save(contest: var Contest; slip: Slip; keeper: int; height: Height; margin:
   let side = slip.side.other
   template tally: untyped = contest.team(side).appearances[keeper].tallies[saves]
   inc tally.tried
-  tally.done += 1 + 4 - ord(save)
+  tally.done += 1 + ord(high(Save)) - ord(save) # the better the save, the more it counts
   contest.report(Event(kind: shotSaved, side: side, shirt: keeper, height: height, save: save,
                        restart: slip.restart))
   if save == parry: return playOn
@@ -114,8 +114,8 @@ proc drop*(contest: var Contest; ball: var Ball) =
   ball.restart = looseBall
   ball.delivery = passToFeet
   ball.chance = goodChance
-  let right = contest.random.below(2)
-  ball.target = Zone(18 + right + 4 * contest.random.below(2))
+  let column = contest.random.below(2) + 1
+  ball.target = zoneAt(lastRow - 1 + contest.random.below(2), column)
   ball.impetus = looseImpetus
 
 proc concedeCorner*(contest: var Contest; side: MatchSide) =
@@ -136,15 +136,15 @@ proc reportStop*(contest: var Contest; ball: Ball; shirt: Option[int]; task: Tas
 
 proc takePenalty*(contest: var Contest; side: MatchSide; duel: Duel): Restart =
   ## Somebody takes a penalty, again if he has to.
-  const restarts = Zone(23)
+  const penaltySpot = Zone(23)
   let taker = contest.findPenaltyTaker(side, isShootout = false, {})
   if taker.isNone: return kickOffAfterGoal
   # What came before the foul makes no kick harder, as in a shoot-out. In the original it does, and
   # a number that is too large for 8 bits makes the kick easier.
-  let difficulty = if penaltiesByDuel in contest.mistakes: wrapByte(duel.closeness) else: 0
+  let difficulty = if penaltiesByDuel in contest.kept: wrapByte(duel.closeness) else: 0
   result = penaltyKick
   while result == penaltyKick:
-    result = contest.shoot(Shot(side: side, shirt: taker.get, attempt: passedTo, zone: restarts,
+    result = contest.shoot(Shot(side: side, shirt: taker.get, attempt: passedTo, zone: penaltySpot,
                                 restart: penaltyKick, difficulty: difficulty))
 
 proc checkFoul*(contest: var Contest; ball: Ball; duel: Duel; task: Task): Restart =
@@ -172,8 +172,9 @@ func defenseTask*(delivery: Delivery): Task =
 
 proc finish(contest: var Contest; ball: Ball; duel: Duel): Restart =
   ## The attack ends with a shot, or a defender puts the ball towards his own goal.
+  const slipsOnceIn = 100
   let isSafe = ball.restart == looseBall or ball.delivery.isAlone or
-    not contest.random.isOneIn(100)
+    not contest.random.isOneIn(slipsOnceIn)
   if isSafe:
     contest.shoot(Shot(side: ball.side, shirt: duel.man.get, passer: ball.passer,
                        beaten: duel.opponent, attempt: ball.findAttempt, zone: ball.start,

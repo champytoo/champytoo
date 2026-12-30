@@ -4,9 +4,9 @@ import std/[algorithm, options, os, sequtils, strutils]
 import helpers/[displays, folders, invented_worlds, suites]
 import io/[bytes, game_files]
 import original_saves/[original_folder, stored_games]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/[cups, groups, organizer]
-import play/days/[everybody, football_year]
+import play/days/football_year
 import sim/[calendar, random, teams]
 import sim/competitions/former_cups
 import sim/countries/tournaments
@@ -31,6 +31,9 @@ const
   europeNumber = 1103
   sentence = "0001A<T>Kick-off"
   (league, angloItalianCup, europeanGroups) = (0, 1, 2)
+  (competitionSize, tablesAt, winPointsAt, roundsAt) = (0x7BC, 0x37, 0x3A, 0x65E)
+  noRound = '\xFF' ## after the last one
+  (tableSize, firstLine, lineSize) = (0x711, 8, 72)
   sheet = (at: 0x344, size: 1056, matches: 0x41E) ## with the matches of a day
 
 type
@@ -128,33 +131,32 @@ func store(record: string; names: openArray[string]; program: Program): string =
 
 func storeLeague(program: Program): string =
   ## Its table is the first one.
-  result = newString(0x7BC)
-  result[0x37] = '\1' # tables
-  result[0x3A] = '\3' # points for a win
-  result[0x65E] = '\xFF' # It has no rounds.
+  result = newString(competitionSize)
+  (result[tablesAt], result[winPointsAt], result[roundsAt]) = ('\1', '\3', noRound)
   result = result.store(["FCP", "EPR", "Premier", "Premier League"], program)
 
 func storeAngloItalianCup(): string =
   ## Two clubs are in it.
   const entrants = [adaTown, babbage]
-  result = newString(0x7BC)
+  result = newString(competitionSize)
   for line, club in entrants: result.write(0x40 + 2 * line, int16(club))
   result[0x130] = char(entrants.len)
-  result[0x65E] = '\x2A' # a match in the groups
-  result[0x65E + 7] = '\xFF' # Nothing comes after it.
+  result[roundsAt] = '\x2A' # a match in the groups
+  result[roundsAt + 7] = noRound
   result = result.store(["AIC", "EAC", "Ang/Ita Cup", "Anglo-Italian Cup"], from9596)
 
 func storeEuropeanGroups(): string =
   ## Two groups, with the second table and the third.
-  result = newString(0x7BC)
-  for (place, value) in [(0x14, 3), (0x37, 2), (0x39, 1), (0x3A, 3)]: result[place] = char(value)
-  result[0x65E] = '\xFF'
+  result = newString(competitionSize)
+  for (place, value) in [(0x14, 3), (tablesAt, 2), (0x39, 1), (winPointsAt, 3)]:
+    result[place] = char(value)
+  result[roundsAt] = noRound
   result = result.store(["ECQ", "ECQ", "E/Champ", "Qualifying"], from9596)
 
 func storeTable(): string =
   ## Ada Town has won at home, 3-1.
-  const (firstLine, lineSize, clubs) = (8, 72, 25)
-  result = newString(0x711)
+  const clubs = 25
+  result = newString(tableSize)
   result[2] = '\2' # clubs
   result[3] = '\2' # matches for each in the season
   for line, club in [adaTown, babbage]:
@@ -168,10 +170,11 @@ func storeTable(): string =
 
 func storeGroup(points: int): string =
   ## A group in which the second has so many points, and has to play for its place.
-  const (secondLine, inPlayoffs) = (8 + 72, 3)
-  result = newString(0x711)
+  const (secondLine, inPlayoffs) = (firstLine + lineSize, 3)
+  result = newString(tableSize)
   result[2] = '\2'
-  for line, team in [englishTeam, dutchTeam]: result.write(8 + 72 * line, int16(team))
+  for line, team in [englishTeam, dutchTeam]:
+    result.write(firstLine + line * lineSize, int16(team))
   result[secondLine + 2] = char(inPlayoffs)
   result[secondLine + 7] = char(points)
 
@@ -182,7 +185,7 @@ func storeCompetitions(program: Program): string =
   if program == from9596:
     competitions.add [storeAngloItalianCup(), storeEuropeanGroups()]
     tables.add [storeGroup(points = 4), storeGroup(points = 9)]
-  counted(competitions) & tables.join & newString((tableCount - tables.len) * 0x711)
+  counted(competitions) & tables.join & newString((tableCount - tables.len) * tableSize)
 
 func storeCalendar(program: Program): string =
   ## With 95/96, two matches of the Anglo-Italian Cup in October, one of them played.
@@ -413,9 +416,7 @@ suite "a season that 96/97 began":
   let year = world.newPeople(display).newWorldYear(doors)
   template game: untyped = world.game
   proc playUntil(date: Date) =
-    while game.today.get < date:
-      try: year.playStep
-      except UnfinishedStep: year.goOn(year.nextStep.get)
+    year.playUntil(proc (step: DayStep): bool = game.today.get >= date)
 
   year.goOnAfterStart(isSavedGame = false)
   playUntil(game.today.get.dayAfter)

@@ -1,7 +1,7 @@
 ## The records of clubs: the list of them, and the news of a new one.
 
 import std/[options, strutils]
-import ../sim/[clubs, games, teams]
+import ../sim/[clubs, football_year, games, teams]
 import ../sim/clubs/[club_history, club_records]
 import display, languages, match_news, names, wording
 
@@ -14,10 +14,7 @@ type
   RecordText* = object
     what*, occasion*: string
 
-const
-  indent = "  "
-  lastMonthOfSeason = 7
-  lastDayOfSeason = 15 ## of that month
+const indent = "  "
 
 func describeTime(day, month, year: int; span: RecordSpan): string =
   ## The day of this season, or the month with its year.
@@ -29,8 +26,8 @@ func describeTime(day, month, year: int; span: RecordSpan): string =
 func yearOf(occasion: Occasion; forgetsJuly: bool): int =
   ## The year of a match. The original forgot for some records that a season can go on in July, as
   ## with a World Cup.
-  let isSecondYear = occasion.month < lastMonthOfSeason or
-    occasion.month == lastMonthOfSeason and occasion.day <= lastDayOfSeason and not forgetsJuly
+  let isSecondYear = if forgetsJuly: occasion.month < yearEnd.month
+                     else: (occasion.month, occasion.day) <= (yearEnd.month, yearEnd.day)
   occasion.season + ord(isSecondYear)
 
 func describe(game: Game; occasion: Occasion; span: RecordSpan; forgetsJuly = false): string =
@@ -74,8 +71,7 @@ func describe(game: Game; history: ClubHistory; record: FeeRecord; isSale: bool;
                        else: tr("From {club} / {date}", club = club, date = date))
 
 func isSet(book: SeasonBook; record: ClubRecord): bool =
-  ## Is there such a record yet? Without one, its year is the first one that the game knows.
-  const noYear = 1900
+  ## Is there such a record yet?
   case record
   of highestCrowd: book.records.crowds.biggest.occasion.season != noYear
   of lowestCrowd: book.records.crowds.smallest.occasion.season != noYear

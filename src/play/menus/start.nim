@@ -129,7 +129,7 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     return true
 
 # --- Start ---
-# From the start of the program to a game that can be played.
+# The first menu, and what the player can do there before a game is open.
 
 proc chooseStart(menus: Menus; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.

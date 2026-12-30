@@ -14,10 +14,10 @@ import sim/transfers/search
 import ui/search
 import sim/transfers/transfers as lists
 import play/days/club_days except Player
-import play/days/everybody except Player
+import play/everybody except Player
 import play/transfers/search except Player
 import world/worlds except Player
-from ui/letters import yesTarget
+from ui/messages import yesTarget
 from ui/page import textStroke
 from helpers/walks import arsenal, barcelona
 
@@ -156,17 +156,15 @@ const
   shortlistCount = 16
   firstListed = 100 ## a player on the shortlist, and how far apart the others are
   listedStep = 601
-  # Offers for players: how many have one, and for each the player, who offers, and how many do.
-  bidSize = 0x341
+  # The deals about players: of each the player, who offers, and how many do.
+  dealSize = 0x341
   bidderAt = 7
   bidderCountAt = 0x340
-
-proc waitForPlayer*(memory: OriginalMemory) = memory.write(settingUpAt, 1'u8)
 
 proc addBid(memory: OriginalMemory; player: int) =
   ## Let Arsenal have made an offer for a player.
   let count = memory.read(dealCountAt, int16)
-  let start = dealsAt + uint32(count * bidSize)
+  let start = dealsAt + uint32(count * dealSize)
   memory.write(start, int16(player))
   memory.write(start + bidderAt, int16(arsenal))
   memory.write(start + bidderCountAt, 1'u8)
@@ -377,7 +375,7 @@ suite "the talks of a world":
           if month == "1998-03": memory.letLastDayCome, path).passDays(realDays, month)
 
   comparedTest "go on elsewhere when nobody plays":
-    newDealing(path = stateFolder / "seasons" / "france-italy-spain" / "1997-08").passDays(
+    newDealing(path = {france, italy, spain}.seasonsFolder / "1997-08").passDays(
       realDays, "elsewhere")
 
 # --- The search for players ---

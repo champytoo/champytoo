@@ -8,7 +8,7 @@
 ## `original_folder.nim`.
 
 import ../io/[bytes, season_layouts]
-import stored_games
+import fixture_reader, game_reader, stored_games
 
 # --- Fields ---
 # What becomes of a part of a record.
@@ -108,7 +108,7 @@ const
     sums(0x0, 0x0), keep(0x4, 0x8, 2), narrow(0x6, 0xA), keep(0x8, 0xB, 2), narrow(0xA, 0xD),
     keep(0xC, 0xE, 11)]) ## of a contract
   ban = Shape(before: 10, now: 9, fields: @[keep(0x0, 0x0, 6), narrow(0x6, 0x6), keep(0x8, 0x7, 2)])
-  player = Shape(before: 0x151, now: 0x168, fields: @[
+  player = Shape(before: 0x151, now: playerTable.size, fields: @[
     keep(0x8, 0x8, 2), narrow(0xA, 0xA, 3), keep(0x10, 0xD, 9), narrow(0x19, 0x16),
     keep(0x1B, 0x17, 17), sums(0x47, 0x44), keep(0x4B, 0x4C, 2), narrow(0x4D, 0x4E),
     keep(0x4F, 0x4F, 2), narrow(0x51, 0x51), keep(0x53, 0x52, 13), keep(0x78, 0x79, 1),
@@ -118,12 +118,13 @@ const
     keep(0xDF, 0xF8, 10), # Behind it is how well he marks, which nobody asks for any more.
     keep(0xE9, 0x102, 34), keep(0x10B, 0x124, 66), narrow(0x14D, 0x166, 2)] &
     terms.within(0x60, 0x5F) & ban.within(0xB2, 0xCF, 3))
-  manager = Shape(before: 0x27, now: 0x27, fields: @[
+  manager = Shape(before: 0x27, now: managerTable.size, fields: @[
     keep(0x8, 0x8, 16), narrow(0x1A, 0x18), # his reputation
     narrow(0x18, 0x1A), narrow(0x18, 0x1B), # He was as good at motivating as at judging.
     keep(0x1C, 0x1C, 1), keep(0x1F, 0x1F, 8)] & habits(0x1D, 0x1D))
-  human = Shape(before: 0x89B, now: 0x11FB, fields: @[
-    keep(0x0, 0x0, 2 + 2 * 1100), keep(0x89A, 0x11FA, 1)])
+  human = Shape(before: 0x89B, now: humanTable.size, fields: @[
+    keep(0x0, 0x0, 2 + 2 * 1100), # at the end two bytes about each club
+    keep(0x89A, 0x11FA, 1)])
   careerSeason = Shape(before: 22, now: 24, fields: @[
     narrow(0x0, 0x0), keep(0x2, 0x1, 4), sums(0x6, 0x5), keep(0xA, 0xD, 7), narrow(0x11, 0x14),
     keep(0x13, 0x15, 3)])
@@ -147,7 +148,7 @@ const
     feat.within(0x9F, 0xDB) & feat.within(0xA6, 0xE5) & feat.within(0xB6, 0xFB) &
     feat.within(0xBD, 0x105) & dearest.within(0xD3, 0x121, 2))
   scout = Shape(before: 3, now: 2, fields: @[keep(0x0, 0x0, 1), narrow(0x1, 0x1)])
-  club = Shape(before: 0x41C, now: 0x5BA, fields: @[
+  club = Shape(before: 0x41C, now: clubTable.size, fields: @[
     keep(0x10, 0x1C, 2), Field(kind: region, before: 0x12, now: 0x1E, count: 1),
     keep(0x13, 0x1F, 33), keep(0x36, 0x42, 2), keep(0x38, 0x45, 10), noOne(0x51, 2),
     keep(0x42, 0x53, 4), sums(0x46, 0x57), keep(0x4A, 0x67, 3), keep(0x4D, 0x6B, 89),
@@ -160,7 +161,7 @@ const
 # --- Competitions ---
 
 const
-  competition = Shape(before: 0x7BC, now: 0x7D4, fields: @[
+  competition = Shape(before: 0x7BC, now: competitionTable.size, fields: @[
     keep(0x14, 0x1C, 4), sums(0x18, 0x20, 4), keep(0x28, 0x40, 0x794)])
   tableLine = Shape(before: 72, now: 66, fields: @[
     keep(0x0, 0x0, 7), narrow(0x7, 0x7, 2), keep(0xB, 0x9, 3), narrow(0xE, 0xC, 4),
@@ -197,7 +198,7 @@ const
     awardsOf(playedCountries[0]) & awardsOf(playedCountries[1]))
   monthAwards = Shape(before: 16, now: 192, fields: @[
     keep(0x0, 16 * playedCountries[0], 16), keep(0x0, 16 * playedCountries[1], 16)])
-  transfer = Shape(before: 17, now: 21, fields: @[
+  transfer = Shape(before: 17, now: transferTable.size, fields: @[
     keep(0x0, 0x0, 11), sums(0xB, 0xB), keep(0xF, 0x13, 2)])
   exchange = Shape(before: 33, now: 39, fields: @[keep(0x0, 0x0, 4), sums(0x4, 0x4)] &
     terms.within(0x8, 0xC)) ## of a player who is offered instead of money
@@ -212,7 +213,7 @@ const
 const
   appearance = Shape(before: 44, now: 51, fields: @[
     keep(0x0, 0x0, 2), widen(0x2, 0x2, 2), keep(0x6, 0xA, 30), keep(0x24, 0x2B, 8)])
-  report = Shape(before: 0x700, now: 0x887, fields: @[
+  report = Shape(before: 0x700, now: matchSize, fields: @[
     keep(0x0, 0x0, 10), keep(0xA, 0x21, 30), keep(0x5A8, 0x69F, 176), keep(0x6F4, 0x87B, 12)] &
     appearance.within(0x28, 0x3F, 32))
   (zonesBefore, zonesNow, zoneLists) = (0x658, 0x74F, 6) ## three for each side
@@ -248,16 +249,11 @@ const
   (transferCount, transferRoom) = (2000, 4000)
   noText = "\0\0"
 
-func takeText(source: var Cursor): string =
-  ## With its length in front of it.
-  result = source.takeBytes(sizeof(uint16))
-  result.add source.takeBytes(int(result.read(0, uint16)))
-
 func takeTable(source: var Cursor; texts: int; shape: Shape): string =
   ## Records with their number in front of them, and each with so many texts in front of it.
   result = source.takeBytes(sizeof(uint16))
   for _ in 1 .. int(result.read(0, uint16)):
-    for _ in 1 .. texts: result.add source.takeText
+    for _ in 1 .. texts: result.add source.takeStoredText
     result.add source.takeRecords(1, shape)
 
 func takeNames(source: var Cursor): string =
@@ -269,17 +265,15 @@ func takeNames(source: var Cursor): string =
   let count = int(source.takeNumber(uint16))
   result = newString(sizeof(uint32))
   result.write(0, uint32(count))
-  for _ in 1 .. count: result.add source.takeText & source.takeRecords(1, record)
+  for _ in 1 .. count: result.add source.takeStoredText & source.takeRecords(1, record)
   result.add source.takeRecords(nameCount, position, nameRoom)
 
 func takeFacts(source: var Cursor): string =
   ## The date, the clock, and which country is played.
   const (beforePlayed, playedNow, hostGrounds) = (429, 9, 20)
-  var priceLevel = newString(sizeof(float64))
-  priceLevel.write(0, 1.0) # by which all prices are multiplied, in every game of version 2.93
   result = source.takeBytes(beforePlayed) & source.takeBytes(2)
   result.add newString(playedNow - 2) & source.takeBytes(source.left)
-  result.add "\0" & priceLevel & newString(hostGrounds) & "\0"
+  result.add "\0" & usualPriceLevel() & newString(hostGrounds) & "\0"
 
 func takeCalendar(source: var Cursor): string =
   const (beforeSheets, days) = (0x344, 32 * 13)
@@ -301,9 +295,9 @@ func takeClubs(source: var Cursor): string =
   const (positionSize, dearestSize) = (sizeof(uint16), 25)
   result = source.takeBytes(sizeof(uint16))
   for _ in 1 .. int(result.read(0, uint16)):
-    let (shortName, longName) = (source.takeText, source.takeText)
+    let (shortName, longName) = (source.takeStoredText, source.takeStoredText)
     result.add longName & shortName & shortName & longName & noText
-    result.add source.takeText & source.takeText # the town and the ground
+    result.add source.takeStoredText & source.takeStoredText # the town and the ground
     result.add source.takeRecords(1, club)
   result.add source.takeBytes(clubCount * positionSize)
   result.add newString((clubRoom - clubCount) * positionSize + dearestSize)

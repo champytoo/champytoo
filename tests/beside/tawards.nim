@@ -3,16 +3,18 @@
 import std/[options, os, sequtils]
 import helpers/[known_runs, menu_days, pairs, player, prepared_teams, states, suites, world_days]
 import host/[addresses, live_game, processor]
+import io/season_layouts
 import original_saves/[competition_reader, original_memory]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/competition_pages
-import play/days/[awards, everybody, football_year]
+import play/days/[awards, football_year]
 import play/teams/[opened_pages, team_pages]
 import sim/competitions/awards
 import sim/teams/squads
 import world/record_books
 import sim/competitions/standings as tables
 import sim/games except Player
+import sim/teams except Player
 import world/worlds except Player
 from helpers/walks import appoint, brentford, chelsea
 
@@ -81,7 +83,6 @@ const
   entriesAt = 0x8D'u32 ## in the record of a player, a byte for each competition
   divisionCount = 0x40
   thisSeasonAt = 0xA3B62C'u32.listed
-  awardsSize = 0x685'u32
   monthlyAt = 0x10E070'u32.listed
   nameCount = 20000
   leagueChoices* = [@[england], @[scotland, england], @[italy, spain],
@@ -99,7 +100,7 @@ proc letPlay*(memory: OriginalMemory; countries: seq[Country]) =
   for id, club in game.clubs:
     if club.division.isNone or club.division.get notin game.leagues[england].divisions: continue
     var changed = club
-    changed.nation = some(game.leagues[countries[int(id) mod countries.len]].nations[0])
+    changed.nation = some(game.nationOf(countries[int(id) mod countries.len]))
     memory.writeClub(id, changed)
   for i in 0 ..< divisionCount:
     let place = competitionNumbersAt + uint32(i)
@@ -129,7 +130,7 @@ proc fillSeasons*(memory: OriginalMemory) =
   memory.write(firstSeasonAt, uint8(year - 12))
   memory.fillAwards(thisSeasonAt, year)
   for n in 1 .. 14:
-    if n != 4: memory.fillAwards(pastAwardsAt + uint32(n - 1) * awardsSize, year - n)
+    if n != 4: memory.fillAwards(pastAwardsAt + uint32((n - 1) * annualAwardsSize), year - n)
 
 proc fillMonths*(memory: OriginalMemory) =
   ## Let every month have winners, but not in Germany nor in some divisions.

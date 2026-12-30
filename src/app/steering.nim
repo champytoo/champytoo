@@ -173,6 +173,7 @@ type
 
 const
   swipeLength = 60 ## of the picture's pixels
+  swipeSlope = 2 ## A swipe goes more than so many times as far aside as up or down.
   restReach = 15 ## A finger is never quite still.
   restTime = 0.5 ## seconds
 
@@ -200,7 +201,7 @@ func decide(finger: var Fingertip; touch: Touch; page: ShownPage): seq[PlayerEve
     let place = MouseState(x: finger.start.x, y: finger.start.y)
     return if touch.isDown or touch.isTaken: @[] else: place.click(leftButton)
   if finger.drags: return @[finger.hold(leftButton), finger.toMouse(touch)]
-  if touch.isAtEdge or abs(aside) < swipeLength or abs(aside) <= 2 * abs(along): return @[]
+  if touch.isAtEdge or abs(aside) < swipeLength or abs(aside) <= swipeSlope * abs(along): return @[]
   finger.state = isDone
   @[page.meaningOfSwipe(isToRight = aside > 0).begin]
 

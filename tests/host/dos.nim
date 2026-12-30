@@ -73,6 +73,8 @@ const
   paletteIndexPort = 0x3C8
   palettePort = 0x3C9
   statusPort = 0x3DA
+  (diAt, axAt, esAt) = (0x0'u32, 0x1C'u32, 0x22'u32)
+    ## Where these registers are in memory, when the program asks for a service in real mode.
 
 proc serveVideo*(computer: Computer) =
   ## Answer interrupt 10h.
@@ -92,11 +94,11 @@ proc serveVideo*(computer: Computer) =
 proc describeVideo*(computer: Computer; registers: Address): bool =
   ## Answer the questions about graphics modes, which the program asks in real mode with its
   ## registers in memory at `registers`. False if it is another question.
-  let segment = computer.memory.read(registers + 0x22, uint16)
-  let answer = 16 * segment.uint32 + computer.memory.read(registers, uint16)
+  let segment = computer.memory.read(registers + esAt, uint16)
+  let answer = 16 * segment.uint32 + computer.memory.read(registers + diAt, uint16)
   proc writeWords(address: Address; words: varargs[uint16]) =
     for i, word in words: computer.memory.write(address + 2 * uint32(i), word)
-  case computer.memory.read(registers + 0x1C, uint16)
+  case computer.memory.read(registers + axAt, uint16)
   of 0x4F00:
     computer.memory.writeBytes(answer, "VESA")
     writeWords(answer + 4, 0x102)
@@ -105,7 +107,7 @@ proc describeVideo*(computer: Computer; registers: Address): bool =
     writeWords(answer, 0x1B, 7, 64, 64, uint16(videoWindow div 16), 0, 0, 0, pictureWidth,
                pictureWidth, pictureHeight, 0x1008, 0x0801, 1)
   else: return false
-  computer.memory.write(registers + 0x1C, uint16(vesaSuccess))
+  computer.memory.write(registers + axAt, uint16(vesaSuccess))
   true
 
 proc writePort*(computer: Computer; port: uint32; size: int; value: uint32) =
@@ -150,6 +152,7 @@ type DosError = enum
 const
   firstHandle = 5
   plainFile = 0
+  ordinaryFile = 0x20 ## the attributes of a file that is neither hidden nor a folder
   screenDevice = 0x80D3
   dosExtender = 0x4734FFFF ## how DOS/4GW says that it is there
 
@@ -222,20 +225,24 @@ proc deleteFile(computer: Computer) =
   if not computer.disk.delete(computer.currentName): computer.fail(notFound)
 
 proc readAttributes(computer: Computer) =
-  if computer.disk.findPath(computer.currentName).isSome: computer.cpu[cx] = 0x20
+  if computer.disk.findPath(computer.currentName).isSome: computer.cpu[cx] = ordinaryFile
   else: computer.fail(notFound)
 
 proc findFirst(computer: Computer) =
   ## Look for a file by its exact name.
+  const
+    (attributesAt, sizeAt, nameAt) = (0x15'u32, 0x1A'u32, 0x1E'u32) ## in what DOS answers
+    longestName = 12
   let path = computer.disk.findPath(computer.currentName)
   if path.isNone:
     computer.fail(noMoreFiles)
     return
-  let answer = computer.searchResult + 0x15
+  let answer = computer.searchResult
   let name = path.get.extractFilename.toUpperAscii
-  computer.memory.writeBytes(answer, "\x20\0\0\x21\x2A") # attributes, time and date
-  computer.memory.write(answer + 5, uint32(getFileSize(path.get)))
-  computer.memory.writeBytes(answer + 9, name[0 ..< min(name.len, 12)] & "\0")
+  computer.memory.writeBytes(answer + attributesAt,
+                             char(ordinaryFile) & "\0\0\x21\x2A") # with a time and a date
+  computer.memory.write(answer + sizeAt, uint32(getFileSize(path.get)))
+  computer.memory.writeBytes(answer + nameAt, name[0 ..< min(name.len, longestName)] & "\0")
 
 proc readDate(computer: Computer) =
   let date = computer.clock.date
@@ -255,10 +262,10 @@ proc readTime(computer: Computer) =
 
 proc readFreeSpace(computer: Computer) =
   ## Plenty of room on the disk.
-  computer.cpu[ax] = 64
-  computer.cpu[bx] = 0x7FFF
-  computer.cpu[cx] = 512
-  computer.cpu[dx] = 0xFFFF
+  computer.cpu[ax] = 64 # sectors in a cluster
+  computer.cpu[bx] = 0x7FFF # clusters that are free
+  computer.cpu[cx] = 512 # bytes in a sector
+  computer.cpu[dx] = 0xFFFF # clusters in all
 
 proc allocateParagraphs(computer: Computer) =
   let address = computer.memory.allocate(computer.cpu[ebx] * 16)

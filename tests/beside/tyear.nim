@@ -6,7 +6,8 @@ import helpers/[displays, known_runs, lone_days, new_worlds, original_alone, pre
 import host/[addresses, computer, live_competitions, live_game, original_year, page_display,
              processor]
 import original_saves/original_memory
-import play/days/[everybody, football_year, season_end]
+import play/everybody
+import play/days/[football_year, season_end]
 import sim/[lists, players]
 import ui/lettering
 import sim/games except Player
@@ -125,7 +126,6 @@ suite "the days of a world":
 const
   pointsAt = [0x1F'u32, 0x23]
   cancelledAt = 0xD9'u32 ## in a club
-  closeSeasonAt = 0xA44971'u32.listed
   firstDay = Date(year: 1998, month: 7, day: 16)
   newLeagues = {netherlands, belgium, portugal}
 
@@ -135,7 +135,7 @@ proc giveTraces(memory: OriginalMemory) =
     for start in pointsAt:
       memory.write(ManagerId(number).placeOf.address + start, int32(number + 9))
   for id in memory.readGame.clubs.ids: memory.write(id.placeOf.address + cancelledAt, 1'u8)
-  memory.write(closeSeasonAt, 1'u8)
+  memory.write(isCloseSeasonAt, 1'u8)
 
 proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
   ## Compare the steps that only the first day of a season has, or that have most to do then.
@@ -194,9 +194,7 @@ suite "whole days of a world":
 # --- Season ends ---
 # Players, managers and clubs to whom a lot happens at the end of a season.
 
-const
-  isCloseSeasonAt = 0xA44971'u32.listed
-  (crowdCountAt, crowdSumAt) = (0x3D1'u32, 0x3D2'u32)
+const (crowdCountAt, crowdSumAt) = (0x3D1'u32, 0x3D2'u32)
 
 func listOldest(game: Game): seq[PlayerId] =
   ## Those who will soon stop.

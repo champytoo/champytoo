@@ -1,25 +1,24 @@
-## What the original gets wrong in matches, and ChampyToo does not.
+## What the original gets wrong in matches, and ChampyToo does not. There is no original behind
+## these games.
 
 import std/[math, options, sequtils]
 import helpers/[invented_worlds, suites]
 import sim/[players, teams]
-import sim/matches/[deliveries, duels, fouls, match_tasks, pitch, shots]
+import sim/matches/[deliveries, duels, fouls, match_tasks, pitch, shots, team_sheets]
 import sim/players/skills
-import sim/teams/[formations, team_sheets]
+import sim/teams/formations
 import sim/matches/contests
 
 # --- Balance ---
-# What the original gets wrong about the balance of matches, and ChampyToo does not. There is no
-# original behind these games.
 
 const
   tries = 1000
   midfield = 13 ## a place
   inFront = Zone(22) ## of the goal
 
-proc findCondition(age: int; mistakes: set[OldMistake]): int =
+proc findCondition(age: int; kept: set[Bug]): int =
   ## The condition of a whole team after a match, if all are of one age and have much stamina.
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   for shirt in 1 .. lineupSize:
     template player: untyped = contest.wearerOf(homeSide, shirt)
     player.born.year = contest.game.today.get.year - age
@@ -28,9 +27,9 @@ proc findCondition(age: int; mistakes: set[OldMistake]): int =
   contest.playToEnd
   team.mapIt(contest.game.players[it].condition).sum
 
-proc countBlame(mistakes: set[OldMistake]): int =
+proc countBlame(kept: set[Bug]): int =
   ## What counts against the goalkeeper after many shots, besides those that he has saved.
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   for _ in 1 .. tries:
     discard contest.shoot(Shot(side: homeSide, shirt: lineupSize, attempt: fromAfar,
                                zone: centerSpot, restart: playOn))
@@ -38,9 +37,9 @@ proc countBlame(mistakes: set[OldMistake]): int =
   let tally = contest.team(awaySide).appearances[contest.findGoalkeeper(awaySide)].tallies[saves]
   tally.tried - contest.team(homeSide).appearances[lineupSize].tallies[Deed.shots].done
 
-proc countChances(zone: Zone; mistakes: set[OldMistake]): int =
+proc countChances(zone: Zone; kept: set[Bug]): int =
   ## How often a foul here gives a free kick near the goal.
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   contest.wearerOf(awaySide, lineupSize).attributes[dirtiness] = mostSkill
   result = 0
   for _ in 1 .. 20 * tries:
@@ -50,10 +49,10 @@ proc countChances(zone: Zone; mistakes: set[OldMistake]): int =
     for appearance in contest.match.teams[awaySide].appearances.mitems:
       appearance = Appearance(status: appearance.status)
 
-proc countPenaltyGoals(resistance: int; mistakes: set[OldMistake]): int =
+proc countPenaltyGoals(resistance: int; kept: set[Bug]): int =
   ## How many penalties go in after a foul against somebody who met so much resistance.
   let duel = Duel(strength: 100, resistance: resistance)
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   for _ in 1 .. tries: discard contest.takePenalty(homeSide, duel)
   contest.team(homeSide).goals
 
@@ -65,19 +64,19 @@ proc steadyEveryone(contest: var Contest; leader: int) =
     (player.ability, player.potential) = (100, 200)
   contest.wearerOf(homeSide, leader).attributes[influence] = mostSkill
 
-proc measureTeam(leader: int; mistakes: set[OldMistake]): int =
+proc measureTeam(leader: int; kept: set[Bug]): int =
   ## How good the first shirts are on many days, with a leader who wears this one.
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   contest.steadyEveryone(leader)
   result = 0
   for _ in 1 .. tries div 4:
     contest.prepare(homeSide)
     for shirt in 1 .. 5: result += contest.team(homeSide).appearances[shirt].ownLevel
 
-proc countHeaders(skill: int; mistakes: set[OldMistake]): int =
+proc countHeaders(skill: int; kept: set[Bug]): int =
   ## How often a man without a run gets to a high ball before all others, if he heads so well.
   const target = 9
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   for shirt in contest.clubOf(homeSide).shirts.mitems: shirt.run = shirt.place
   for shirt in 1 .. lineupSize: contest.wearerOf(homeSide, shirt).attributes[heading] = 10
   contest.wearerOf(homeSide, target).attributes[heading] = skill
@@ -87,10 +86,10 @@ proc countHeaders(skill: int; mistakes: set[OldMistake]): int =
                                            task: receiveHighBall, restart: playOn))
     if duelist.shirt == some(target): inc result
 
-proc countGoalsPast(leavesGoal: bool; mistakes: set[OldMistake]): int =
+proc countGoalsPast(leavesGoal: bool; kept: set[Bug]): int =
   ## The goals of many shots, if the goalkeeper stays where he is or plays in midfield. There is
   ## another one on the bench.
-  var contest = newContest(mistakes)
+  var contest = newContest(kept)
   let keeper = contest.findGoalkeeper(awaySide)
   if leavesGoal: contest.clubOf(awaySide).shirts[keeper].place = midfield
   contest.prepare(awaySide)
@@ -99,57 +98,57 @@ proc countGoalsPast(leavesGoal: bool; mistakes: set[OldMistake]): int =
                                zone: centerSpot, restart: playOn))
   contest.team(homeSide).goals
 
-func countStrangers(game: Game; strangersAtHome: bool): int =
+func countStrangers(game: Game; kept: set[Bug]): int =
   ## How many first teams of countries think that their own players are from elsewhere?
   result = 0
   for id, team in game.clubs:
     if not game.isNational(id) or team.isUnder21: continue
-    if game.isFromElsewhere(id, Player(nation: some(id)), strangersAtHome): inc result
+    if game.isFromElsewhere(id, Player(nation: some(id)), kept): inc result
 
 suite "the balance of matches":
   test "tires the old more and the young less":
     const (young, grownUp, old) = (18, 26, 38)
     check findCondition(old, {}) < findCondition(grownUp, {})
-    check findCondition(old, {}) < findCondition(old, {OldMistake.staminaByExperience})
-    check findCondition(young, {}) > findCondition(young, {OldMistake.staminaByExperience})
+    check findCondition(old, {}) < findCondition(old, {staminaByExperience})
+    check findCondition(young, {}) > findCondition(young, {staminaByExperience})
 
   test "blames the goalkeeper for a weak shot that goes in":
-    check countBlame({}) > countBlame({OldMistake.blamelessKeepers})
+    check countBlame({}) > countBlame({blamelessKeepers})
 
   test "lets somebody shoot with a free kick from both sides":
     const (left, right) = (Zone(18), Zone(19))
     check countChances(left, {}) > 0
     check countChances(right, {}) > 0
-    check countChances(right, {OldMistake.oneSidedFreeKicks}) == 0
+    check countChances(right, {oneSidedFreeKicks}) == 0
 
   test "lets no penalty depend on what came before the foul":
     const (even, hopeless, wrapped) = (100, 127, 200) ## in percent of the strength
     check countPenaltyGoals(even, {}) == countPenaltyGoals(hopeless, {})
     let goals = [even, hopeless, wrapped].mapIt(
-      countPenaltyGoals(it, {OldMistake.penaltiesByDuel}))
+      countPenaltyGoals(it, {penaltiesByDuel}))
     check goals[0] > goals[1] and goals[2] > goals[1]
 
   test "lets a leader steady everybody, whatever number he has":
     const (first, last) = (1, lineupSize)
-    let all = {OldMistake.leaderByNumber}
+    let all = {leaderByNumber}
     check measureTeam(last, {}) > measureTeam(last, all)
     check measureTeam(first, {}) == measureTeam(first, all)
 
   test "lets good headers win high balls also where they stand":
     const (poor, good) = (1, mostSkill)
     check countHeaders(good, {}) > countHeaders(poor, {})
-    check countHeaders(good, {OldMistake.headersOnTheRun}) ==
-      countHeaders(poor, {OldMistake.headersOnTheRun})
+    check countHeaders(good, {headersOnTheRun}) ==
+      countHeaders(poor, {headersOnTheRun})
 
   test "notices when nobody is in goal":
     let usual = countGoalsPast(leavesGoal = false, {})
     check countGoalsPast(leavesGoal = true, {}) > 2 * usual
-    check countGoalsPast(leavesGoal = true, {OldMistake.unnoticedEmptyGoal}) < 2 * usual
+    check countGoalsPast(leavesGoal = true, {unnoticedEmptyGoal}) < 2 * usual
 
   test "lets players feel at home in the team of their country":
     let contest = newContest({})
-    check contest.game.countStrangers(strangersAtHome = false) == 0
-    check contest.game.countStrangers(strangersAtHome = true) > 0
+    check contest.game.countStrangers({}) == 0
+    check contest.game.countStrangers({strangersAtHome}) > 0
 
 # --- The pitch ---
 # The pitch is the same for the men at the left and at the right, which it is not in the original.

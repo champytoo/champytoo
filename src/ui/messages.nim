@@ -24,28 +24,18 @@ type
 const
   noTarget* = 0
   yesTarget* = 1
-  (left, right, bottom) = (20, 620, 420)
-  top = 120
-  topWithoutTitle = 80
-  edge = 2
-  margin = 10
-  textWidth = 580
-  rowHeight = 23
   answerWeights = [1, 3]
 
 func textArea(letter: Letter): Area =
   ## The dimmed part of the page.
-  let start = if letter.title == "": topWithoutTitle else: top
-  area(left, start, right - left + 1, bottom - start + 1)
+  if letter.title == "": tallArea else: mainArea
 
 func addText(page: var Page; letter: Letter) =
   let area = letter.textArea
   page.addShade(area)
   if letter.isLine:
-    page.writeCentered(area.inside(edge), [letter.text], style(larger, white))
-  else:
-    page.addParagraphs(area(area.x + margin, area.y + margin, textWidth, rowHeight), letter.text,
-                       style(large, silver))
+    page.writeCentered(area.inside(listMargin), [letter.text], style(larger, white))
+  else: page.addParagraphs(area.textRow, letter.text, style(large, silver))
 
 func addAnswers(page: var Page; answers: Answers) =
   ## The buttons at the bottom.

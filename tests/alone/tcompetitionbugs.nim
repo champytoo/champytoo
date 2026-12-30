@@ -1,18 +1,17 @@
-## What the original gets wrong about competitions and new games, and ChampyToo does not.
+## What the original gets wrong about competitions and new games, and ChampyToo does not. There is
+## no original behind these games.
 
 import std/[options, sequtils]
 import helpers/[displays, invented_worlds, lone_days, suites]
-import play/doors
+import play/[doors, everybody]
 import play/competitions/[competitions_today, organizer]
-import play/days/[everybody, football_year]
+import play/days/football_year
 import sim/teams
 import sim/competitions/[famous_competitions, friendlies, rounds]
 import ui/[competition_info, display, lettering, list_pages, page]
 import world/[bookkeeping, creation, worlds]
 
 # --- Draws and tables ---
-# Bugs of the original about competitions: they are gone, unless a player wants to keep them. There
-# is no original behind these games.
 
 const
   friendlyDays = [Date(year: 1997, month: 9, day: 6), Date(year: 1998, month: 3, day: 24)]
@@ -73,8 +72,6 @@ suite "the bugs of the original about competitions":
                           Pages(shown: 1, count: 1)))
 
 # --- Preparing a season ---
-# What the original gets wrong when it prepares the competitions of a season, and ChampyToo does
-# not. There is no original behind these games.
 
 const
   (pauseBegins, pauseEnds) = (Date(year: 1997, month: 12, day: 20),
@@ -131,7 +128,6 @@ suite "the plans for a season":
       check line.points == points
 
 # --- New games ---
-# What the original does wrongly when it creates a game, and ChampyToo does not.
 
 const
   lastYear = 1996 ## of a career before the game

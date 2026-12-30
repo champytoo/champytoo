@@ -1,7 +1,7 @@
 ## How well everybody played, from 1 to 10, and who was the man of the match.
 
 import std/options
-import ../players
+import ../[bugs, players]
 import contests
 
 type Grading = object
@@ -20,6 +20,12 @@ const
     (keyTackles, tackles, 10300, 515), (keyHeaders, headers, 3000, 150),
     (keyClearances, clearances, 10300, 515)]
   mostExtra = 4000
+  # What else counts, in thousandths of a rating.
+  usualPoints = 5000 ## for somebody who did nothing
+  (goalWorth, assistWorth, dribbleWorth) = (430, 150, 100)
+  (onTargetWorth, shotCost) = (340, 170) ## for a shot on target, and against each shot
+  (saveWorth, goalAgainstCost, mostAgainst) = (350, 850, 2700)
+  (moreForAll, lessForGoalkeepers) = (450, 500)
   leastMinutes = 60 ## for the man of the match
   hatTrick = 3
 
@@ -46,7 +52,7 @@ func judgeUsual(appearance: Appearance; grading: Grading): int =
     let tally = appearance.tallies[deed]
     count += tally.tried
     sum += tally.tried * tally.findQuality(weights[deed], grading)
-  if count == 0: 5000 else: 100 * sum div count
+  if count == 0: usualPoints else: 100 * sum div count
 
 func judgeExtra(appearance: Appearance): int =
   ## What stands out: chances made and prevented, goals, and what a goalkeeper held or let in.
@@ -54,24 +60,25 @@ func judgeExtra(appearance: Appearance): int =
   for (key, usual, worth, most) in keyDeeds:
     result += tallies[key].done * min(worth div (tallies[key].tried + tallies[usual].tried + 1),
                                       most)
-  result += 150 * appearance.assists + 100 * appearance.dribbles + 430 * appearance.goals +
-    340 * tallies[shots].done - 170 * tallies[shots].tried + 350 * tallies[saves].done
-  result -= min(850 * max(0, tallies[saves].tried - tallies[saves].done), 2700)
+  result += assistWorth * appearance.assists + dribbleWorth * appearance.dribbles +
+    goalWorth * appearance.goals + onTargetWorth * tallies[shots].done -
+    shotCost * tallies[shots].tried + saveWorth * tallies[saves].done
+  result -= min(goalAgainstCost * max(0, tallies[saves].tried - tallies[saves].done), mostAgainst)
   result = clamp(result, -mostExtra, mostExtra)
 
 func rate(contest: var Contest; side: MatchSide; shirt: int) =
   template appearance: untyped = contest.team(side).appearances[shirt]
   template player: untyped = contest.wearerOf(side, shirt)
   let grading = contest.findGrading(side, player, contest.match.minutesPlayed(appearance))
-  appearance.ratingPoints = appearance.judgeUsual(grading) + appearance.judgeExtra + 450 -
-    (if player.canKeepGoal: 500 else: 0)
+  appearance.ratingPoints = appearance.judgeUsual(grading) + appearance.judgeExtra +
+    moreForAll - (if player.canKeepGoal: lessForGoalkeepers else: 0)
   appearance.rating = clamp((appearance.ratingPoints + 500) div 1000, 1, 10)
 
 func isRatedNow(contest: Contest; appearance: Appearance): bool =
   case appearance.status
   of onBench: false
   of replaced, carriedOff, sentOff, injured:
-    ratedOnce notin contest.mistakes or appearance.ratingPoints == 0
+    watchedMatchesDiffer notin contest.kept or appearance.ratingPoints == 0
   of playing, cameOn: true
 
 func isBetter(appearance, best: Appearance): bool =

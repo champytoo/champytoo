@@ -127,7 +127,7 @@ func drawClubAbility(game: Game; id: ClubId; random: var Random): int =
   ## How good a new player of a club is.
   let nation = game.clubs[id].nation
   if game.isBelowDivisions(id):
-    if nation == some(game.leagues[italy].nations[0]): random.below(81)
+    if nation == some(game.nationOf(italy)): random.below(81)
     elif nation == game.specialNations[theEnglish]:
       let best = random.below(101)
       best - random.below(21)

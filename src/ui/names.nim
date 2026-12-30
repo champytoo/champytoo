@@ -61,7 +61,7 @@ func waysToWrite*(person: Named): seq[string] =
   ## The ways to write a name.
   result = @[person.secondName, person.fullName, person.shortName,
              person.secondName & "," & person.firstName]
-  if person.firstName != "": result.add person.initial & "." & person.secondName
+  if person.firstName != "": result.add person.initialedName
 
 func countryCode*(game: Game; team: ClubId): string =
   ## Three letters for the country of a club, such as `(Eng)`; nothing for a team without one.

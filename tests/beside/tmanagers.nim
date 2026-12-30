@@ -9,7 +9,7 @@ import original_saves/[game_reader, original_memory]
 import play/managers/[manager_pages, new_managers]
 import play/teams/opened_pages
 import sim/[clubs, teams]
-import sim/teams/[squads, team_kinds]
+import sim/teams/[squads, team_search]
 import ui/[menus, player, squad, team_choice]
 import sim/games except Player
 import sim/managers/manager_years as joining

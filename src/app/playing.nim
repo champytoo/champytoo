@@ -95,8 +95,9 @@ func hasPointer(playing: Playing): bool =
 
 func atEnd(area: Area): MouseState =
   ## A place for the football, where it covers as little as possible of a button's text.
-  MouseState(x: area.x + area.width - pointerSize - 4, y: area.y + (area.height -
-      pointerSize) div 2)
+  const gap = 4 ## to the right edge of the button
+  MouseState(x: area.x + area.width - pointerSize - gap,
+             y: area.y + (area.height - pointerSize) div 2)
 
 proc showWhatIsNext(playing: var Playing) =
   ## Show the pointer, or let the selected control glow. While the game computes, there is a

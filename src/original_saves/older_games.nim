@@ -9,7 +9,7 @@
 
 import std/algorithm
 import ../io/[bytes, season_layouts]
-import predecessor_games, stored_games
+import game_reader, predecessor_games, stored_games
 
 type
   Room = object
@@ -139,18 +139,13 @@ func takeList(source: var Cursor; count, most, size: int; changes: seq[Change] =
   ## The same for a list that gets room for more.
   source.takeRecords(count, size, changes) & newString((most - count) * size)
 
-func takeText(source: var Cursor): string =
-  ## With its length in front of it.
-  result = source.takeBytes(sizeof(int16))
-  result.add source.takeBytes(int(result.read(0, uint16)))
-
 func takeTable(source: var Cursor; texts, size: int; changes: seq[Change] = @[];
                missingText = -1): string =
   ## Records with their number in front of them, and each with so many texts in front of it.
   const noText = "\0\0"
   result = source.takeBytes(sizeof(uint16))
   for _ in 1 .. int(result.read(0, uint16)):
-    for text in 0 ..< texts: result.add(if text == missingText: noText else: source.takeText)
+    for text in 0 ..< texts: result.add(if text == missingText: noText else: source.takeStoredText)
     result.add source.takeRecords(1, size, changes)
 
 func takeNames(source: var Cursor; format: SaveFormat): string =
@@ -158,15 +153,13 @@ func takeNames(source: var Cursor; format: SaveFormat): string =
   const recordSize = 13
   result = source.takeBytes(sizeof(uint32))
   for _ in 1 .. int(result.read(0, uint32)):
-    result.add source.takeText & source.takeBytes(recordSize)
+    result.add source.takeStoredText & source.takeBytes(recordSize)
   result.add source.takeList(format.room.names, most.names, sizeof(uint32))
 
 func takeFacts(source: var Cursor; format: SaveFormat): string =
   const beforePrices = 441
   if not format.isOld: return source.takeBytes(source.left)
-  var priceLevel = newString(moneySize)
-  priceLevel.write(0, 1.0) # by which all prices are multiplied, in every game of version 2.93
-  source.takeBytes(beforePrices) & "\0" & priceLevel & source.takeBytes(source.left)
+  source.takeBytes(beforePrices) & "\0" & usualPriceLevel() & source.takeBytes(source.left)
 
 func takeCalendar(source: var Cursor; format: SaveFormat): string =
   ## The days, their matches, and what each day is to each division.
@@ -180,32 +173,32 @@ func takeCalendar(source: var Cursor; format: SaveFormat): string =
 
 func takeTransfers(source: var Cursor; format: SaveFormat): string =
   ## Those of the last twelve months, and the deals that go on. Behind each is their count.
-  const (transferSize, feeAt, dealSize, dealCount) = (0x15, 0xB, 0x341, 250)
-  result = source.takeList(format.room.transfers, most.transfers, transferSize,
+  const (feeAt, dealSize, dealCount) = (0xB, 0x341, 250)
+  result = source.takeList(format.room.transfers, most.transfers, transferTable.size,
                            format.changesOfSums(feeAt))
   result.add source.takeBytes(sizeof(uint16))
   result.add source.takeRecords(dealCount, dealSize, format.changesOfDeal)
   result.add source.takeBytes(sizeof(uint16))
 
 func takeCompetitions(source: var Cursor; format: SaveFormat): string =
-  const (competitionSize, tableSize) = (0x7D4, 0x67B)
-  result = source.takeTable(texts = 5, competitionSize,
+  const tableSize = 0x67B
+  result = source.takeTable(texts = 5, competitionTable.size,
                             format.changesOfSums(0x20, 0x28, 0x30, 0x38))
   result.add source.takeList(format.room.tables, most.tables, tableSize)
 
 func takeClubs(source: var Cursor; format: SaveFormat): string =
   ## Also their order by name, and the dearest transfer of the world.
-  const (clubSize, dearestSize, feeAt, nationality) = (0x5BA, 0x19, 0xF, 4)
-  result = source.takeTable(texts = 7, clubSize, format.changesOfClub,
+  const (dearestSize, feeAt, nationality) = (0x19, 0xF, 4)
+  result = source.takeTable(texts = 7, clubTable.size, format.changesOfClub,
                             missingText = if format.isOld: nationality else: -1)
   result.add source.takeList(format.room.clubs, most.clubs, sizeof(uint16))
   result.add source.takeRecords(1, dearestSize, format.changesOfSums(feeAt))
 
 func takeManagers(source: var Cursor; format: SaveFormat): string =
   ## Also the people who play, and how many they are.
-  const (managerSize, humanSize, humanCount) = (0x27, 0x11FB, 16)
-  source.takeTable(texts = 2, managerSize) & source.takeBytes(1) &
-    source.takeRecords(humanCount, humanSize, format.changesOfHuman)
+  const humanCount = 16
+  source.takeTable(texts = 2, managerTable.size) & source.takeBytes(1) &
+    source.takeRecords(humanCount, humanTable.size, format.changesOfHuman)
 
 func changesOfNote(format: SaveFormat): seq[Change] =
   ## A note in the career of a manager, with ten numbers.
@@ -217,7 +210,7 @@ func changesOfNote(format: SaveFormat): seq[Change] =
 func toLatest*(contents, file: string; format: SaveFormat): string =
   ## A file of a saved game as version 2.93 for 16 megabytes would have it. Raises an exception if
   ## it is damaged, unless `stored_games.nim` finds that out.
-  const (playerSize, careerSeasonSize, feeAt, noteSize) = (0x168, 24, 5, 0x57)
+  const (careerSeasonSize, feeAt, noteSize) = (24, 5, 0x57)
   if format == latest: return contents
   if format.version in formerVersions: return contents.fromPredecessor(file, format.version)
   var source = Cursor(data: contents)
@@ -228,7 +221,7 @@ func toLatest*(contents, file: string; format: SaveFormat): string =
     of "trdata": source.takeTransfers(format)
     of "cpdata": source.takeCompetitions(format)
     of "tmdata": source.takeClubs(format)
-    of "pldata": source.takeTable(texts = 2, playerSize, format.changesOfPlayer)
+    of "pldata": source.takeTable(texts = 2, playerTable.size, format.changesOfPlayer)
     of "mgdata": source.takeManagers(format)
     of $clubHistories: source.takeAll(seasonBookSize, format.changesOfSeason)
     of $playerHistories: source.takeAll(careerSeasonSize, format.changesOfSums(feeAt))

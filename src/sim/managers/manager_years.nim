@@ -4,7 +4,7 @@
 import std/options
 import ../[games, random, teams]
 import ../players/careers
-import ../teams/team_kinds
+import ../teams/team_search
 
 # --- Manager years ---
 # What a year does to a manager: his name follows what he has reached, and in the end he retires.
@@ -43,7 +43,7 @@ func decidesToRetire*(manager: Manager; seasonsBegun: int; random: var Random): 
 # be a player who is old enough to stop.
 
 const
-  mostSkill = 200
+  bestManager = 200
   mostUnknownFame = 100 ## of somebody unknown
   leader = 10 ## how much influence somebody has who is likely to become a manager
   attachment = 5000 ## from where on a former club is the favorite one
@@ -59,8 +59,8 @@ func begin*(game: var Game; id: ManagerId; random: var Random) =
   manager.player = none(PlayerId)
   manager.human = none(HumanId)
   manager.hasRetired = false
-  manager.motivation = random.below(mostSkill) + 1
-  manager.judgement = random.below(mostSkill) + 1
+  manager.motivation = random.below(bestManager) + 1
+  manager.judgement = random.below(bestManager) + 1
   manager.reputation = random.below(mostUnknownFame) + 1
   manager.grudges = 0
   manager.points = 0

@@ -1,6 +1,6 @@
 ## What kind of team a team is. National teams are teams too.
 
-import games
+import bugs, games
 
 func isReal*(game: Game; id: ClubId): bool =
   ## Is it a team that exists? Others are kept for the history of players.
@@ -48,6 +48,16 @@ func isPlayed*(game: Game; id: ClubId): bool =
       if id in league.nations or division.isSome and division.get in league.divisions: return true
   false
 
+func nationOf*(game: Game; country: Country): ClubId = game.leagues[country].nations[0]
+  ## The team of a country that can have leagues. If it has several, its clubs belong to the first.
+
+func findCountry*(game: Game; nation: Option[ClubId]): Option[Country] =
+  ## Which of the countries that can have leagues a nation is, by its first national team.
+  for country in Country:
+    template nations: untyped = game.leagues[country].nations
+    if nations.len > 0 and nation == some(nations[0]): return some(country)
+  none(Country)
+
 func isBritish*(game: Game; nation: ClubId): bool =
   ## Is it a country of the British Isles?
   nation in game.leagues[england].nations or nation in game.leagues[scotland].nations
@@ -55,21 +65,22 @@ func isBritish*(game: Game; nation: ClubId): bool =
 func isBritish*(game: Game; nation: Option[ClubId]): bool =
   nation.isSome and game.isBritish(nation.get)
 
-func isFromElsewhere*(game: Game; team: ClubId; player: Player; strangersAtHome = false): bool =
+func isFromElsewhere*(game: Game; team: ClubId; player: Player;
+                      kept: set[Bug] = {}): bool =
   ## Is he from another part of the world than his team? With `strangersAtHome` the first team of a
   ## country is always in Asia, as the original looks this up in the wrong place.
   let isCountry = game.isNational(team) and not game.clubs[team].isUnder21
   let country = if isCountry: some(team) else: game.clubs[team].nation
-  let homeRegion = if country.isNone or isCountry and strangersAtHome: 0
+  let homeRegion = if country.isNone or isCountry and strangersAtHome in kept: 0
                    else: game.clubs[country.get].region
   game.clubs[player.nation.get].region != homeRegion
 
 func countStrangeness*(game: Game; team: ClubId; player: Player; limit: int;
-                       strangersAtHome: bool): int =
+                       kept: set[Bug]): int =
   ## What it costs a player to be from another part of the world than his team. The most that his
   ## age lets him adapt himself is `limit`.
   const most = 21
-  if not game.isFromElsewhere(team, player, strangersAtHome): 0
+  if not game.isFromElsewhere(team, player, kept): 0
   else: most - min(player.attributes[adaptability], limit)
 
 func isBelowDivisions*(game: Game; id: ClubId): bool =

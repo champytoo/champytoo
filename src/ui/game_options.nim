@@ -2,7 +2,7 @@
 
 import std/options
 import ../sim/games
-import controls, languages, menus, page, page_parts, preferences
+import controls, languages, menus, page, page_parts, preferences, wording
 
 # --- Sections ---
 # What the player can decide has a tab for each part of the program, and so have the controls and
@@ -65,9 +65,6 @@ const
   (headHeight, textGap, lineHeight, margin) = (28, 8, 19, 8)
   valueWidth = 130
   besideValue = 8 ## at least, between the text of a button and its sides
-
-func onOrOff(isOn: bool): string =
-  if isOn: tr("On", context = "an option") else: tr("Off", context = "an option")
 
 func describe(choice: GameChoice; view: OptionsView): OptionText =
   let isTaken = choice in view.choices
@@ -180,8 +177,7 @@ func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
     let isShown = name == current
     result.rows.add PickRow(name: name, isMarked: isShown, note: if isShown: tr"In Use" else: "")
   result.rows.add PickRow(name: tr"Fade between photos, as in the original",
-                          note: if fades: tr("On", context = "an option")
-                                else: tr("Off", context = "an option"))
+                          note: onOrOff(fades))
 
 # --- The look of a CRT ---
 # A page of its own, on which the player sees at once what each click does.

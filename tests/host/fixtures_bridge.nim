@@ -27,7 +27,7 @@ type
     dateAt: array[3, Address]
     search: FixtureSearch
     direction: SearchDirection
-    wantsDays: bool ## how many until then, up to 50, and not which match of the day
+    wantsDays: bool ## how many until then, up to `mostDaysAhead`, and not which match
 
 func toChoice(number: int): Option[bool] =
   if number == anything: none(bool) else: some(number != 0)
@@ -35,10 +35,13 @@ func toChoice(number: int): Option[bool] =
 func toNumber[T](number: int; kind: typedesc[T]): Option[T] =
   if number == anything: none(T) else: some(T(number))
 
+func argument(memory: OriginalMemory; registers: Registers; number: int): int =
+  ## One of the numbers on the stack.
+  memory.read(registers[esp] + uint32(4 * number), int8)
+
 func readRequest(memory: OriginalMemory; registers: Registers): Request =
   ## `ecx` is the club; the rest is on the stack.
-  func argument(number: int): int =
-    memory.read(registers[esp] + uint32(4 * number), int8)
+  template argument(number: int): int = memory.argument(registers, number)
   Request(dateAt: [registers[eax], registers[edx], registers[ebx]],
           search: FixtureSearch(club: toNumber(registers.readShort(ecx), ClubId),
                                 withNationalTeam: argument(1).toChoice,
@@ -67,10 +70,9 @@ func newFixtureReader*(partial: PartialGame; memory: OriginalMemory; needsTeams:
 
 func readDaySearch(memory: OriginalMemory; registers: Registers): FixtureSearch =
   ## The same for a single day, whose date is in `eax` and `edx`.
-  func argument(number: int): int =
-    memory.read(registers[esp] + uint32(4 * number), int8)
+  template argument(number: int): int = memory.argument(registers, number)
   FixtureSearch(club: toNumber(registers.readShort(ebx), ClubId),
-                withNationalTeam: int(cast[int8](registers[ecx] and 0xFF)).toChoice,
+                withNationalTeam: registers.readByte(ecx).toChoice,
                 withHuman: argument(1).toChoice, isFriendly: argument(2).toChoice,
                 competition: toNumber(argument(3), CompetitionId),
                 round: toNumber(argument(4), int))
@@ -130,7 +132,7 @@ proc findFixtures*(computer: Computer) =
     let found = search.findNext(memory.readDate(request.dateAt), request.direction, limit,
                                 partial.game, partial.readFixturesFor(memory, search))
     memory.writeDate(request.dateAt, found.date)
-    if found.fixture.isNone: -1
+    if found.fixture.isNone: nothing
     elif request.wantsDays: int32(found.days)
     else: int32(found.fixture.get.place))
 

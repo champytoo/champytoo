@@ -115,6 +115,7 @@ const
 
   # The state of the game
   waitsForPlayerAt* = 0xA44961'u32.listed ## whether the days go by only when the player says so
+  isCloseSeasonAt* = 0xA44971'u32.listed
   settingUpAt* = 0xA44965'u32.listed ## whether a new game is made
     ## Pages stay open then though nobody plays.
   isMenuOpenAt* = 0xA44966'u32.listed ## the main menu
@@ -122,6 +123,7 @@ const
   isSilentAt* = 0xA4495F'u32.listed ## whether no messages are shown; a recorded season can have it
   playedAt* = 0xA448FB'u32.listed ## whether each country's leagues are played, a byte for each
   randomAt* = 0xF6ED8'u32.listed
+  slotAt* = 0xA44977'u32.listed ## the number of the place where the game is saved
 
   # Records
   clubsAt* = 0x585260'u32.listed
@@ -145,6 +147,7 @@ const
   pastAwardsAt* = 0xA3BCD4'u32.listed ## of each season
 
   # The page
+  hiddenPageAt* = 0xA47680'u32.listed ## where the address of the hidden page is
   pagePixelsAt* = 0xA47702'u32.listed
   controlsAt* = 0xA0606C'u32.listed
   levelsAt* = 0xA44C90'u32.listed ## the colors that the page is meant for
@@ -159,3 +162,6 @@ const
   linePatternAt* = 0xF6C48'u32.listed ## sixteen pixels, those of a 0 are left out
     ## The first one is the lowest bit.
   nameCountAt* = 0xA06068'u32.listed
+
+  spareMemory* = 0x4F00000'u32
+    ## Far into the heap, where the original has nothing: tests may put there what it is to work on.

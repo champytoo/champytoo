@@ -21,6 +21,7 @@ type Clock* = object
 const
   usualStep = initDuration(milliseconds = 5)
   ticksPerSecond = 18.2065
+  secondsPerDay = 24 * 60 * 60
 
 func newRepeatableClock*(start: Time): Clock =
   ## A clock that starts at `start` and moves by the same step at every look.
@@ -49,7 +50,7 @@ proc date*(clock: Clock): DateTime =
 
 proc ticks*(clock: Clock): uint32 =
   ## The time of day at the last look, in the ticks that the BIOS counts.
-  let midnight = initDuration(days = clock.start.toUnix div 86400)
+  let midnight = initDuration(days = clock.start.toUnix div secondsPerDay)
   let sinceMidnight = clock.start - fromUnix(0) - midnight + clock.passed
   uint32(float(sinceMidnight.inMilliseconds) / 1000 * ticksPerSecond)
 
@@ -272,8 +273,9 @@ func addPaletteLevel*(card: var GraphicsCard; level: uint8) =
   inc card.contents.paletteAt
 
 func readStatus*(card: var GraphicsCard): uint32 =
-  ## The program waits for the screen's retrace, so its bit has to come and go.
-  card.contents.status = 9 - card.contents.status
+  ## The program waits for the screen's retrace, so its bits have to come and go.
+  const retraceBits = 9
+  card.contents.status = retraceBits - card.contents.status
   uint32(card.contents.status)
 
 # --- Input ---
@@ -373,8 +375,8 @@ func takeMouse*(input: var Input): set[MouseChange] =
 # Every screen fills in one table of areas, and one routine compares the mouse with it.
 
 const
-  size = 22'u32
-  count = 150
+  controlSize* = 22
+  controlCount* = 150
   activeAt = 10'u32
   draggableAt = 18'u32
   opensPlayers* = 0xA3AF82'u32.listed ## whether this page has controls that open a player's page
@@ -385,7 +387,7 @@ const
   glassColor = -2
 
 func readField(memory: OriginalMemory; number: int; offset: uint32): int =
-  int(memory.read(controlsAt + uint32(number) * size + offset, int16))
+  int(memory.read(controlsAt + uint32(number * controlSize) + offset, int16))
 
 func readControl*(memory: OriginalMemory; number: int): Control =
   ## A control, whether it is in force or not.
@@ -398,7 +400,7 @@ func isActive(memory: OriginalMemory; number: int): bool =
 func readControls*(memory: OriginalMemory): seq[Control] =
   ## The areas in force.
   result = @[]
-  for number in 0 ..< count:
+  for number in 0 ..< controlCount:
     if memory.isActive(number): result.add memory.readControl(number)
 
 func isDraggable*(memory: OriginalMemory; number: int): bool =
@@ -412,7 +414,7 @@ proc addControl*(memory: OriginalMemory; target: Target) =
   let color = if target.box.isNone: none
               elif target.box.get.isGlass: glassColor
               else: target.box.get.color
-  let start = controlsAt + uint32(target.number) * size
+  let start = controlsAt + uint32(target.number * controlSize)
   for i, value in [target.area.x, target.area.y, target.area.width, target.area.height, color,
                    ord(not target.isResting), indexOf(target.club), indexOf(target.player),
                    indexOf(target.manager),

@@ -1,7 +1,7 @@
 ## How players feel: their morale, whom they like, and how used they are to their team.
 
 import std/options
-import ../[clubs, games, players, random, teams]
+import ../[bugs, clubs, games, players, random, teams]
 
 # --- Morale ---
 # How good or bad news changes the morale of a player.
@@ -38,12 +38,11 @@ const
   moods = 20
   favorite = 20
 
-func liking*(game: Game; id: PlayerId; club: ClubId; strangersAtHome = false): int =
+func liking*(game: Game; id: PlayerId; club: ClubId; kept: set[Bug] = {}): int =
   ## How much a player likes a team, from -39 to 20. Teams from elsewhere are liked less.
-  ## For `strangersAtHome` see `isFromElsewhere`.
   template player: untyped = game.players[id]
   result = 0
-  if game.isFromElsewhere(club, player, strangersAtHome):
+  if game.isFromElsewhere(club, player, kept):
     result = -((player.aging * int(id)) mod moods)
   if game.isNational(club) or not game.isPlayed(club): return
   let (mood, clubMood) = (player.aging mod moods, game.clubs[club].personality mod moods)

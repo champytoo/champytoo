@@ -46,7 +46,7 @@ func endBan(market: var Market; id: PlayerId; kind: BanKind): Outcome =
   market.report(id, kind, suspensionOver)
 
 # --- Player days ---
-# A day in the life of a player, step by step.
+# What each step of the day does. Their order is that of `PlayerStep`.
 
 const
   forgottenShare = 40 ## how far a player without a club can fall below what he shows

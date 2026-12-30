@@ -14,7 +14,6 @@ import sim/transfers/worth
 import ui/national_squads
 
 # --- Rules ---
-# Small rules that need no game around them.
 
 suite "amounts of money":
   test "rounds after each step, as a PC does":

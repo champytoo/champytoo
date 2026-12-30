@@ -9,8 +9,8 @@ import original_saves/[fixture_reader, original_memory]
 import play/[doors, whole_game]
 import play/days/football_year
 import sim/[bugs, lists]
-import sim/matches/permits
-import sim/teams/[lineups, squads, team_sheets]
+import sim/matches/[permits, team_sheets]
+import sim/teams/[lineups, squads]
 import ui/wording
 import sim/matches/contests except Player
 import world/worlds except Player

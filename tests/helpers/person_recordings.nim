@@ -2,7 +2,7 @@
 ## them again: what they did, and the marks of the world after each day.
 ## `tests/record/persons_beside.nim` writes them.
 
-import std/[options, os, strutils, tables]
+import std/[options, os, tables]
 import display_logs, lone_days, recordings
 import ../host/drawing
 import io/[comments_file, game_files, sealed_files, stored_values]
@@ -22,9 +22,7 @@ type PersonRecording* = object
   events*: seq[Event]
   slotName*: string ## of the game that they save
 
-const
-  personFolder* = recordingFolder / "persons"
-  mostShown = 12 ## of what is not the same
+const personFolder* = recordingFolder / "persons"
 
 proc write*(recording: PersonRecording; path: string) =
   createDir(path.parentDir)
@@ -103,8 +101,5 @@ proc play*(recording: PersonRecording; gameFolder: string) =
     try: parts.playDay(world)
     except ValueError as problem: raise newException(ValueError, today & ": " & problem.msg)
     world.putInOrder
-    let differences = reading.findDifferences(world)
-    if differences.len > 0:
-      raise newException(ValueError, today & ": " & $differences.len & " kinds of values differ: " &
-        differences[0 ..< min(mostShown, differences.len)].join(", "))
+    reading.findDifferences(world).expectSame(today)
   if not log.isOver: raise newException(ValueError, "not everything was done")

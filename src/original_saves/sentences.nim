@@ -4,11 +4,11 @@ import std/[algorithm, options, sequtils, sets, strutils]
 import ../io/[official_texts, records, texts]
 import ../sim/[games, name_book]
 import ../world/worlds
-import original_memory
+import game_reader, original_memory
 
 # --- Book of names ---
-# Its records are in the order of the alphabet, and a
-# second table tells for the number of each name where it is.
+# Its records are in the order of the alphabet, and a second table tells for the number of each name
+# where it is.
 
 type StoredBook = object
   book*: NameBook
@@ -79,7 +79,6 @@ func find*(live: StoredBook; text: string; holder: NameHolder; owner = 0): Addre
 const
   sentencesAt = 0x1516F8'u32.listed ## the addresses of their texts
   sentenceCountAt = 0xA3AF28'u32.listed
-  nobody = ClubId(0)
 
 proc loadCommentary*(memory: OriginalMemory; commentary: string) =
   ## Put the sentences of a file into the book.
@@ -107,7 +106,7 @@ func renumber(transfer: var FeeRecord; numbers: seq[int]) =
     return
   transfer.firstName = numbers[transfer.firstName]
   transfer.secondName = numbers[transfer.secondName]
-  if transfer.newClub == some(nobody): transfer.newClub = none(ClubId)
+  if transfer.newClub == some(noClub): transfer.newClub = none(ClubId)
 
 func renumber(page: var SeasonPage; numbers: seq[int]) =
   for record in page.records.seasons.mitems: record.names.renumber(numbers)

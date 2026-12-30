@@ -264,7 +264,6 @@ suite "the report of a problem":
     check version.count('.') == 2
 
 # --- The command line ---
-# The command line, and what the app does without one.
 
 suite "the arguments":
   test "bring back the bugs of the original that they name, and no others":

@@ -49,13 +49,11 @@ const
   columnWeights: array[ListColumn, int] = [3, 30, 21, 21, 12, 12, 6, 6, 6, 9]
   countHeads: array[gamesColumn .. assistsColumn, Text] = [
     english"Aps", english"Gls", english"Ast"]
-  leftBar = area(0, 57, 1, 21) ## and as much wider as the buttons need
   leftButtonWidth = 70
-  rightEdge = 639
   rightMargin = 30 ## of each text on the right
-  questionBars = [area(10, 90, 621, 31), area(10, 414, 621, 31)]
+  questionBars = [area(10, 90, 621, 31), lowerBar]
   questionsPerBar = 5
-  lastLeagueScout = 2
+  lastLeagueScout = 2 ## counted from 0; behind them are those for Europe and the world
 
   statusTexts: array[WantedStatus, Text] = [
     english"Any Transfer Status", english"Transfer Listed", english"Listed For Loan",
@@ -138,13 +136,15 @@ func addQuestion(page: var Page; view: SearchView; game: Game; question: Questio
     page.addArrows(area, background)
   page.writeCentered(area, rows, style(tiny, if isUsual: silver else: softYellow).onBox(background))
 
+func lastLeftButton(view: SearchView): LeftButton =
+  ## The button to remove players is only there for the shortlist.
+  if view.isShortlist: removeButton else: skillsButton
+
 func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target =
   ## One of the buttons at the left above the list. The one to remove players is white while it
   ## counts. Returns what can be clicked.
-  let count = if view.isShortlist: 4 else: 3
-  var bar = leftBar
-  bar.width += count * leftButtonWidth
-  let area = bar.columns(count)[ord(button)]
+  let count = ord(view.lastLeftButton) + 1
+  let area = cornerArea(count * leftButtonWidth + 1).columns(count)[ord(button)]
   let isWhite = button == removeButton and view.isRemoving
   let background = box(if isWhite: white else: gray)
   page.addTextBox(area, button.name, style(tiny, if isWhite: black else: white), background)
@@ -161,13 +161,12 @@ func addRightBar(page: var Page; view: SearchView; game: Game) =
     buttons.add barButton(none(int), @[budget], tiny)
   if buttons.len == 0: return
   let widths = buttons.mapIt(rightMargin + page.lettering.width(it.texts[0], tiny))
-  let width = widths.sum
-  page.addBar(area(rightEdge - width, leftBar.y, width + 1, leftBar.height), buttons, widths)
+  page.addBar(cornerArea(widths.sum + 1, isOnRight = true), buttons, widths)
 
 func listRows(): seq[ListRow] =
   ## The rows of the list, with the heads above and the foot below it.
   result = @[]
-  for row in listArea.inside(2).rows(playersPerPage + 2):
+  for row in listArea.inside(listMargin).rows(playersPerPage + 2):
     var areas: ListRow
     let columns = row.columns(columnWeights)
     for column in ListColumn: areas[column] = columns[ord(column)]
@@ -241,7 +240,7 @@ func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
                   else: tr("{club} Player Search", club = name), club.homeColors)
   result.addToday(game)
   result.addPageCount(view.shown, view.pageCount)
-  for button in resetButton .. (if view.isShortlist: removeButton else: skillsButton):
+  for button in resetButton .. view.lastLeftButton:
     result.targets.add result.addLeftButton(view, button)
   result.addRightBar(view, game)
   result.addList(view, game)
@@ -341,7 +340,7 @@ func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: Sk
   result.addTitle(tr("{club} Search Attributes", club = club.englishShortName), club.homeColors)
   result.addToday(game)
   let reset = tr("Reset", context = "what a search is for")
-  result.addBar(factfileArea, [barButton(some(resetLimitsTarget), @[reset], tiny)])
+  result.addBar(cornerButtonArea, [barButton(some(resetLimitsTarget), @[reset], tiny)])
   let heads = rowAreas(0, headWeights)
   result.addPanel(heads[0])
   for i, text in [tr"Minimum Value", tr"Maximum Value"]:

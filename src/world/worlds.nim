@@ -123,7 +123,6 @@ func order*(calendar: var Calendar; date: Date; order: seq[int]) =
 
 const
   pointYears* = 5 ## for which the points of a club in Europe count
-  noYear* = 1900 ## in which a record was set that there is not yet
 
 type
   CupRun = object
@@ -140,9 +139,9 @@ type
     biggestWin*, biggestDefeat*: ScoreRecord
     dearestPurchase*, dearestSale*: FeeRecord
   ClubAnnals* = object
-    ## What the club itself knows is only there: its place in the league and its dearest transfers
-    ## of this season, and how dear the dearest of all was. `record_books.nim` puts the two
-    ## together.
+    ## A `Club` keeps some of its past itself, and that is not written down here again: its place in
+    ## the league and its dearest transfers of this season, and how dear the dearest of all was.
+    ## `record_books.nim` puts the two together.
     season*: SeasonPage ## so far
     best*: SeasonPage ## of all seasons
     past*: seq[Stored[SeasonPage]] ## the seasons before this one, the latest first

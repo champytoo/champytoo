@@ -81,15 +81,19 @@ const
   glass* = BoxColor(isGlass: true)
   glassEdges* = darkBlue
   titleArea* = area(0, 5, 640, 50)
+  belowTitle* = 57 ## where small buttons and notes right below the title begin
   titleColors* = Colors(text: yellow, background: darkGreen)
   colorsOfNobody = Colors(text: softYellow, background: red) ## who has none of their own
   subtitleArea = area(0, 75, 640, 30)
   dateArea* = area(555, 0, 80, 18)
-  noteMargin = 20
+  (noteLeft*, noteRight*) = (5, 635) ## the edges from which notes go to the right or to the left
+  noteMargin = 20 ## of its text, on both sides together
   noteHeight = 18
   farShadow = 4 ## of the largest letters
   arrowMargin = 6 ## above and below
   arrowWidth = 6
+  arrowDistance = 4 ## from the sides of the button
+  besideEdge = 2 ## between the edge of an area and a text that begins there
   anyPhoto* = Photo(isAny: true)
 
 func newPage*(lettering: Lettering; photo = Photo()): Page =
@@ -191,7 +195,7 @@ func fitting(page: Page; style: Style; texts: openArray[string]; width: int): St
 func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
   ## Write at the left edge of an area.
   let style = page.fitting(style, [text], area.width)
-  page.addText(area.x + 2, style.size.rowStart(area.y, area.height, 0, 1),
+  page.addText(area.x + besideEdge, style.size.rowStart(area.y, area.height, 0, 1),
                page.lettering.shorten(text, style.size, area.width, style.leastRoom), style)
 
 func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
@@ -275,8 +279,8 @@ func addArrows*(page: var Page; area: Area; background: PaletteColor) =
   let (top, bottom) = (area.y + arrowMargin, area.y + area.height - arrowMargin - 1)
   let middle = area.y + area.height div 2
   for i, color in [background.lighten(1), background.darken(2)]:
-    let left = area.x + 4 + i
-    let right = area.x + area.width - 5 - i
+    let left = area.x + arrowDistance + i
+    let right = area.x + area.width - 1 - arrowDistance - i
     page.addLine(left + arrowWidth, top, left, middle, color)
     page.addLine(left, middle, left + arrowWidth, bottom, color)
     page.addLine(right - arrowWidth, top, right, middle, color)
@@ -317,10 +321,16 @@ func addNote*(page: var Page; area: Area; text: string; background = lightGray) 
   ## A small box, such as those at the upper edge.
   page.addTextBox(area, text, style(tiny, black), box(background))
 
-func addNote*(page: var Page; edge, y: int; text: string; toLeft = false) =
-  ## The same, as wide as its text needs, from an edge on.
-  let width = page.lettering.width(text, tiny) + noteMargin
-  page.addNote(area(if toLeft: edge - width else: edge, y, width, noteHeight), text)
+func fitNote*(lettering: Lettering; text: string; edge, y: int; toLeft = false;
+              leastWidth = 0): Area =
+  ## The area of a note that is as wide as its text needs, from an edge on.
+  let width = max(leastWidth, lettering.width(text, tiny) + noteMargin)
+  area(if toLeft: edge - width else: edge, y, width, noteHeight)
+
+func addNote*(page: var Page; edge, y: int; text: string; toLeft = false;
+              background = lightGray) =
+  ## A note in such an area.
+  page.addNote(page.lettering.fitNote(text, edge, y, toLeft), text, background)
 
 func addDate*(page: var Page; weekday: Weekday; date: Date) =
   ## Today's date.
@@ -328,4 +338,5 @@ func addDate*(page: var Page; weekday: Weekday; date: Date) =
 
 func addPageCount*(page: var Page; number, count: int) =
   ## Which one of several pages this is. If there is only one, nobody has to know.
-  if count > 1: page.addNote(5, 0, tr("Page {number} of {count}", number = number, count = count))
+  if count > 1:
+    page.addNote(noteLeft, 0, tr("Page {number} of {count}", number = number, count = count))

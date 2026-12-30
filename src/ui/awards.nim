@@ -27,16 +27,15 @@ const
     english"Past Football Writers' Awards", english"Past PFA Awards",
     english"Past PFA Young Player Awards", english"Past Manager Awards",
     english"Past Top Goalscorers", english"Past Fair Play Awards"]
-  buttonBars = [(area: area(10, 65, 621, 31), views: thisSeason .. pastByPlayers),
-                (area: area(10, 414, 621, 31), views: pastToYoungPlayers .. pastFairPlay)]
+  buttonBars = [(area: topBar, views: thisSeason .. pastByPlayers),
+                (area: lowerBar, views: pastToYoungPlayers .. pastFairPlay)]
   bottomWeights = [4, 1]
   bottomWithPages = [1, 3, 1, 1]
   listArea = area(20, 99, 601, 312)
-  listMargin = 2
   thisSeasonWeights = [2, 1, 1]
   thisSeasonRows = 15
   pastWeights = [1, 4, 5]
-  yearWeight = 4 ## of the seasons, next to
+  yearWeight = 4 ## of the seasons, next to the divisions
   divisionWeight = 9
   indent = "  "
   seasonsPerPage* = 15 ## of the pages about the past
@@ -199,13 +198,12 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
   result.letTurnTabs(AwardsView.mapIt(ord(it)), ord(view), pages, laterSeasons, earlierSeasons)
 
 # --- Monthly awards ---
-# The managers of the month of a season.
+# A page for each season.
 
 const
   firstWinnerTarget = 10
   mostDivisions = 4 ## of a country
   seasonMonths = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6] ## of a season
-  monthsArea = area(20, 120, 601, 301)
 
 func addWinner(page: var Page; game: Game; award: PastMonthlyAward; column: Area; number: int;
                isLatest: bool) =
@@ -216,7 +214,7 @@ func addWinner(page: var Page; game: Game; award: PastMonthlyAward; column: Area
 
 func addMonths(page: var Page; game: Game; season: SeasonMonths; country: Country) =
   ## A row for each month, with a column for each division.
-  let lines = monthsArea.inside(listMargin).rows(seasonMonths.len + 1)
+  let lines = mainArea.inside(listMargin).rows(seasonMonths.len + 1)
   page.addDivisionNames(game, country, lines[0])
   for i, month in seasonMonths:
     let columns = lines[i + 1].divisionColumns(game, country)
@@ -237,7 +235,7 @@ func monthlyAwardsPage*(lettering: Lettering; game: Game; season: SeasonMonths; 
                   game.competitions[game.leagues[country].divisions[0]].colors)
   result.addSubtitle(tr("Season {season}", season = describeSeason(season.season)))
   result.addToday(game)
-  result.addShade(monthsArea)
+  result.addShade(mainArea)
   result.addMonths(game, season, country)
   var (buttons, weights) = countryBar(next)
   if hasOthers:

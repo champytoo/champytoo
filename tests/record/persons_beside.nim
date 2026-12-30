@@ -7,9 +7,10 @@
 ## or `new:belgium+netherlands` for one with these leagues, which three persons join. The SEED
 ## decides on all that is clicked, and in the main menu somebody has ERRANDS each day at most: they
 ## buy and sell, talk about contracts, change tactics, resign, apply for jobs and go on holiday.
-## After each click both have to show the same page, and after
-## each day the games have to be the same. The program ends with the first difference, and leaves
-## both pages in `work/beside/SEED`. At the end it tells what came of it.
+##
+## After each click both have to show the same page, and after each day the games have to be the
+## same. The program ends with the first difference, and leaves both pages in `work/beside/SEED`. At
+## the end it tells what came of it.
 ##
 ## With `away=30` all go on holiday for two weeks after 30 days. With `only=lendOwn,exchangePlayers`
 ## nobody has other errands than these of `person_walks.nim`, and with `without=takeHoliday` never
@@ -29,7 +30,7 @@ import original_saves/original_memory
 import play/days/football_year
 import ui/pictures
 import world/worlds except Player
-from helpers/player import gameFolder
+from helpers/folders import gameFolder
 
 const
   besideFolder = currentSourcePath.parentDir.parentDir.parentDir / "work" / "beside"

@@ -106,7 +106,7 @@ proc keepBusy*(memory: OriginalMemory; club: ClubId) =
   ## Let a club have done a lot this season, and earned and spent money.
   let game = memory.readGame
   var dice = Dice(turn: 77 * int(club))
-  memory.write(firstSeasonAt, uint8(game.season - 1900 - pastSeasonCount))
+  memory.write(firstSeasonAt, uint8(game.season - firstYear - pastSeasonCount))
   memory.passSeasons(pastSeasonCount)
   let start = club.placeOf.address
   memory.write(start + thisSeasonAt, dice.makeBook(game, club, game.season))

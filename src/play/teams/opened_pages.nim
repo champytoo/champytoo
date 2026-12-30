@@ -4,7 +4,7 @@ import std/[options, sequtils]
 import ../../sim/[bugs, games, teams]
 import ../../sim/clubs/club_history
 import ../../sim/matches/matches
-import ../../sim/teams/team_kinds
+import ../../sim/teams/team_search
 import ../../ui/[display, languages, page, page_parts, pictures, player]
 import ../../world/[bookkeeping, guests, player_facts, record_books, worlds]
 import ../doors
@@ -12,7 +12,7 @@ import ../managers/manager_pages
 import ../matches/match_report
 import squad, team_pages
 import ../../ui/club_info as pages
-from ../../ui/list_pages import Pages
+from ../../ui/list_pages import Pages, askForButton, turn
 
 # --- Player ---
 # Show the page of a player until the person leaves it.
@@ -32,14 +32,6 @@ proc chooseTopic(world: World; view: var PlayerView; topic: PlayerTopic) =
   if topic == careerTopic:
     view.career.career = world.readCareer(view.player)
     view.career.shown = 1
-
-proc askForButton(display: Display; view: PlayerView): int =
-  ## Wait for a button that leads to something else than what is shown.
-  while true:
-    result = display.ask(ignored = some(ord(view.topic)))
-    let isPastEnd = result == previousTarget and view.career.shown == 1 or
-      result == nextTarget and view.career.shown == view.career.pageCount
-    if not isPastEnd: return
 
 proc bid(pages: TeamPages; player: PlayerId) =
   ## Let another club that a person leads make an offer for a player.
@@ -72,7 +64,8 @@ proc showPlayer*(pages: TeamPages; player: PlayerId) =
     if view.topic == transferTopic:
       view.news = world.readTransferNews(player, pages.kept)
     display.show(world.draw(display.lettering, view))
-    let number = display.askForButton(view)
+    let career = Pages(shown: view.career.shown, count: view.career.pageCount)
+    let number = display.askForButton(ord(view.topic), career, previousTarget, nextTarget)
     case number
     of doneTarget: return
     of previousTarget: dec view.career.shown
@@ -117,9 +110,7 @@ proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; k
       topic = InfoTopic.clicked(number)
       choice = none(int)
       seasons.shown = 1
-    elif number in [laterSeasonsTarget, earlierSeasonsTarget]:
-      let step = if number == earlierSeasonsTarget: 1 else: -1
-      seasons.shown = display.turnPage(seasons.shown, seasons.count, step)
+    elif seasons.turn(display, number, laterSeasonsTarget, earlierSeasonsTarget): discard
     elif number != managerTarget: choice = some(number - firstChoiceTarget)
 
 # --- Opened pages ---
