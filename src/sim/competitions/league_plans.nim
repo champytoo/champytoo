@@ -103,6 +103,8 @@ const
 func endsEarlyInItaly(season: int): bool = (season - 1994) mod 2 != 0
   ## Every other season is moved, to make room for a World Cup or a European Championship.
 
+func hasPlan*(division: FamousCompetition): bool = plans.anyIt(it.division == division)
+
 func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeaguePlan =
   ## How a league is played in the season that begins in a year. With `noFrenchBreak` the second
   ## division of France only keeps the first one from playing in winter.

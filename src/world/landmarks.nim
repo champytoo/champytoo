@@ -2,7 +2,7 @@
 
 import std/tables
 import ../sim/[games, name_book]
-import ../sim/competitions/official_competitions
+import ../sim/competitions/[league_plans, official_competitions]
 from ../sim/start/team_intake import unknownClub
 
 type
@@ -38,6 +38,10 @@ const
     "Mozambique", "Angola", "Brazil"]
   greatRivals = [@["Benfica", "Sporting Lisbon", "FC Porto"], @["Liverpool", "Man Utd"],
                  @["Real Madrid", "Barcelona"]]
+
+static: # or it would only be noticed on the first day of a season
+  for landmarks in ofCountries:
+    for division in landmarks.divisions: doAssert division.hasPlan, $division & " has no plan"
 
 func playedLeagues*(game: Game): set[Country] =
   result = {}

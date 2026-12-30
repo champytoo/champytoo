@@ -103,8 +103,8 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # never jumps for a player who has moved it with the stick last.
 #
 # While a text is typed, up and down change its last letter, right adds one, left takes one away,
-# the action command and Done accept the text and to go back gives up. Only who points with the stick
-# can press the buttons of that page.
+# the action command and Done accept the text and to go back gives up. Only who points with the
+# stick can press the buttons of that page.
 #
 # Done is the Enter key, which presses the button with that name. The front menus have none, and
 # there it presses what is selected, if that is not guarded.

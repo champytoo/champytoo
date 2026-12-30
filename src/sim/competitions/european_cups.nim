@@ -35,7 +35,7 @@ const
   bannedClub = "Anderlecht"
   bannedIn = 1998
   drawnCountries* = [england, scotland, italy, germany, france, spain, netherlands, belgium,
-                     portugal] ## in the order in which their clubs are looked for
+                     portugal].complete ## in the order in which their clubs are looked for
   championsBeforeSeconds = 16
   leagueCupUntil = 1999 ## The winner of England's plays in Europe.
   turkey* = "Turkey"

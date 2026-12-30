@@ -96,7 +96,7 @@ func endDay(market: var Market; id: PlayerId; misjudged: set[Misjudgement]; rand
   market.followWorth(id, random)
   market.reconsider(id)
 
-func isIdle*(player: Player; step: DayStep): bool =
+func isIdle*(player: Player; step: PlayerStep): bool =
   ## Is there surely nothing to do in a step? Most players have no bans and no loans.
   case step
   of domesticBanStep .. internationalReturnStep:
@@ -107,7 +107,7 @@ func isIdle*(player: Player; step: DayStep): bool =
   of healthStep, conditionStep, workPermitStep, contractEndStep, offerStep, waitingStep, fameStep,
      wishStep, loanStep, moodStep: false
 
-func takeStep*(market: var Market; id: PlayerId; step: DayStep; help: HealthHelp;
+func takeStep*(market: var Market; id: PlayerId; step: PlayerStep; help: HealthHelp;
                misjudged: set[Misjudgement]; random: var Random): Outcome =
   ## Do one step of a player's day. What is `misjudged` stays wrong.
   result = Outcome()

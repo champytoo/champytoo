@@ -29,7 +29,8 @@ func keepGuests(world: World; game: var Game) =
   game.players.items.setLen(world.playerAnnals.len)
 
 func lendGame*(world: World): Game =
-  ## Give rules the game, with all who are guests now. Until `takeBackGame` nobody else can borrow it.
+  ## Give rules the game, with all who are guests now. Until `takeBackGame` nobody else can borrow
+  ## it.
   world.needGame
   result = move world.game
   world.seatGuests(result)

@@ -17,37 +17,14 @@ The tag `with-original` is the last version that could still run the original's 
 ## Next
 
 The first release is 0.9. An audit on 2026-12-30 looked for what stands in its way, and the user wants all of this
-done. The order is that of the list, but parts that touch different files can go on at the same time.
-
-**Crashes.** A player gets a report they can send, whatever happens:
-
-- also when the program dies of a wrong access to memory, of a full stack, or because it goes on computing forever
-- with the exact build, the page that was open and the graphics driver, and without replacing the report before
-- with a word about it at the next start, and a request for the autosave, which often leads back to the crash
-
-**Saved games.** They have to outlive the versions of the program:
-
-- A renamed field keeps its value: a list of former names, and a saved game from each release that a test opens.
-- A file that somebody has damaged or made up is refused, and never ends the program.
-- A game that only the autosave has is not replaced without a question.
-- `Restore Game` shows the date of each game, and the name of the one in the autosave.
+done. This is left:
 
 **Memory and saving.** The largest game took 2 GB, of which reports of matches were most. It should be far less than
 0.6 GB, and nothing may leak. The autosave is written beside the game, and only once.
 
-**The first hour of a new player:**
+**For contributors.** Recorded seasons of all countries, so that the rules of each can be checked without the original.
 
-- `Game Options` gets more room, with pages for the controls, for the imported files, and for the window.
-- The first menu shows the version of ChampyToo. Enter chooses what is selected on the first and the main menu.
-- The page to type a text says how, and nobody can be without a name.
-- An import says what is still missing, and which folders it may not read. A new game without a database leads there.
-- `CM Fan Club` goes, as the club is gone.
-
-**Rules.** To look at a page never changes the game. In the original a player who found his price too high got unhappier
-each time his manager looked at the squad. A check says so when code reads the game while a match has it.
-
-**For contributors.** Seasons of all countries that are checked without the original, a check of each push, forms for
-reports, and a changelog. The workflow for releases tries what it makes.
+**Before the release:** a saved game of 0.9 for the tests, as [RELEASING.md](RELEASING.md) says.
 
 **Last, before the repository becomes public:** the history of `main` is rewritten once, on the user's wish. Neighboring
 commits about the same thing become one, and the links to sessions with Claude go. The user keeps the email address.
@@ -123,6 +100,8 @@ Still open:
   releases makes that package as soon as it has the key. Then `README.md` has to say how to install it, and
   `docs/CHANGES.md` no longer that there is none.
 - The workflow for releases has never run on GitHub, nor the one that checks each push.
+- Nobody has seen a report of a crash from a real PC with Windows, or from an Android device. The program was only
+  made to crash in every way on a Mac and in containers with Linux.
 - The user decides when the repository becomes public, and about a tap for Homebrew.
 - Parked by the user until the project has more players: Flathub, and everything that needs an account with Apple.
   `docs/RELEASING.md` keeps what was found out.

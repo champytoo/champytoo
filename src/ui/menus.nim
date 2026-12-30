@@ -80,9 +80,10 @@ const
   mostOfFolder = 600 ## of its path; the original's was never that long
   leaguesArea = area(156, 160, 327, 221)
   leaguesMargin = 2
-  leaguesInOrder*: array[9, Country] = [england, italy, spain, germany, france, scotland,
-                                        netherlands, portugal, belgium] ## of their buttons
-  titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium, portugal]
+  leaguesInOrder* = [england, italy, spain, germany, france, scotland, netherlands, portugal,
+                     belgium].complete ## of their buttons
+  titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium,
+                portugal].complete
 
 func nameLeague(country: Country): string =
   case country

@@ -18,7 +18,7 @@ its pages look like those of the original. This is the first release.
 - The game keeps an autosave.
 - You can go on with saved games of the original, and of Championship Manager 2 for 96/97 and 95/96.
 - You can have several databases side by side, also homemade ones that are larger or begin in another season. There is
-  an editor for them.
+  an editor for them, which also shows statistics.
 - If you have Championship Manager 2, a match can have its sounds and its spoken commentary.
 - There is no printing.
 

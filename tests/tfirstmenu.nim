@@ -10,8 +10,8 @@ from app/sdl import version
 import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering, letters,
-           list_pages, menus, notices, page, page_parts]
+import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering,
+           letters, list_pages, menus, notices, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 

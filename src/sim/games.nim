@@ -63,6 +63,7 @@ type
   Country* = enum
     ## Those that can have leagues.
     england, scotland, germany, france, italy, spain, netherlands, belgium, portugal
+  CountryOrder* = array[ord(high(Country)) + 1, Country] ## all of them, in the order of a list
   League* = object
     ## The part of a game that belongs to a country.
     isPlayed*: bool
@@ -113,6 +114,11 @@ type
     isCloseSeason*: bool ## between two seasons
     isBeingSetUp*: bool
     hasForeignerRule*: bool ## teams may only have so many players from outside of the EC
+
+func complete*(order: CountryOrder): CountryOrder =
+  ## The same. Of a constant the compiler finds out here whether a country is missing.
+  for country in Country: doAssert country in order, $country & " is missing"
+  order
 
 func round*(game: Game; competition: CompetitionId; number: int): CompetitionRound =
   ## A round of a competition. Friendly ones have none.

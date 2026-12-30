@@ -1,5 +1,5 @@
-## How saved games are written: values with names, games of earlier versions of the port, and files that
-## somebody has made up.
+## How saved games are written: values with names, games of earlier versions of the port, and files
+## that somebody has made up.
 ##
 ## Needs nothing of the original.
 

@@ -36,7 +36,7 @@ type
     ## The last ones of each month of the year, for each division of a country.
 
 const awardOrder* = [england, italy, scotland, germany, france, spain, netherlands, belgium,
-                     portugal] ## in which countries follow each other when it is about awards
+                     portugal].complete ## in which countries follow each other for awards
 
 func isGiven*(awards: AnnualAwards): bool = awards.season.isSome
 
@@ -57,7 +57,7 @@ func chooseFirst*(game: Game; withWinner: set[Country]): Option[Country] =
   ## The country to show awards of first, which has a winner if any does: that of the first person
   ## who plays and has a club in one, or else the last, but England rather than Italy or Scotland.
   const byImportance = [portugal, belgium, netherlands, spain, france, germany, england, italy,
-                        scotland]
+                        scotland].complete
   for human in game.humans.items:
     let club = game.managers[human.manager].club
     let country = if club.isSome: game.findCountry(club.get) else: none(Country)

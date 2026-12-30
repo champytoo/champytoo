@@ -61,9 +61,9 @@ proc letJoin(menus: Menus; team: ClubId) =
                "reputation at club level, you may then be offered the job.", team = teamName)))
 
 proc addManagers*(menus: Menus) =
-  ## Let people join until nobody wants to any more. There has to be at least one, or the player goes
-  ## back. The original only has room for sixteen, and for no others once 400 managers have been in
-  ## the game.
+  ## Let people join until nobody wants to any more. There has to be at least one, or the player
+  ## goes back. The original only has room for sixteen, and for no others once 400 managers have
+  ## been in the game.
   let lacksSpace = noSpaceForManagers in menus.kept
   while true:
     template game: untyped = menus.game

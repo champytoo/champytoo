@@ -68,7 +68,7 @@ proc letIn(days: PlayerDays) =
       template own: untyped = annals.eligibilities[int(id)]
       if own == waitsForQuarterFinal: own = isFree
 
-proc tell(days: PlayerDays; id: PlayerId; step: DayStep; report: Report): bool =
+proc tell(days: PlayerDays; id: PlayerId; step: PlayerStep; report: Report): bool =
   ## Let a person read a report. Returns the answer, if it is a question.
   let people = days.people
   var page = days.game.write(report)
@@ -92,7 +92,7 @@ proc follow(days: PlayerDays; id: PlayerId; aftermath: Aftermath) =
   of returnsFromLoan: market.endLoan(id, people.books)
   of joinsReserves: market.moveToReserves(id, people.books, people.random)
 
-proc settle(days: PlayerDays; id: PlayerId; step: DayStep; outcome: Outcome) =
+proc settle(days: PlayerDays; id: PlayerId; step: PlayerStep; outcome: Outcome) =
   ## Tell of what has happened, and let happen what follows.
   var outcome = outcome
   if outcome.report.isSome:
@@ -106,7 +106,7 @@ proc settle(days: PlayerDays; id: PlayerId; step: DayStep; outcome: Outcome) =
 proc live(days: PlayerDays; id: PlayerId; misjudged: set[Misjudgement]) =
   ## Let a player live his day. What is `misjudged` stays wrong.
   let people = days.people
-  for step in DayStep:
+  for step in PlayerStep:
     if people.market.player(id).isIdle(step): continue
     days.settle(id, step, people.market.takeStep(id, step, days.help, misjudged, people.random))
 

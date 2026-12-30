@@ -121,7 +121,7 @@ func findGrief*(market: var Market; id: PlayerId; random: var Random): Option[Co
 # person reads before anything else happens.
 
 type
-  DayStep* = enum
+  PlayerStep* = enum
     healthStep, conditionStep
     domesticBanStep, domesticBanStartStep, domesticReturnStep
     europeanBanStep, europeanBanStartStep, europeanReturnStep

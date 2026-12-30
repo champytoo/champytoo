@@ -25,7 +25,8 @@ proc waitForPlayer*(memory: OriginalMemory) = memory.write(settingUpAt, 1'u8)
   ## Let pages stay open though nobody plays.
 
 proc leaveOutFanClub(memory: OriginalMemory) =
-  ## The port has no button for it. Those of the original are in one text, which ends before it here.
+  ## The port has no button for it. Those of the original are in one text, which ends before it
+  ## here.
   const fanClubAt = 0xE27FF'u32.listed ## where "|CM Fan Club" begins
   memory.write(fanClubAt, 0'u8)
 

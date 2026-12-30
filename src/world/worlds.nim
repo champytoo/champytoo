@@ -258,8 +258,8 @@ type
     lateEntrants*: int ## how many clubs enter the English League Cup late, as they play in Europe
 
 # While the rules of a match or of the market work, they have the game, see `lendGame` in
-# bookkeeping.nim. Then the world has an empty one. An index into that fails at once, but its message
-# would not say why, and a loop would only find nobody.
+# bookkeeping.nim. Then the world has an empty one. An index into that fails at once, but its
+# message would not say why, and a loop would only find nobody.
 
 func isLent*(world: World): bool = world.game.clubs.len == 0 and world.clubAnnals.len > 0
   ## Do rules have the game right now?

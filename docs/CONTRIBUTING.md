@@ -244,6 +244,23 @@ goes for the work of other people, such as community patches, unless they contri
 What you contribute stays yours, and comes under the license of the project: the GNU General Public License, version 3
 or any later version, with the [permission for app stores](../LICENSE-EXCEPTION.md).
 
+### Add a league
+
+A league of another country touches many places, but the compiler or a test names most of them:
+
+1. Add the country to `Country` in `src/sim/games.nim`. Then the compiler asks for its line in every table that has one
+   for each country, and in the lists that end with `.complete`.
+2. Add its divisions and cups to `FamousCompetition` in `src/sim/competitions/famous_competitions.nim`. Describe them
+   in `official_competitions.nim`, `competition_ranks.nim` and `src/world/landmarks.nim`.
+3. Give each division a plan in `league_plans.nim`: when it begins and ends, and who goes up or down. The compiler stops
+   if one is missing.
+4. Plan its cups in `domestic_cups.nim`, and its places in Europe in `src/play/competitions/entrants.nim`.
+5. Put its competitions into `dailyOrder` in `competition_ranks.nim`, and give `src/ui/competition_menus.nim` a button.
+6. Clubs, players and the fixtures of its cups come from the database, which must have them.
+
+The rest of the rules asks `game.leagues[country]` and needs no change. Play a season with `tests/tnolimits.nim`, which
+has all leagues at once.
+
 ### Fixing a bug of the original
 
 Match the original first, then add the fix as a setting with a name in `src/sim/bugs.nim`. The fix is on for the player.

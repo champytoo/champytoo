@@ -99,15 +99,16 @@ const
   decisions = [ # a text of a page, and what is not clicked there
     ("Overall Reputations", @[ord(addItem), ord(resignItem), ord(holidayItem), ord(retireItem)]),
     ("Playing Skills", toSeq(ord(manage) .. ord(callUp))),
-    ("Match Tactics", toSeq(shirtBoxTarget ..< nameTarget) & toSeq(shirtTarget ..< ord(topicButton)) &
-                      @[ord(applyButton)]),
+    ("Match Tactics", toSeq(shirtBoxTarget ..< nameTarget) &
+                      toSeq(shirtTarget ..< ord(topicButton)) & @[ord(applyButton)]),
     ("Undo Changes", toSeq(0 ..< doneTarget)),
     ("Date >>", toSeq(ord(toBeShown) ..< ord(report))),
     ("Full Season Calendar", toSeq(ord(offeredMatch) ..< ord(offeredMatch) + daysPerPage)),
     ("Skills", @[removeTarget, appointTarget])]
 
 proc copySettled(world: World): World =
-  ## The world without what is only left over: guests who have gone, places behind a squad, and marks.
+  ## The world without what is only left over: guests who have gone, places behind a squad, and
+  ## marks.
   result = World()
   result[] = world[]
   result.forgetGuests
