@@ -251,8 +251,8 @@ nine leagues, between two and three times as long as with three.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect.
   With `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the
-  scanlines, the phosphor dots and the softness at `Low`, and all others at `Medium`. On a screen such as the Steam
-  Deck's it leaves the softness off, because the picture is a little soft there anyway.
+  glow and the stronger highlights at `Medium`, and all others at `Low`. On a screen such as the Steam Deck's it
+  leaves the softness off, because the picture is a little soft there anyway.
 
   | Effect | What it does |
   |---|---|

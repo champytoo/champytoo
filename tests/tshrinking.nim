@@ -227,7 +227,7 @@ suite "the picture on a CRT monitor":
     else:
       let shares = windows.mapIt(it.shareOfLight(gray))
       checkpoint $shares
-      check shares.min > 0.9 and shares.max < 1.2
+      check shares.min > 0.9 and shares.max < 1.25 # The glow gives more than the colors lose.
       check shares.max - shares.min < 0.03
 
   test "leaves enough light in the dark parts of photos":

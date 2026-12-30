@@ -81,8 +81,8 @@ const
     monitorColors: [0.0, 0.25, 0.5, 1.0],
     highlights: [0.0, 0.012, 0.025, 0.08],
     softness: [0.0, 0.09, 0.2, 0.4]]
-    ## The user chose those of the classic look by eye: the weakest lines, dots and softness, and
-    ## else the middle ones.
+    ## The user chose those of the classic look by eye: the middle glow and highlights, and else the
+    ## weakest ones.
 
 func fittingScale*(window: WindowSize): float =
   ## How many pixels of the window there can be for each of the picture's, across and down.

@@ -55,7 +55,7 @@ const
     var effects = noEffects
     for level in effects.mitems: level = mediumEffect
     # More of these changes the picture a lot.
-    for effect in [scanlines, phosphorDots, softness]: effects[effect] = lowEffect
+    for effect in [scanlines, phosphorDots, monitorColors, softness]: effects[effect] = lowEffect
     effects
 
 type CrtSettings* = object

@@ -85,14 +85,14 @@ Macs, SPIR-V for Vulkan, and DXIL for Windows, where SDL prefers Direct3D 12. Th
 of how the game feels. The window can have any size: lines and boxes are drawn sharp at its resolution, and the fonts
 keep their pixels.
 
-**The look of a CRT comes from a program of our own.** Those of dosbox-staging were the model. Ours is made for 640x480
-only. It counts light, so that lines and phosphors do not make the picture darker. The user chose from pictures how
-strong all of it is, which is the look `Classic`, and wants that by default (2026-12-29). With `Custom` a player chooses
-each of six effects in three strengths, where `Medium` is that of `Classic`. Only the scanlines, the phosphor dots and
-the softness are at `Low` there. The dots were first as small as the pixels of a fine screen, and the user saw no
-difference even at the highest strength. They have a fixed size now, whatever the screen. The softness of the classic
-look is the least that can be seen, so nothing is between it and `Off`. That the lines and dots are weaker on dark
-colors is no effect of its own, as photos would only look grainy without it.
+**The look of a CRT comes from a program of our own.** Those of dosbox-staging were the model. Ours is made for
+640x480 only. It counts light, so that lines and phosphors do not make the picture darker. The user chose from
+pictures how strong all of it is, which is the look `Classic`, and wants that by default (2026-12-29). With `Custom` a
+player chooses each of six effects in three strengths, where `Classic` has the glow and the highlights at `Medium`,
+and the others at `Low`. The dots were first as small as the pixels of a fine screen, and the user saw no difference
+even at the highest strength. They have a fixed size now, whatever the screen. The softness of the classic look is the
+least that can be seen, so nothing is between it and `Off`. That the lines and dots are weaker on dark colors is no
+effect of its own, as photos would only look grainy without it.
 
 - One line shows two rows of the picture, although a real monitor drew one for each. Those were too fine to be seen on a
   screen with 4K, also when they were strong. Players know the wider ones from older games and other emulators.
@@ -123,8 +123,8 @@ colors is no effect of its own, as photos would only look grainy without it.
   change the colors of the game too much.
 - White is that of 6700 K, although dosbox-staging takes 7800 K. The bluer white is, the less light is left of it. It
   was 7000 K first, but on the Steam Deck the user found that too blue. Reds were too strong there too. So colors now
-  lose most of their light as a whole, and get only a little purer. `High` is as far as a CRT went by these rules, and
-  the classic look goes half the way.
+  lose most of their light as a whole, and get only a little purer. `High` is as far as a CRT went by these rules. The
+  classic look goes a quarter of the way. It was half of it until the user chose less (2026-12-30).
 
 **Free fonts for everybody** (the user, 2026-12-28), also for players who have those of the original. The original's
 have no letters for Polish, Greek or Russian, and one set of fonts is easier to look after than two. They were chosen
