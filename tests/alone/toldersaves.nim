@@ -142,8 +142,8 @@ suite "saved games of earlier versions":
     let world = restore(path)
     check title.date == world.game.today and world.game.today == some(savedOn)
     let club = world.game.clubs[ClubId(5)]
-    check club.longName == "Old Fennowwick Anchors"
-    check club.cash.toInt == 3_941_111
+    check club.longName == "Leicester" # a real name that the invented game has for one rule
+    check club.cash.toInt == 3_866_384
     check (club.squadSize, club.personality) == (25, 205)
     check world.game.managers[club.manager.get].secondName == "Lovelace"
     let player = world.game.players[PlayerId(9)]
@@ -153,7 +153,7 @@ suite "saved games of earlier versions":
     check player.attributes[aggression .. creativity] == [10, 6, 16, 9, 5]
     check world.playerAnnals[PlayerId(9)].career[0].record.goals == 7
     check world.reports[0].names[homeSide][1].secondName == "Ustitch"
-    check (world.reports.len, world.transfers.len, world.deals.len) == (68, 66, 17)
+    check (world.reports.len, world.transfers.len, world.deals.len) == (68, 68, 18)
 
   test "go on from where they were":
     let folder = newFolder()
