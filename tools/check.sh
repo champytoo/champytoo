@@ -1,7 +1,8 @@
 #!/bin/sh
-# Every check: the app, the tests, some at the same time, copies of the whole game, texts that may be
-# gone before they are used, routines that nobody uses, and the length of routines, modules and lines,
-# whether all is formatted, and whether `docs/FIXES.md` counts its entries right.
+# Every check: the app, also for other systems, the tests, some at the same time, copies of the whole
+# game, texts that may be gone before they are used, routines that nobody uses, and the length of
+# routines, modules and lines, whether all is formatted, and whether `docs/FIXES.md` counts its
+# entries right.
 # One program has all tests, as compiling them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
@@ -70,6 +71,8 @@ mkdir -p work
 join $all > work/all_tests.nim
 join $free > work/free_tests.nim
 name=app compile c src/champytoo.nim &
+# The compiler can look through the program for another system, without the tools of that one.
+for system in windows android; do name=$system compile check --os:$system src/champytoo.nim & done
 name=free_tests compile c -d:testing -p:tests work/free_tests.nim &
 name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -d:testing -p:tests work/all_tests.nim
 wait

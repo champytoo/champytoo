@@ -367,7 +367,7 @@ proc refresh*(window: var GameWindow) =
 proc canLeaveScreen*(): bool =
   ## Can the game have a window? On Android, and in the Gaming Mode of a Steam Deck, it always fills
   ## the screen.
-  when defined(android): false else: getEnv("XDG_CURRENT_DESKTOP") != "gamescope"
+  not defined(android) and getEnv("XDG_CURRENT_DESKTOP") != "gamescope"
 
 proc fillScreen*(window: var GameWindow; fills: bool) =
   ## Fill the screen, or go back to a window. Not every system lets it: then all stays as it is.
