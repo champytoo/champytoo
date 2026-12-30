@@ -26,6 +26,11 @@ const
   (onTargetWorth, shotCost) = (340, 170) ## for a shot on target, and against each shot
   (saveWorth, goalAgainstCost, mostAgainst) = (350, 850, 2700)
   (moreForAll, lessForGoalkeepers) = (450, 500)
+  # A goalkeeper who has little to do gets something for each shot that he did not have to save. All
+  # goalkeepers get as much less as that is worth on average.
+  enoughShots = 4 ## on target
+  worthOfMissing = 400
+  averageForMissing = 470
   leastMinutes = 60 ## for the man of the match
   hatTrick = 3
 
@@ -66,12 +71,22 @@ func judgeExtra(appearance: Appearance): int =
   result -= min(goalAgainstCost * max(0, tallies[saves].tried - tallies[saves].done), mostAgainst)
   result = clamp(result, -mostExtra, mostExtra)
 
+func judgeQuiet(contest: Contest; side: MatchSide): int =
+  ## What a goalkeeper gets for a quiet match. In the original it is nothing, so the one of a good
+  ## team has poor ratings, and improves less than others from year to year. If busy matches did not
+  ## count for less in return, all goalkeepers would get better than they should.
+  if idleKeepers in contest.kept: return 0
+  let missing = max(0, enoughShots - contest.team(side.other).shotsOnTarget)
+  worthOfMissing * missing - averageForMissing
+
 func rate(contest: var Contest; side: MatchSide; shirt: int) =
   template appearance: untyped = contest.team(side).appearances[shirt]
   template player: untyped = contest.wearerOf(side, shirt)
   let grading = contest.findGrading(side, player, contest.match.minutesPlayed(appearance))
   appearance.ratingPoints = appearance.judgeUsual(grading) + appearance.judgeExtra +
-    moreForAll - (if player.canKeepGoal: lessForGoalkeepers else: 0)
+    moreForAll
+  if player.canKeepGoal:
+    appearance.ratingPoints += contest.judgeQuiet(side) - lessForGoalkeepers
   appearance.rating = clamp((appearance.ratingPoints + 500) div 1000, 1, 10)
 
 func isRatedNow(contest: Contest; appearance: Appearance): bool =

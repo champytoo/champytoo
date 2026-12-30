@@ -7,7 +7,7 @@ import sim/[players, teams]
 import sim/matches/[deliveries, duels, fouls, match_tasks, pitch, shots, team_sheets]
 import sim/players/skills
 import sim/teams/formations
-import sim/matches/contests
+import sim/matches/[contests, match_ratings]
 
 # --- Balance ---
 
@@ -36,6 +36,15 @@ proc countBlame(kept: set[Bug]): int =
   check contest.team(homeSide).goals > 0
   let tally = contest.team(awaySide).appearances[contest.findGoalkeeper(awaySide)].tallies[saves]
   tally.tried - contest.team(homeSide).appearances[lineupSize].tallies[Deed.shots].done
+
+proc judgeKeeper(shots: int; kept: set[Bug]): int =
+  ## What a goalkeeper gets, in thousandths of a rating, if he has held all of so many shots.
+  var contest = newContest(kept)
+  let keeper = contest.findGoalkeeper(awaySide)
+  contest.team(homeSide).shotsOnTarget = shots
+  contest.team(awaySide).appearances[keeper].tallies[saves] = Tally(tried: shots, done: shots)
+  contest.rateEverybody(isFinal = false)
+  contest.team(awaySide).appearances[keeper].ratingPoints
 
 proc countChances(zone: Zone; kept: set[Bug]): int =
   ## How often a foul here gives a free kick near the goal.
@@ -114,6 +123,12 @@ suite "the balance of matches":
 
   test "blames the goalkeeper for a weak shot that goes in":
     check countBlame({}) > countBlame({blamelessKeepers})
+
+  test "rates a goalkeeper as well after a quiet match as after a few saves":
+    const (few, tenth) = (4, 100)
+    for shots in 0 ..< few: check abs(judgeKeeper(shots, {}) - judgeKeeper(few, {})) < 3 * tenth
+    check judgeKeeper(0, {idleKeepers}) < judgeKeeper(few, {idleKeepers}) - 10 * tenth
+    check judgeKeeper(3 * few, {}) > judgeKeeper(few, {}) + 5 * tenth
 
   test "lets somebody shoot with a free kick from both sides":
     const (left, right) = (Zone(18), Zone(19))

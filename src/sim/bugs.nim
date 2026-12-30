@@ -62,6 +62,7 @@ type Bug* = enum
   anderlechtBan = "anderlecht-ban"
   staminaByExperience = "stamina-by-experience"
   blamelessKeepers = "blameless-keepers"
+  idleKeepers = "idle-keepers"
   oneSidedFreeKicks = "one-sided-free-kicks"
   reversedPatience = "reversed-patience"
   reluctantManagers = "reluctant-managers"

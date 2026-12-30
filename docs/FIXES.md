@@ -41,7 +41,7 @@ Some things are odd, but we leave them as they are:
 
 ## What has been fixed
 
-**94 issues of the original are fixed so far.**
+**95 issues of the original are fixed so far.**
 
 The dots show how much a mistake of the original mattered. In each section, the worst ones come first:
 
@@ -228,6 +228,12 @@ The dots show how much a mistake of the original mattered. In each section, the 
   the shot with a number that was ten times too large. So no shot was ever weak. A goalkeeper even got better
   ratings the more goals he let in, because he also had more shots to save.
   `--keep-bug=blameless-keepers` restores it.
+
+- ●●○ **A goalkeeper gets a fair rating when he has little to do.** In the original a goalkeeper needed many shots to
+  save for a good rating. If no shot came on target he got about 5.5, and after eight of them about 8.4. So the
+  goalkeeper of a top team looked poor although he did nothing wrong. He also improved less than others from year to
+  year, because that depends on the ratings. Now he gets about 6.7 in a quiet match, and about 7.7 after eight shots.
+  We balanced this so that goalkeepers as a whole stay as good as they were. `--keep-bug=idle-keepers` restores it.
 
 - ●●○ **A free kick near the goal is a chance to shoot from both sides.** In the original it was only one from the left.
   Now a match has about 0.8 such free kicks, not 0.5. `--keep-bug=one-sided-free-kicks` restores it.
