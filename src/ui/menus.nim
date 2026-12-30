@@ -20,7 +20,7 @@ type
     holidayItem = "Manager Holiday", retireItem = "Retire as Manager"
     hallOfFameItem = "Hall Of Fame"
   OptionsItem* = enum
-    saveItem = "Save Game", creditsItem = "Credits", fanClubItem = "CM Fan Club"
+    saveItem = "Save Game", creditsItem = "Credits"
     choicesItem = "Game Options" ## which the original did not have, nor what follows
     quitItem = "Quit Game"
 

@@ -199,15 +199,13 @@ suite "the menus of competitions of a world":
     menus.close
 
 suite "the menu of options of a world":
-  comparedTest "shows the credits and the fan club":
+  comparedTest "shows the credits":
     let menus = newMenuDays(State.mainMenu.makePath)
     menus.walk("options", optionsAt, showOptions, proc (pages: Pair) =
       pages.press(ord(creditsItem), "credits")
       for page in 2 .. creditsPages: pages.press(2, "credits, page " & $page)
       for page in 2 .. creditsPages: pages.press(1, "credits, back from " & $page)
       pages.press(doneControl, "credits, done")
-      pages.press(ord(fanClubItem), "fan club")
-      pages.press(doneControl, "fan club, done")
       pages.pressLast(doneControl, "leaving"))
     menus.close
 

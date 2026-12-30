@@ -24,6 +24,11 @@ const
 proc waitForPlayer*(memory: OriginalMemory) = memory.write(settingUpAt, 1'u8)
   ## Let pages stay open though nobody plays.
 
+proc leaveOutFanClub(memory: OriginalMemory) =
+  ## The port has no button for it. Those of the original are in one text, which ends before it here.
+  const fanClubAt = 0xE27FF'u32.listed ## where "|CM Fan Club" begins
+  memory.write(fanClubAt, 0'u8)
+
 proc letEscape(days: WorldDays; doors: Doors) =
   ## Let the Escape key lead back to the front menu of the world too.
   let screen = days.screen
@@ -40,6 +45,7 @@ proc newMenuDays*(path: string; prepare: proc (memory: OriginalMemory) = nil;
   ## menu, which now opens anew. A `watch` sees all pages of the world.
   let days = newWorldDays(path, proc (memory: OriginalMemory) =
     memory.write(isMenuOpenAt, 0'u8)
+    memory.leaveOutFanClub
     if prepare != nil: prepare(memory))
   if not isAlone(): days.hosted.mendSlips
   if watch != nil: days.showOn(watch)

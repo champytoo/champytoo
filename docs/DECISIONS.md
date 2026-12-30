@@ -28,6 +28,10 @@ which is on for the player and off for comparisons. `docs/FIXES.md` lists them a
 2026-12-27): what the makers may have meant stays. So a game that goes on during a holiday is saved in the player's
 slot, and shows no results of that person's division.
 
+**No `CM Fan Club`** (the user, 2026-12-30). The original had a button for it in `Save Game & Options`. The club and its
+website do not exist any more, so the button and its page are left out. The tests take the button out of the original
+too, and compare the rest of the menu.
+
 ## Language: Nim
 
 Decided 2026-12-27, after the port had begun in Fennel on LÖVE (the tag `fennel-version`). The aims were code that is

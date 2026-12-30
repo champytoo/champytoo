@@ -6,7 +6,7 @@ import ../sim/teams/team_kinds
 import languages, names, page, page_parts, researchers
 
 const
-  creditsPhoto* = Photo(file: "por_cp.pcx")
+  creditsPhoto = Photo(file: "por_cp.pcx")
   backTarget* = 1
   nextTarget* = 2
   developerPages = 2

@@ -47,9 +47,8 @@ ALLOWED = {
     ('src/ui/researchers.nim', None),
     *((f'src/play/competitions/{name}.nim', club) for name in ('match_results', 'season_outcomes')
       for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
-    # The version of the original, a page on the web, and a mark that tells a screen from others.
+    # The version of the original, and a mark that tells a screen from others.
     ('src/ui/menus.nim', '9798 v2.93 GBR'),
-    ('src/play/menus/main_menu.nim', 'http://www.techcities.co.uk'),
     ('src/ui/credits.nim', 'Credits'),
     # The original's title that lacks a space, which only tests show.
     ('src/ui/menus.nim', 'Game'),
