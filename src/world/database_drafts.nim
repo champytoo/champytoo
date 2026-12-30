@@ -196,7 +196,6 @@ proc keep*(library: Library; name: string; draft: DatabaseDraft; readOfficial: R
   ## `readOfficial`, as the draft did. Raises an `IOError` or an `OSError` if that is not possible.
   var files = draft.listFiles
   files.add (seasonFile, season.toSeasonFile)
-  for file in [careerFile, olderCareerFile, extraNamesFile, oldHallFile]:
-    files.add (file, readOfficial(file))
+  for file in furtherFiles: files.add (file, readOfficial(file))
   library.keepDatabase(name, files)
   draft.isChanged = false

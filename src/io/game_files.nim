@@ -52,6 +52,8 @@ const
     ## In which season a game begins, for databases of others: `2026 2002`, where the second one is
     ## how the files write the first.
   olderCareerFile* = "plhist.bin" ## in the versions before
+  furtherFiles* = [careerFile, olderCareerFile, extraNamesFile, oldHallFile]
+    ## of a database, which can do without them
   pitchFile* = "pitch.gfx" ## a picture
   noCareers = "\0\0" ## how many there are
 

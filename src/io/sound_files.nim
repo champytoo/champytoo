@@ -208,6 +208,15 @@ proc copyRecordings*(source, target: string) =
   let noises = source.findInner(noiseFolder)
   if noises != "": copyDir(noises, target / noiseFolder)
 
+proc listRecordings*(folder: string): seq[string] =
+  ## Where all files of a folder are that a match needs to be heard.
+  result = @[]
+  let list = openGameFiles(folder).findPath(listFile)
+  if list.isSome: result.add list.get
+  for name in [commentFolder, teamFolder, noiseFolder]:
+    let inner = folder.findInner(name)
+    if inner != "": result.add toSeq(walkDirRec(inner))
+
 proc isCopied*(source, copy: string): bool =
   ## Is all that can be heard in a folder in this copy of one? Voices are told by their names, as
   ## packing changes them a little.

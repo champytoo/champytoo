@@ -3,7 +3,7 @@
 ## the folders that it came from.
 
 import std/[algorithm, options, os, sequtils, strutils]
-import ../io/[game_files, sealed_files, sound_files]
+import ../io/[databases, game_files, sealed_files, sound_files]
 import ../sim/start/entries
 
 # --- What is in a folder ---
@@ -193,13 +193,6 @@ proc openUsual*(library: Library): ReadOfficial =
 func canChange*(library: Library; collection: Collection): bool = collection.folder != library.copy
   ## Is it in the program's own folder?
 
-proc measureFolder*(folder: string): BiggestInt =
-  ## How many bytes its files have, as far as they can be read.
-  result = 0
-  for path in walkDirRec(folder):
-    try: result += getFileSize(path)
-    except OSError: discard
-
 proc countPhotos*(collection: Collection): int =
   openGameFiles(collection.folder).findNames("", photoEnding).len
 
@@ -245,6 +238,28 @@ proc findPhotoFiles(folder: string): seq[string] =
   let files = openGameFiles(folder)
   for file in files.findNames("", photoEnding) & files.findNames(pitchFile, ""):
     result.add files.findPath(file).get
+
+proc listFiles(entry: LibraryEntry): seq[string] =
+  ## Where the files of this kind are. A folder can have others too: that of the original has all.
+  let folder = entry.found.folder
+  proc find(names: varargs[string]): seq[string] =
+    let files = openGameFiles(folder)
+    result = @[]
+    for name in names:
+      let path = files.findPath(name)
+      if path.isSome: result.add path.get
+  case entry.kind
+  of databaseData: find(concat(@databaseFiles, @olderPlayerFiles, @furtherFiles, @[seasonFile]))
+  of photoData: folder.findPhotoFiles
+  of commentData: find(commentaryFile)
+  of soundData: folder.listRecordings
+
+proc countBytes*(entry: LibraryEntry): BiggestInt =
+  ## How large it is, as far as its files can be read.
+  result = 0
+  for path in entry.listFiles:
+    try: result += getFileSize(path)
+    except OSError: discard
 
 proc bringPhotos*(library: Library; name, source: string) =
   library.bring(library.folderOf(photoData, name), folder):

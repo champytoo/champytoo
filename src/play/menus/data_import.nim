@@ -337,7 +337,7 @@ proc viewOf(entries: seq[LibraryEntry]; canImport: bool): PickView =
   result = PickView(canAct: canImport, action: if canImport: tr"Import" else: "",
                     advice: if canImport: "" else: adviceToImport())
   for entry in entries:
-    let size = entry.found.folder.measureFolder.describeSize
+    let size = entry.countBytes.describeSize
     let note = if entry.found.name == "": size else: entry.kind.trName & ", " & size
     result.rows.add PickRow(name: entry.nameOf, note: note)
 

@@ -328,6 +328,17 @@ suite "the page about the imported data":
     check seen.findPages("photos to have behind the pages").len == 1
     check seen.findPages("What is written during a match").len == 1
 
+  test "counts only the files of each kind, also if one folder has them all":
+    let folder = newFolder()
+    for _, path in walkDir(inventedFolder): copyFile(path, folder / path.extractFilename)
+    writeFile(folder / commentaryFile, ownCommentary)
+    let before = openLibrary(newFolder(), copy = folder).listAll.map(countBytes)
+    writeFile(folder / "program.exe", 'x'.repeat(1_000_000))
+    let entries = openLibrary(newFolder(), copy = folder).listAll
+    check entries.mapIt(it.kind) == [databaseData, photoData, commentData]
+    check entries.map(countBytes) == before
+    check before[^1] == ownCommentary.len and before.deduplicate.len == before.len
+
   test "deletes something only when the player is sure":
     let folder = newFolder()
     let library = folder.fillLibrary
