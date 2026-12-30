@@ -105,6 +105,9 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # While a text is typed, up and down change its last letter, right adds one, left takes one away,
 # the action command and Done accept the text and to go back gives up. Only who points with the stick
 # can press the buttons of that page.
+#
+# Done is the Enter key, which presses the button with that name. The front menus have none, and
+# there it presses what is selected, if that is not guarded.
 
 type
   Screen* = object
@@ -301,6 +304,15 @@ func toDirection(command: Command): Option[Direction] =
   of downCommand: some(down)
   else: none(Direction)
 
+func finish(controller: Controller; screen: Screen): seq[PlayerEvent] =
+  ## Press `Done`, or on a front menu what the directions have selected.
+  if not screen.page.opening.isHome or controller.movesFreely: return @[toKey(enterKey)]
+  let selected = controller.findSelected(screen)
+  let isGuarded = selected.isSome and some(selected.get.number) == screen.page.opening.guarded
+  if selected.isNone or isGuarded or screen.mouse.buttons != {}: return @[]
+  let place = screen.pointAt(selected.get)
+  @[toMouse(place)] & place.click(leftButton)
+
 func press*(controller: var Controller; screen: Screen; command: Command): seq[PlayerEvent] =
   ## What a command does when it begins.
   let isTyping = screen.typing.isTyping
@@ -314,7 +326,7 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
     controller.go(screen, controller.held.get)
   of actionCommand: (if onlyTypes: @[toKey(enterKey)] else: controller.choose(screen, leftButton))
   of alternateCommand: (if onlyTypes: @[] else: controller.choose(screen, rightButton))
-  of doneCommand: @[toKey(enterKey)]
+  of doneCommand: controller.finish(screen)
   of speedCommand: @[toKey(' ')]
   of previousPageCommand: controller.turnPage(screen, toPreviousPage)
   of nextPageCommand: controller.turnPage(screen, toNextPage)

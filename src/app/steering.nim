@@ -52,8 +52,8 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
 # is needed there.
 #
 # While a text is typed, Backspace belongs to it, and the others do nothing. For a player who uses
-# the mouse, Ctrl and Alt do nothing. Enter is none of these keys: it always presses the page's
-# Done, as in the original.
+# the mouse, Ctrl and Alt do nothing. Enter presses the page's Done, as in the original. For a player
+# who has selected something it is the done command, which also means something on the front menus.
 
 type Steering* = object
   held: set[SteeringKey] ## whose commands have begun
@@ -126,7 +126,9 @@ func steer*(steering: var Steering; event: PlayerEvent;
   of steeringReleased: steering.release(event, isTyping, hasSelected)
   else:
     if event.kind != stickMoved: steering.tapped = none(SteeringKey) # a stick often trembles
-    @[event]
+    let isEnter = event.kind == keyEvent and event.code == enterKey.code
+    if isEnter and hasSelected and not isTyping: @[doneCommand.begin, doneCommand.finish]
+    else: @[event]
 
 func isWaiting*(steering: Steering): bool = steering.tapped.isSome
   ## Does time decide what a key means?

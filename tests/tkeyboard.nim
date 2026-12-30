@@ -123,6 +123,11 @@ suite "the keys that stand for a controller":
     let events = steering.steer(release(backspaceSteers), isTyping = true, hasSelected = true)
     check events.mapIt(it.kind) == [commandEnded]
 
+  test "are joined by Enter once something was selected, for the front menus":
+    check [toKey(enterKey)].steerAll == [(commandBegun, doneCommand), (commandEnded, doneCommand)]
+    check toKey(enterKey).steer(hasSelected = false).codes == [enterKey.code]
+    check toKey(enterKey).steer(isTyping = true, hasSelected = true).codes == [enterKey.code]
+
   test "do not change what is done otherwise":
     let events = [toKey('a'), toMouse(MouseState(x: 3, y: 4))]
     for event in events: check event.steer.mapIt(it.kind) == [event.kind]

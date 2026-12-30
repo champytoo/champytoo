@@ -161,7 +161,9 @@ suite "where a page begins":
       check page.findStart == first
     var begun = game
     begun.today = some(Date(year: 1997, month: 7, day: 1))
-    check mainMenuPage(lettering, begun).findStart == ord(goOnItem)
+    let menu = mainMenuPage(lettering, begun)
+    check menu.findStart == ord(goOnItem)
+    check menu.opening.guarded == some(ord(goOnItem)) # as Enter closes the pages before it
 
   test "is the first of what can be done about a player, or Done if that is nothing":
     var game = Game()

@@ -43,6 +43,7 @@ func mainMenuPage*(lettering: Lettering; game: Game): Page =
   result = menuPage(lettering, game, menu,
                     bottom = barButton(none(int), @[tr"Please Select"], large))
   result.opening.isHome = true
+  result.opening.guarded = some(ord(goOnItem))
 
 func managersMenu*(): Menu =
   Menu(photo: managersPhoto, title: tr"Manager Information", items: listItems(ManagersItem))

@@ -28,8 +28,12 @@ lowest of the four, also on a controller from Nintendo, where that is `B`.
 | **Screenshot**: save a picture of the game | F12 | |
 
 **Done** works on every page that has `Done`, whatever is selected, as Enter did in the original. Where `Cancel` has its
-place, it presses that. In the main menu it does nothing, so that you do not start the next day by accident: use
-**Action** on `Done` there. It does not press `Quit Program` on the first menu either, as Enter did in the original.
+place, it presses that.
+
+The first menu and the main menu are different. When you have selected something there with the directions, **Done**
+presses it, as **Action** does. In the main menu it never presses `Done`, so that you do not start the next day by
+accident: use **Action** for that. As long as you use the mouse or the left stick, **Done** does nothing in these two
+menus. In the original, Enter pressed `Quit Program` on the first menu.
 
 On the keyboard:
 

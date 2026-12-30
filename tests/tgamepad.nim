@@ -192,6 +192,33 @@ suite "what a controller has selected":
     discard controller.press(screen, upCommand) # types again
     check controller.findSelected(screen).isNone
 
+suite "a front menu":
+  # Two items, of which the second is guarded.
+  const (first, second) = (Control(number: 1, x: 0, y: 0, width: 50, height: 50),
+                           Control(number: 2, x: 100, y: 0, width: 50, height: 50))
+
+  func menu(selected: Control; isHome = true): Screen =
+    let (x, y) = selected.middle
+    let opening = Opening(isHome: isHome, guarded: some(second.number))
+    Screen(page: ShownPage(controls: @[first, second], opening: opening),
+           mouse: MouseState(x: x, y: y))
+
+  test "has its selected item pressed by Done, but not a guarded one":
+    var controller = Controller()
+    let events = controller.press(menu(first), doneCommand)
+    check events.mapIt(it.kind) == [mouseEvent, mouseEvent, mouseEvent]
+    check events.mapIt(it.mouse.buttons) == [{}, {leftButton}, {}]
+    check (events[^1].mouse.x, events[^1].mouse.y) == first.middle
+    check controller.press(menu(second), doneCommand).len == 0
+    check controller.press(menu(second), actionCommand).len > 0 # A still does
+
+  test "is the only page where Done is not the Enter key":
+    var controller = Controller()
+    check controller.press(menu(first, isHome = false), doneCommand).mapIt(it.code) ==
+      [enterKey.code]
+    controller.moveStick((0.5, 0.0)) # who points has not selected anything
+    check controller.press(menu(first), doneCommand).mapIt(it.code) == [enterKey.code]
+
 suite "a path":
   test "can have more signs than a name, and capitals beside small letters":
     func change(letter: char; takesPath: bool; command: Command): string =

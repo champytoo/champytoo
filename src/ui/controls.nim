@@ -33,7 +33,12 @@ type
     screen*: string ## Pages with the same one are one screen, on which the selection stays where it
                     ## is. A page without one is like no other.
     start*: Option[int] ## the number of what is selected first, if it is not `Done`
-    isHome*: bool ## Whoever comes here begins anew on all other screens.
+    isHome*: bool
+      ## Whoever comes here begins anew on all other screens. It has no `Done`, so the Enter key
+      ## presses what is selected.
+    guarded*: Option[int]
+      ## the number of a button there that Enter does not press, as many a player presses it again
+      ## and again to get through the pages before
     takesPath*: bool ## What is typed here is a folder, whose path has signs that names do not have.
   ShownPage* = object
     number*: int ## counts all pages, so that a new one is noticed
