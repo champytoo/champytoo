@@ -7,6 +7,10 @@
 # as a failure too. On Macs and Linux the trial has a home folder of its own, and never touches the
 # games of whoever starts it. On Windows it uses the player's own folder.
 set -e
+tar=tar
+if [ -n "$SYSTEMROOT" ]; then # Windows has no unzip, but its own tar takes a .zip file
+  tar=$(cygpath "$SYSTEMROOT")/System32/tar.exe
+fi
 home=$(mktemp -d)
 image=$home/image
 clean() {
@@ -27,7 +31,7 @@ case $1 in
     chmod +x "$program"
     kept=$home/.local/share/champytoo ;;
   *.zip)
-    unzip -q "$1" -d "$home"
+    "$tar" -xf "$1" -C "$home"
     program=$(echo "$home"/*/ChampyToo.exe)
     kept=$(cygpath "$APPDATA")/champytoo ;;
   *) echo "no package that can be tried here: $1"; exit 1 ;;
@@ -55,7 +59,7 @@ if [ -n "$failure" ]; then
   echo "$reports" | while read -r report; do
     case $report in
       *.txt) cat "$report" ;;
-      *.zip) unzip -p "$report" '*.txt' || true ;;
+      *.zip) "$tar" -xOf "$report" '*.txt' || true ;;
     esac
   done
   exit 1
