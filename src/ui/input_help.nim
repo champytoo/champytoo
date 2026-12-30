@@ -23,12 +23,11 @@ const
   tableWeights = [5, 8]
   rowMargin = 6
 
-  # What the buttons in these places are called. Nobody knows it of a controller that the system
-  # does not know either, so there the places have to do.
+  # What the buttons in these places are called. A controller that the system does not know most
+  # likely has the letters that nearly all of them have.
   buttonNames: array[ControllerKind, array[NamedButton, Text]] = [
-    otherController: [english"Lower button", english"Right button", english"Left button",
-                      english"Upper button", english"L1", english"R1", english"L2", english"R2",
-                      english"Select", english"Start"],
+    otherController: [english"A", english"B", english"X", english"Y", english"L1", english"R1",
+                      english"L2", english"R2", english"Select", english"Start"],
     xboxController: [english"A", english"B", english"X", english"Y", english"LB", english"RB",
                      english"LT", english"RT", english"View", english"Menu"],
     playStationController: [english"Cross", english"Circle", english"Square", english"Triangle",
@@ -111,9 +110,8 @@ func describe(help: InputHelp): string =
 func describeSwap(controller: ControllerLayout): string =
   ## What the button says that swaps those of a controller.
   let buttons = case controller.kind
-    of xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
     of playStationController: tr"Swap Cross/Circle and Square/Triangle"
-    of otherController: tr"Swap lower/right and left/upper"
+    of otherController, xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
   buttons & ": " & (if controller.isSwapped: tr("On", context = "an option")
                     else: tr("Off", context = "an option"))
 

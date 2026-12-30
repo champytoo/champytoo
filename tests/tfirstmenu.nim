@@ -386,7 +386,7 @@ suite "the page about the controls":
   test "calls the buttons of a controller what they are called there":
     for (kind, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
                                  (playStationController, "Cross", "Circle"),
-                                 (otherController, "Lower button", "Right button")]:
+                                 (otherController, "A", "B")]:
       for isSwapped in [false, true]:
         let layout = ControllerLayout(kind: kind, isSwapped: isSwapped)
         check layout.nameOf(lowerButton) == (if isSwapped: back else: action)
