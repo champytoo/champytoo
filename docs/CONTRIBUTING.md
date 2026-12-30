@@ -35,49 +35,9 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 
 `CM9798` names the folder of the game to play. Without it, the program looks for your copy of the original.
 
-## Where things are
-
-| Folder | |
-|---|---|
-| `src/sim/` | the rules: who is banned, what a player is worth, how a match goes |
-| `src/ui/` | what is on each page, as a list of texts, boxes and buttons |
-| `src/world/` | the whole state of a game, and saving it |
-| `src/play/` | what happens in a game, day after day and page after page; it connects the three above |
-| `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
-| `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
-| `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
-| `tests/alone/` | tests that need nothing of the original |
-| `tests/beside/` | tests that compare the port with the original; they need a copy of it |
-| `tests/record/` | no tests, but programs that make what the tests need, such as recordings of the original |
-| `tests/recordings/`, `tests/saves/` | what they made: seasons of the original, and saved games of earlier versions |
-| `tests/helpers/` | what the tests share |
-| `tests/host/`, `tests/invented/` | what runs the original, and what writes an invented game |
-| `tools/` | the setup, and `check.sh`, which runs every check; most of these are in `tools/checks/` |
-| `tools/original/` | what looks into the program of the original |
-| `tools/assets/` | what makes the fonts, the icon, the photo and the programs for the graphics card |
-| `tools/packages/` | what makes the packages for players; see [Releasing](#releasing) |
-| `.github/` | what GitHub does for a change and for a release, and the forms for issues |
-| `work/` | all that is built or downloaded; it can be made again and is never committed |
-
-The rules are in folders by what they are about:
-
-| Folder in `src/sim/` | |
-|---|---|
-| none | what all rules share: a game, its clubs and players, dates, names, random numbers, the bugs that can be kept |
-| `matches/` | how a match goes, minute by minute, and what it leaves behind |
-| `teams/` | who can play, and who is chosen for which place |
-| `competitions/` | leagues and cups: their matches, tables, draws and prizes |
-| `countries/` | national teams and their tournaments |
-| `transfers/` | what players are worth and earn, and how they change clubs |
-| `players/` | how players get better, tired, hurt, banned and unhappy, and who comes after them |
-| `clubs/` | the money, the grounds and the records of clubs |
-| `managers/` | boards, jobs and careers |
-| `start/` | how a new game is made from the database |
-
-A rule never draws, and a page never decides. [Technical details](TECHNICAL_DETAILS.md) says why, and how the parts work
-together.
-
 ## From the screen to the code
+
+[Code organization](TECHNICAL_DETAILS.md#code-organization) says what is in each folder, and what each part may know.
 
 You see something in the game and want to know where it comes from. Search for its text: `git grep -n 'Suspended for'
 src` leads to `src/ui/player.nim`. Many texts are put together from pieces, so search for a part without names and
@@ -366,7 +326,7 @@ Ghidra turns the original's program into C, with addresses instead of names. Beg
 screen: `tools/original/fn.py --string` says which functions use it, and `tools/original/fn.py` shows them with their
 callers. All addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1000000 higher.
 
-[What is known about this program](TECHNICAL_DETAILS.md#the-originals-program) is on the page about technical details.
+[ORIGINAL_GAME.md](ORIGINAL_GAME.md) has what we know about this program.
 
 ### Comparing
 

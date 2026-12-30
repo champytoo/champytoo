@@ -11,7 +11,7 @@ extensible by the fans.
   [here](https://github.com/champytoo/champytoo/releases)).
 - About 100x faster than the original in DOSBox at full speed.
 - Faithfully reproduces the original game, ensured with thorough automated testing against the original.
-- 100+ bugs and balance issues of the original have been fixed ([FIXES.md](docs/FIXES.md)).
+- 100+ bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
 - Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
   shader and customized fonts.
 - Deeply integrated support for controller, keyboard, and touch input.

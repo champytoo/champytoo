@@ -1,7 +1,8 @@
-## Numbers as bytes: as DOS programs write them, and in as few bytes as they need.
+## Numbers as bytes, for all kinds of files: as wide as their type, or in as few bytes as they need.
 
 # --- Numbers as wide as their type ---
-# Little-endian ones, as DOS programs write them.
+# The lowest byte comes first. The files of the original have it like that, and so do all computers
+# that the port runs on, so nothing has to be turned around.
 
 type Number* = SomeInteger | SomeFloat
 

@@ -1,8 +1,8 @@
 # Fixes
 
 We follow the rules of the original game in all aspects, except for the fixes listed in this document. We keep the old
-logic around -- disabled by default -- so we can keep testing our implementation against the original. You may bring any
-of them back like so:
+logic around -- disabled by default -- so we can keep testing our implementation against the original. You can bring
+most of them back like so:
 
 ```sh
 work/bin/champytoo --keep-bug=wrong-fouler --keep-bug=lost-careers
@@ -19,7 +19,8 @@ Some things are odd, but we leave them as they are:
   *Why it stays:* The original compares the names on purpose, so the makers wanted this. Many players know the trick,
   and whoever does not want it can use another name.
 
-- **`Long Ball` is no style of its own.** A slip in the original makes it an even mix of short and long passes.
+- **The `Long Ball Style` doesn't favor long balls.** A slip in the original makes it an even mix of short and long
+  passes.
 
   *Why it stays:* We tried the fix. Then 90% of the balls go high, and the style is worse than the others for every team
   that we tried, also for tall players. Nobody would have a reason to choose it. To make it worth playing, we would have

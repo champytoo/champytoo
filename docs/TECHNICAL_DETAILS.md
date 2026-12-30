@@ -1,61 +1,39 @@
 # Technical details
 
-This page says how ChampyToo was made, how it is built, and why it is built that way.
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to change it.
-
 ## How it was made
 
-**The original decides every rule.** ChampyToo should play like the game that people know, so it was not written from
-memory. It follows v2.93, which is the version of the CD with the official patch of March 1998. The original's program
-was turned back into readable C with [Ghidra](https://ghidra-sre.org/), which shows what it does, but no names and no
-reasons. From that, each rule was understood and then written anew. The code is not a translation: the original decides
-what happens, and ChampyToo chooses its own modules, data and names.
+We began with the original's program and [Ghidra](https://ghidra-sre.org/), which turns machine code back into C. That
+shows what each routine does, but not what it is for, as there are no names and no comments. We had to find that out
+before we could write our own version.
 
-**The game could be played from the first day.** The original has 858 routines of its own, and nothing would have
-worked until most of them were rewritten. So at first the original's own program ran in an emulator, and ChampyToo took
-over one feature after another. When the last one was done, the emulator went out of the game. Today only the tests use
-it. It is [Unicorn](https://www.unicorn-engine.org/), a library that can stop at any instruction, look at the memory and
-repeat a run exactly. DOSBox cannot do that.
+Nothing would have worked until most of the routines were rewritten. So at first, the original itself ran inside of
+ChampyToo, in [Unicorn](https://www.unicorn-engine.org/). This library emulates a processor and nothing else. We wrote
+the rest of the PC that the game needs: DOS, the graphics card, the keyboard, the mouse and the clock. In this way, the
+whole game could be played from the start.
 
-**Both are compared, down to the random numbers.** A test starts both from the same state and compares the result,
-everything that was written to memory, and each random number in its order. So a mistake shows up as a difference, and
-nobody has to notice that something feels wrong. Whole seasons of the original are recorded day by day too
-(`tests/recordings/`), and ChampyToo has to play them again in the same way. One of them has made-up clubs and needs no
-file of the original, so GitHub plays it for each change.
+Then we replaced the original piece by piece. Unicorn can stop a program at any address. Whenever the original was about
+to run a routine that we had rewritten, we stopped it there and ran our own code on its memory. After that, the original
+went on behind the routine, as if it had done the work itself. We began with pages, and went on with rules and the
+course of the days. When nothing was left for the original to do, we took Unicorn out of the game.
 
-**Mistakes of the original are fixed afterwards.** A rule is matched first, with its mistakes. The fix of a rule then
-gets a name in `src/sim/bugs.nim`, and `--keep-bug=NAME` brings the mistake back. The tests keep all of these mistakes,
-so that both sides can be compared. Only clear mistakes count: what the makers may have meant stays.
-[FIXES.md](FIXES.md) lists them all.
+Today only the tests use it. They start the original and ChampyToo from the same state, and compare the results, the
+memory and every random number. So a mistake shows up as a difference, and nobody has to notice that something feels
+wrong.
 
-**The repository has no file of the original.** [ASSETS.md](ASSETS.md) says where the fonts and the
-photo are from.
+## Code organization
 
-## The original's program
+The game itself is in `src/`. Each part of it knows only some things, so you can understand it without the others:
 
-This helps if you want to look something up in it.
-
-- `CM2E16.EXE` is a flat 32-bit program for DOS/4GW, made with Watcom C++. Its code begins at 10000 and its data at
-  E0000. Of its 1,206 functions, 858 are the game's own, and the rest came with the compiler.
-- `random(n)` at 1E3C8 is `rand() % n`, with Watcom's generator at BE27E. The rules and the looks share its numbers:
-  14D48 picks a photo when some pages open, and 13714 draws while something is dragged. The comparisons do the same, but
-  in ChampyToo the looks have a generator of their own.
-- All that can be clicked goes through one table at A0606C, which 13CE0 looks at.
-- Dozens of routines compute with the more exact numbers of the x87. ChampyToo matches that where it changes a result.
-- When two are equal, the order after sorting depends on how the original sorts. ChampyToo sorts in the same way
-  (`src/sim/lists.nim`), or the tables of leagues would differ.
-- A saved game is a picture of its memory, and that is why the original has so many limits.
-
-## The parts
-
-| Folder | What it knows | What it does not know |
+| Folder | What it has | What it does not know |
 |---|---|---|
-| `src/sim/` | the rules | pages, windows, files |
-| `src/ui/` | what is on each page | where it is drawn, and by what |
-| `src/world/` | the whole state of a game | the course of the days |
-| `src/play/` | what happens when; it connects the three above | the window |
-| `src/app/` | the window, the devices and the sound, through SDL | the state of the game |
-| `src/io/`, `src/original_saves/` | the files | |
+| `src/sim/` | the rules: who is banned, what a player is worth, how a match goes | pages, windows, files |
+| `src/ui/` | what is on each page, as a list of texts, boxes and buttons | where it is drawn, and by what |
+| `src/world/` | the whole state of a game, and saving it | the course of the days |
+| `src/play/` | what happens in a game, day after day and page after page; it connects the three above | the window |
+| `src/app/` | the window, mouse, keyboard, controller and sound; only this folder calls SDL | the state of the game |
+| `src/io/`, `src/original_saves/` | the files of the original, and its saved games | |
+
+A rule never draws, and a page never decides. In more detail:
 
 **Rules only compute.** A rule is a `func`: it gets what it needs, random numbers too, and changes nothing else. So it
 can be tested alone, and a match ends the same whether somebody watches it or not. Nobody has to understand drawing to
@@ -67,8 +45,40 @@ directly, so there are no copies to keep in step.
 **A page is a list of things to draw and to click.** `src/ui/` makes such a list and draws nothing. The window, the
 tests and the comparison with the original each do with it what they need.
 
-**A page changes nothing.** It gives the same answer however often somebody looks. In the original, looking at a player
-could make him unhappier.
+**A page changes nothing.** It gives the same answer however often somebody looks.
+
+The rules are in folders by what they are about:
+
+| Folder in `src/sim/` | |
+|---|---|
+| none | what all rules share: a game, its clubs and players, dates, names, random numbers, the bugs that can be kept |
+| `matches/` | how a match goes, minute by minute, and what it leaves behind |
+| `teams/` | who can play, and who is chosen for which place |
+| `competitions/` | leagues and cups: their matches, tables, draws and prizes |
+| `countries/` | national teams and their tournaments |
+| `transfers/` | what players are worth and earn, and how they change clubs |
+| `players/` | how players get better, tired, hurt, banned and unhappy, and who comes after them |
+| `clubs/` | the money, the grounds and the records of clubs |
+| `managers/` | boards, jobs and careers |
+| `start/` | how a new game is made from the database |
+
+All other folders:
+
+| Folder | |
+|---|---|
+| `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
+| `tests/alone/` | tests that need nothing of the original |
+| `tests/beside/` | tests that compare the port with the original; they need a copy of it |
+| `tests/record/` | no tests, but programs that make what the tests need, such as recordings of the original |
+| `tests/recordings/`, `tests/saves/` | what they made: seasons of the original, and saved games of earlier versions |
+| `tests/helpers/` | what the tests share |
+| `tests/host/`, `tests/invented/` | what runs the original, and what writes an invented game |
+| `tools/` | the setup, and `check.sh`, which runs every check; most of these are in `tools/checks/` |
+| `tools/original/` | what looks into the program of the original |
+| `tools/assets/` | what makes the fonts, the icon, the photo and the programs for the graphics card |
+| `tools/packages/` | what makes the packages for players; see [Releasing](CONTRIBUTING.md#releasing) |
+| `.github/` | what GitHub does for a change and for a release, and the forms for issues |
+| `work/` | all that is built or downloaded; it can be made again and is never committed |
 
 ## How a game runs
 
@@ -99,60 +109,51 @@ computes. They only share what is in `src/app/exchange.nim`. The third packs and
 
 ## Why Nim, and which libraries
 
-[Why Nim?](WHY_NIM.md) has the reasons for the language. One rule, the choice of a team, was written in several of them
-to compare their speed. It took 17 µs in Rust, 28 in Go, 29 in Nim, and 45 to 250 in Fennel.
+[Why Nim?](WHY_NIM.md) has the reasons for the language.
 
-**Checks for ranges and overflow stay on**, also in the finished game. Without them Nim is as fast as Rust in that test,
-but they turn a silent wrong number into an error that says where it happened.
+**Checks for ranges and overflow stay on**, also in the finished game. They turn a silent wrong number into an error
+that says where it happened.
 
-**There are few libraries**, because each is one more thing that can break. `tools/setup.sh` fetches one exact version
-of each. A library is only used if its task has nothing to do with football and it does it clearly better:
+**There are few libraries.** `tools/setup.sh` fetches one exact version of each. A library is only used if its task has
+nothing to do with football and it does it clearly better:
 
 - **SDL 3** has the window, the input, the sound and the drawing. It knows nearly every controller, supports phones and
   computers, and draws only when something has changed. raylib is simpler, but it is made to draw all the time and does
-  not list iOS. Only `src/app/` uses SDL, so it can be replaced.
-- **zippy** packs saved games. It needed half the time of our own code, and the files are a fifth smaller.
+  not list iOS support. Only `src/app/` uses SDL, so it can be replaced.
+- **zippy** packs saved games.
 - **Ogg and Vorbis** pack the voices of the spoken commentary into an eighth of their size.
 
 ## How it looks
 
-**It is always 4:3, with fonts of fixed pixels.** The pages were laid out by hand for 640x480, and the fonts are a large
-part of how the game feels. The window can have any size. Lines and boxes are drawn sharp at its resolution, and letters
-keep their pixels.
+**It is always 4:3, with fonts of fixed pixels.** Our pages have the same layout as the original's, for 640x480, and
+the fonts are a large part of how the game feels. The window can have any size. Lines and boxes are drawn sharp at its
+resolution, and letters keep their pixels.
 
 **It looks even at every size.** On a Steam Deck there are only 5 pixels for 3 of the original's. If each letter had to
 fit whole pixels there, some would be wider than others. So the page is painted at the next whole size, 6 for 3, and a
 program for the graphics card makes it smaller. It mixes light and not numbers of colors, so thin letters stay bright.
 
-**The fonts are free ones**, chosen and redrawn to be close to the original's, whose fonts belong to Microsoft and
-others. They also have letters for Polish, Greek and Russian. [ASSETS.md](ASSETS.md) says where each is from.
+**The fonts are free ones**, chosen and redrawn to be close to the original's, which we may not pass on. They also have
+letters for Polish, Greek and Russian. [ASSETS.md](ASSETS.md) says where each is from.
 
-**The look of a CRT is a program of our own** (`src/app/shaders/monitor.hlsl`), made for 640x480 only. dosbox-staging
-was the model. These are its most important choices:
+**We maintain our own CRT shader** (`src/app/shaders/monitor.hlsl`). dosbox-staging was the model. These are its most
+important choices:
 
 - One line shows two rows of the picture. A real monitor had a line for each, but those are too fine to be seen today.
 - It counts light. What lines and dots take away comes back as a glow, so the picture does not get darker.
-- White has no lines and stays as bright as it can be, because star players are white in a list and others are gray.
+- White has no lines and stays as bright as it can be, because star player names in the game are white in a list and
+  others are gray.
 - Dark tones get darker and colors stronger, as on a CRT. Lines and dots are weaker there, or photos look grainy.
 - It adds no curved screen and no dark corners, as they make text harder to read.
 
 The programs for the graphics card are written once, in HLSL. `tools/assets/compile_shaders.sh` turns them into Metal,
 SPIR-V and DXIL. The results are in the repository, so nobody needs a compiler for them.
 
-## How it is controlled
-
-**A controller works on the original's pages.** There are no pages of its own for it. The directions jump from button to
-button (`src/app/navigation.nim`), and a stick moves the pointer. Keyboard and touch become the same commands, such as
-"action" or "go back", so each page only has to know what can be clicked.
-
-**`Done` never decides anything.** Many players let the days go by with Enter or Y alone. So these only press a real
-`Done`. Where the game asks a question, they do nothing.
-
 ## Saved games and data
 
 **A saved game is the whole `World`, with the names of its fields.** Later versions find the values by these names, so a
-game can still be opened after fields were added, renamed or removed. The original's format could not have been used,
-because it has the original's limits.
+game can still be opened after fields were added, renamed or removed. We could not use the original's format, because of
+[its limits](ORIGINAL_GAME.md#saved-games).
 
 **A saved game is checked before it is played,** because people share them, and a file may be damaged or made up. It is
 refused if it unpacks to more than 256 MB, has a number that its field cannot have, or leads to something that is not
@@ -168,9 +169,6 @@ has mistakes that the rules cannot live with, they are mended in the copy.
 **Settings are in one file,** also the place of the window. A new setting only needs a field in `Settings`.
 
 ## Speed and memory
-
-**At least 90% of the changes of screen should take less than 2 seconds, with several leagues,** so that the player
-hardly ever waits. This is measured over recorded seasons.
 
 **Hidden copies are the trap.** In Nim, data belongs to whoever holds it. That prevents many mistakes, but a routine
 inside another one can take a copy of the whole game along. `tools/checks/copies.py` and `tools/checks/lent.py` find
@@ -205,12 +203,3 @@ computer.
 
 **Every system has the same rules.** Compilers may round differently when they join a multiplication and an addition, so
 `config.nims` forbids that.
-
-## License
-
-ChampyToo is under the GNU General Public License, version 3 or later, because it protects the freedom of players most:
-whoever passes on a changed version has to give its source. [A permission](../LICENSE-EXCEPTION.md) allows app stores,
-whose terms conflict with it otherwise. All libraries go together with it. A font is only taken if its own license says
-that it may be changed and passed on. X.org's Lucida is an exception: its notice allows its use, but does not name
-changes. Debian and Fedora distribute it too. If that should ever be a problem, DejaVu Sans Bold and Noto Sans Medium
-can write the titles instead.
