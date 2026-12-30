@@ -1,7 +1,7 @@
 ## What pages are put together from: headings, rows of buttons, menus, amounts to choose, and longer
 ## texts.
 
-import std/[math, options, strutils]
+import std/[math, options, sequtils, strutils]
 import ../sim/[games, lists]
 import languages, page
 
@@ -34,9 +34,14 @@ type
     isStart*: bool ## Whoever plays without a mouse begins there.
 
   Tab* = tuple[number: int; texts: seq[string]]
+  Sections* = object
+    ## The parts of a page that are pages of their own kinds, with a tab for each.
+    tabs*: seq[Tab]
+    shown*: int ## the number of its tab
 
 const
   bottomBar* = area(10, 445, 621, 31)
+  sectionsBar = area(20, 60, 601, 31)
   factfileArea* = area(0, 57, 101, 21) ## below the title
   bottomWeights = [1, 3, 1]
   doneTarget* = 99
@@ -89,6 +94,15 @@ func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int;
   ## is shown has pages itself, these buttons lead to those around the one of now, which come first.
   page.letTurn(if previousPage.isSome: previousPage else: tabs.tabBeside(shown, -1),
                if nextPage.isSome: nextPage else: tabs.tabBeside(shown, 1))
+
+func addSections*(page: var Page; sections: Sections; previousPage = none(int);
+                  nextPage = none(int)) =
+  ## The tabs of these below the title, which a controller goes through too.
+  page.addTabs(sectionsBar, sections.tabs, sections.shown)
+  page.letTurnTabs(sections.tabs.mapIt(it.number), sections.shown, previousPage, nextPage)
+
+func has*(sections: Sections; number: int): bool = sections.tabs.anyIt(it.number == number)
+  ## Is it the number of one of their tabs?
 
 func namedDone(name: string; isStart: bool): BarButton =
   result = barButton(some(doneTarget), @[name], large)

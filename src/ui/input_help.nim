@@ -1,5 +1,6 @@
 ## The page that tells how the game is controlled, for each of the devices that can do it.
 
+import std/options
 import controls, languages, page, page_parts
 
 type
@@ -14,7 +15,7 @@ type
     leftTrigger, rightTrigger, selectButton, startButton
 
 const
-  (tabsArea, tableArea) = (area(170, 57, 300, 21), area(32, 86, 576, 336))
+  (devicesBar, tableArea) = (area(32, 97, 300, 21), area(32, 123, 576, 299))
   mostRows = 14
   noteArea = area(32, 425, 576, 16)
   tableWeights = [5, 8]
@@ -97,15 +98,20 @@ func describe(help: InputHelp): string =
     if help.controller != otherController: ""
     else: tr"Select is the small button left of the middle, and Start the one right of it."
 
-func inputHelpPage*(lettering: Lettering; help: InputHelp): Page =
-  ## What the player can do with one device. The target of the tab for each is its place.
+func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
+                    help: InputHelp): Page =
+  ## What the player can do with one device, on a page that also has other sections. The target of
+  ## the button for each device is its place.
   result = newPage(lettering)
-  result.addTitle(tr"Controls")
-  let (device, tabs) = (ord(help.device), [ord(mouseDevice), ord(keyboardDevice),
-                                           ord(controllerDevice)])
-  result.addTabs(tabsArea, [(tabs[0], @[tr"Mouse"]), (tabs[1], @[tr"Keyboard"]),
-                            (tabs[2], @[tr"Controller"])], device)
-  result.letTurnTabs(tabs, device)
+  result.addTitle(title)
+  let device = ord(help.device)
+  result.addTabs(devicesBar, [(ord(mouseDevice), @[tr"Mouse"]),
+                              (ord(keyboardDevice), @[tr"Keyboard"]),
+                              (ord(controllerDevice), @[tr"Controller"])], device)
+  result.addSections(sections,
+                     previousPage = if device > 0: some(device - 1) else: none(int),
+                     nextPage = if device < ord(high(InputDevice)): some(device + 1)
+                                else: none(int))
   let rows = case help.device
              of mouseDevice: listMouseRows()
              of keyboardDevice: listKeyboardRows(help.isMac)

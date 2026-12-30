@@ -190,6 +190,7 @@ type
     isFixed*: bool ## It is only there to be read.
   PickView* = object
     title*, subtitle*: string
+    sections*: Sections ## of the page, if the list is one of them. Then there is no subtitle.
     advice*: string ## above the list
     path*: string ## of a folder, if the rows are what is in one
     heads*: array[2, string] ## of the columns, if it is to look like a table
@@ -257,10 +258,16 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
                      style(tiny, if view.canAct: white else: gray),
                      box(if view.canAct: darkBlue else: darkGray))
     if view.canAct: result.opening.start = some(actionTarget)
-  result.opening.screen = view.title & " " & view.path # one for each folder
+  result.opening.screen = view.title
+  if view.path != "": result.opening.screen.add " " & view.path # one for each folder
   result.writeLeft(aboveList, view.advice, style(small, white))
   if view.target != "":
     let folder = lettering.endOf(view.target, tiny, pathRoom)
     result.writeCentered(belowList, [tr("Files are imported to {folder}", folder = folder)],
                          style(tiny, white))
   result.addRows(view)
+  if view.sections.tabs.len > 0:
+    let pages = view.pages
+    result.addSections(view.sections,
+                       previousPage = if pages.shown > 1: some(previousTarget) else: none(int),
+                       nextPage = if pages.shown < pages.count: some(nextTarget) else: none(int))

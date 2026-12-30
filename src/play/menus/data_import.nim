@@ -6,7 +6,8 @@ import ../../io/[game_files, official_databases, texts]
 import ../../sim/[games, players]
 import ../../sim/competitions/official_competitions
 import ../../sim/start/[entries, first_day, team_intake]
-import ../../ui/[database_pages, display, languages, menus, names, page, page_parts, wording]
+import ../../ui/[database_pages, display, languages, list_pages, menus, names, page, page_parts,
+                wording]
 import ../../world/[database_drafts, game_library, game_store]
 import folder_search, game_shelf, menus
 
@@ -333,8 +334,7 @@ proc describeContents(entry: LibraryEntry): string =
   of soundData: tr"What can be heard during a match."
 
 proc viewOf(entries: seq[LibraryEntry]; canImport: bool): PickView =
-  result = PickView(title: dataTitle(), subtitle: tr"Choose What to Change",
-                    canAct: canImport, action: if canImport: tr"Import" else: "",
+  result = PickView(canAct: canImport, action: if canImport: tr"Import" else: "",
                     advice: if canImport: "" else: adviceToImport())
   for entry in entries:
     let size = entry.found.folder.measureFolder.describeSize
@@ -383,12 +383,24 @@ proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
         text: tr"The files are used by another program, or nobody may change them."))
       isDone = true
 
-proc showImported*(display: Display; store: GameStore; importMore: proc () {.gcsafe.}) =
+proc showImported*(display: Display; store: GameStore; title: string; sections: Sections;
+                   importMore: proc () {.gcsafe.}): int =
   ## Show all that was imported, and let the player change it, or import more if that is possible.
+  ## It is one of the sections of a page, and what comes of it is the tab that leads to another one,
+  ## or `doneTarget`.
+  result = doneTarget
+  var pages = Pages(shown: 1)
   while true:
     let entries = store.library.listAll
-    let row = display.pick(entries.viewOf(canImport = importMore != nil))
-    if row.isNone: return
-    if row.get == actionRow: importMore()
-    else: display.showEntry(store, entries[row.get])
+    var view = entries.viewOf(canImport = importMore != nil)
+    pages.count = entries.len.countPages
+    pages.shown = min(pages.shown, pages.count)
+    (view.title, view.sections, view.pages) = (title, sections, pages)
+    display.show(pickPage(display.lettering, view))
+    let number = display.ask
+    if number == doneTarget or sections.has(number): return number
+    if pages.turn(display, number): continue
+    if number == actionTarget: importMore()
+    else: display.showEntry(store, entries[pages.rowsShown(entries.len).a + number -
+                                           firstPickTarget])
     display.usePhotos(store.findPhotos) # which may have another name, or be gone

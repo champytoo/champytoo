@@ -250,8 +250,9 @@ nine leagues, between two and three times as long as with three.
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
-`Controls` tells how to [play with each device](#controls), and `Imported Data` lists what you have
-[imported](#importing-game-data). The options are on three pages.
+The page has five tabs. With a controller, L1 and R1 go from one to the next. `Controls` tells how to
+[play with each device](#controls), and `Imported Data` lists what you have [imported](#importing-game-data). The
+options are on the other three.
 
 `New Games`, which is called `This Game` in a game:
 

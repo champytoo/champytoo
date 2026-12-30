@@ -169,8 +169,8 @@ const
   (wages, players) = (ord(payRisesOption), ord(playerCountOption))
   usualPlayers = 5000
   toOptions = startTargets[StartItem.choicesItem]
-  look = [ord(optionsItem), ord(OptionsItem.choicesItem), ord(newGamesSection), doneTarget,
-          doneTarget, ord(saveItem), yesTarget, doneTarget]
+  look = [ord(optionsItem), ord(OptionsItem.choicesItem), newGamesSection.targetOf, doneTarget,
+          ord(saveItem), yesTarget, doneTarget]
   (premierStandard, full, least) = (16, 4000.0, 100.0) ## rounded, as all wages are
 
 proc play(folder: string; words: openArray[string]; clicks: seq[int]): Played =
@@ -211,8 +211,7 @@ suite "the options of a game":
 
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
-    let game = folder.play(newGameNames, @[toOptions, ord(newGamesSection), wages, players,
-                                           doneTarget, doneTarget] &
+    let game = folder.play(newGameNames, @[toOptions, wages, players, doneTarget] &
                                          @newGameClicks & @look)
     check game.clicker.findPages("This is for new games").len == 3 # before and after each click
     check game.clicker.findPages("decided before the game began").len == 1
@@ -228,7 +227,7 @@ suite "the options of a game":
   test "stay for the next new game, but do not change one that was begun":
     let folder = newFolder()
     discard folder.play(newGameNames, @newGameClicks & @look)
-    let later = folder.play([], @[toOptions, ord(newGamesSection), wages, doneTarget, doneTarget,
+    let later = folder.play([], @[toOptions, wages, doneTarget,
                                   startTargets[restoreItem], slot] &
                             @look)
     check later.world.game.choices == {}
@@ -243,17 +242,17 @@ suite "the preferences of a player":
 
   test "change on the same pages before a game and in it, and stay for all games":
     let folder = newFolder()
-    let first = folder.play(newGameNames, @[toOptions, ord(displaySection), ord(photosOption),
-                                            fades, doneTarget, ord(skillsOption), doneTarget,
-                                            ord(matchesSection), ord(speedOption), doneTarget,
+    let first = folder.play(newGameNames, @[toOptions, displaySection.targetOf, ord(photosOption),
+                                            fades, doneTarget, ord(skillsOption),
+                                            matchesSection.targetOf, ord(speedOption),
                                             doneTarget] &
                                    @newGameClicks & @look)
     check first.display.settings.preferences == {screenFades, skillColors}
     check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
-                                   ord(OptionsItem.choicesItem), ord(displaySection),
-                                   ord(photosOption), fades, doneTarget, doneTarget, doneTarget,
+                                   ord(OptionsItem.choicesItem), displaySection.targetOf,
+                                   ord(photosOption), fades, doneTarget, doneTarget,
                                    ord(saveItem), yesTarget, doneTarget])
     check second.display.settings.preferences == {skillColors}
     check second.display.settings.matchSpeed == fastSpeed
@@ -268,7 +267,7 @@ suite "the preferences of a player":
       played.clicker.exchange.readPage.crtEffects
     var own = classicEffects
     (own[glow], own[softness]) = (highEffect, noEffect)
-    const way = [toOptions, ord(displaySection), ord(crtOption)]
+    const way = [toOptions, displaySection.targetOf, ord(crtOption)]
     check findEffects(toOptions) == classicEffects
     check findEffects(@way & noLook.targetOf) == noEffects
     check findEffects(toOptions) == noEffects
@@ -348,7 +347,7 @@ suite "the pages of the options":
   test "have a switch that fills the screen":
     let folder = newFolder()
     let clicker = folder.playUntilClosed(newAutosave(""), [],
-      [toOptions, ord(displaySection), ord(screenOption)], gameFolder = inventedFolder).clicker
+      [toOptions, displaySection.targetOf, ord(screenOption)], gameFolder = inventedFolder).clicker
     check clicker.exchange.takeScreenWish == some(true)
     check clicker.exchange.takeScreenWish.isNone # as the window has heard of it now
     check clicker.exchange.readWindow.fillsScreen
@@ -356,7 +355,7 @@ suite "the pages of the options":
 
   test "show it when the player fills the screen with a key":
     proc prepare(clicker: Clicker; world: World) =
-      clicker.numbers = [toOptions, ord(displaySection)].toDeque
+      clicker.numbers = [toOptions, displaySection.targetOf].toDeque
       clicker.decide = proc (clicker: Clicker) =
         if clicker.exchange.readWindow.fillsScreen: clicker.leave
         else: clicker.exchange.tell(WindowState(fillsScreen: true))
@@ -369,28 +368,39 @@ suite "the page about the controls":
   func says(page: Page; text: string): bool =
     page.strokes.anyIt(it.kind == textStroke and it.text == text)
 
+  func helpPage(lettering: Lettering; help: InputHelp): Page =
+    lettering.inputHelpPage("Game Options", controlsSection.optionsSections(isInGame = true), help)
+
   test "has all of its texts as a whole for every device":
     for device in InputDevice:
       for controller in ControllerKind:
-        let page = lettering.inputHelpPage(InputHelp(device: device, controller: controller))
+        let page = lettering.helpPage(InputHelp(device: device, controller: controller))
         for stroke in page.strokes: # A text without room ends with a dot, and no row has one.
           if stroke.kind == textStroke and stroke.size == medium:
             check not stroke.text.endsWith(".")
-        check page.targets.len == 4 # three devices, and Done
+        check page.targets.len == InputDevice.toSeq.len + OptionsSection.toSeq.len + 1 # with Done
 
   test "calls the buttons of a controller what they are called there":
     for (controller, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
                                        (playStationController, "Cross", "Circle"),
                                        (otherController, "Lower button", "Right button")]:
-      let page = lettering.inputHelpPage(InputHelp(device: controllerDevice,
-                                                   controller: controller))
+      let page = lettering.helpPage(InputHelp(device: controllerDevice, controller: controller))
       check page.says(action) and page.says(back)
+
+  test "lets a controller go through the devices as if they were pages":
+    proc turnings(device: InputDevice): (int, int) =
+      let page = lettering.helpPage(InputHelp(device: device))
+      func goal(turning: Turning): int = page.targets.filterIt(turning in it.turnings)[0].number
+      (goal(toPreviousPage), goal(toNextPage))
+    check turnings(mouseDevice) == (displaySection.targetOf, ord(keyboardDevice))
+    check turnings(keyboardDevice) == (ord(mouseDevice), ord(controllerDevice))
+    check turnings(controllerDevice) == (ord(keyboardDevice), dataSection.targetOf)
 
   test "begins with what the player uses":
     let folder = newFolder()
     proc prepare(clicker: Clicker; world: World) =
       clicker.exchange.tell(WindowState(device: controllerDevice, controller: nintendoController))
-      clicker.numbers = [toOptions, ord(controlsSection), ord(keyboardDevice)].toDeque
+      clicker.numbers = [toOptions, controlsSection.targetOf, ord(keyboardDevice)].toDeque
       clicker.leaves = true
     let clicker = folder.playWith(newAutosave(""), luck.Random(state: 1997), prepare,
                                   gameFolder = inventedFolder).clicker

@@ -389,7 +389,7 @@ suite "a match of a whole game":
 
 suite "the folder with the recordings":
   const
-    options = [startTargets[StartItem.choicesItem], ord(matchesSection)]
+    options = [startTargets[StartItem.choicesItem], matchesSection.targetOf]
     switches = [ord(crowdOption), ord(commentsOption)]
 
   test "is found from the first menu, and then everything can be heard":

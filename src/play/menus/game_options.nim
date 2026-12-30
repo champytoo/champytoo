@@ -54,9 +54,11 @@ proc change(display: Display; store: GameStore; game: Game; option: GameOption;
   of crtOption: display.chooseCrtLook(game)
   of skillsOption: settings.preferences.change(skillColors, sounds)
 
-proc showSection(display: Display; store: GameStore; game: Game; section: OptionsSection;
-                 isInGame: bool) =
-  ## Show the options of a section, and change them, until the player leaves the page.
+proc showOptions(display: Display; store: GameStore; game: Game; section: OptionsSection;
+                 isInGame: bool): int =
+  ## Show the options of a section, and change them, until the player presses `Done` or a tab. What
+  ## comes of it is the number of that.
+  result = doneTarget
   let sounds = store.findSounds
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
@@ -67,33 +69,34 @@ proc showSection(display: Display; store: GameStore; game: Game; section: Option
     var number = none(int)
     while number.isNone and display.window.fillsScreen == view.fillsScreen:
       number = display.askFor(some(glance))
-    if number == some(doneTarget): return
-    if number.isSome: display.change(store, game, GameOption.clicked(number.get), sounds)
+    if number.isNone: continue
+    if number.get == doneTarget or number.get.sectionOf.isSome: return number.get
+    display.change(store, game, GameOption.clicked(number.get), sounds)
 
-proc showControls(display: Display) =
-  ## Tell how the game is controlled, first with what the player holds in their hands.
+proc showControls(display: Display; sections: Sections): int =
+  ## Tell how the game is controlled, first with what the player holds in their hands, in the same
+  ## way.
   var help = InputHelp(device: display.window.device, controller: display.window.controller,
                        isMac: defined(macosx), pictureFolder: display.pictureFolder.readable)
   while true:
-    display.show(inputHelpPage(display.lettering, help))
-    let number = display.ask
-    if number == doneTarget: return
-    help.device = InputDevice.clicked(number)
+    display.show(inputHelpPage(display.lettering, optionsTitle(), sections, help))
+    result = display.ask
+    if result == doneTarget or sections.has(result): return
+    help.device = InputDevice.clicked(result)
 
 proc showGameOptions*(display: Display; store: GameStore; game: Game; isInGame: bool;
                       importMore: proc () {.gcsafe.} = nil) =
   ## Let the player decide how the program is to be, and how the next new game is, or see what was
-  ## decided about the one that they play. More data can only be imported before there is one.
+  ## decided about the one that they play. Then they begin with what they can change. More data can
+  ## only be imported before there is a game.
+  var section = some(if isInGame: matchesSection else: newGamesSection)
   display.visit:
-    while true:
-      display.show(menuPage(display.lettering, game, gameOptionsMenu(isInGame)))
-      let number = display.ask
-      if number == doneTarget: break
-      let section = OptionsSection.clicked(number)
-      display.visit:
-        case section
+    while section.isSome:
+      let sections = section.get.optionsSections(isInGame)
+      let number = case section.get
         of newGamesSection, matchesSection, displaySection:
-          display.showSection(store, game, section, isInGame)
-        of controlsSection: display.showControls
-        of dataSection: display.showImported(store, importMore)
+          display.showOptions(store, game, section.get, isInGame)
+        of controlsSection: display.showControls(sections)
+        of dataSection: display.showImported(store, optionsTitle(), sections, importMore)
       store.keepSettings(display.settings)
+      section = number.sectionOf

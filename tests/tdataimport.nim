@@ -290,7 +290,7 @@ suite "several collections of photos":
     let names = library.listPhotos.mapIt(it.name)
     check names.len == 2 and names[1] == "Others"
     let start = folder.playUntilClosed(newAutosave(""), [],
-      [options, ord(displaySection), ord(photosOption), firstPickTarget + 1],
+      [options, displaySection.targetOf, ord(photosOption), firstPickTarget + 1],
                                        gameFolder = inventedFolder)
     check start.clicker.findPages("Others").len > 0
     check newGameStore(folder).settings.photos == "Others"
@@ -303,7 +303,7 @@ suite "several collections of photos":
 
 suite "the page about the imported data":
   const
-    toPage = [startTargets[StartItem.choicesItem], ord(dataSection)]
+    toPage = [startTargets[StartItem.choicesItem], dataSection.targetOf]
     (rename, delete) = (1, 2)
 
   proc fillLibrary(folder: string): Library =
@@ -365,7 +365,7 @@ suite "the page about the imported data":
     let first = folder.play(@toPage & @[actionTarget, doneTarget]).clicker
     check first.findPages("Type a folder").len > 0
     let later = folder.play(@newGameClicks & @[ord(optionsItem), ord(OptionsItem.choicesItem),
-                                               ord(dataSection)], newGameNames).clicker
+                                               dataSection.targetOf], newGameNames).clicker
     check not later.has(actionTarget)
     check later.findPages("You can add more with <Import Game Data>").len > 0
 

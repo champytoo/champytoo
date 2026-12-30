@@ -5,22 +5,32 @@ import ../sim/games
 import controls, languages, menus, page, page_parts, preferences
 
 # --- Sections ---
-# What the player can decide has a page for each part of the program, and so have the controls and
-# the data that were imported. A menu leads to them.
+# What the player can decide has a tab for each part of the program, and so have the controls and
+# the data that were imported.
 
 type
   OptionsSection* = enum
     newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
     controlsSection = "Controls", dataSection = "Imported Data"
 
+const firstSectionTarget = 60
+
+func optionsTitle*(): string = tr"Game Options"
+
+func targetOf*(section: OptionsSection): int = firstSectionTarget + ord(section)
+
+func sectionOf*(target: int): Option[OptionsSection] =
+  ## Whose tab has this number, or none if it is another button.
+  OptionsSection.numbered(target - firstSectionTarget)
+
 func nameOf(section: OptionsSection; isInGame: bool): string =
   ## What was decided about a game can only be read in it.
   if section == newGamesSection and isInGame: tr"This Game" else: section.trName
 
-func gameOptionsMenu*(isInGame: bool): Menu =
-  result = Menu(title: tr"Game Options")
+func optionsSections*(shown: OptionsSection; isInGame: bool): Sections =
+  result.shown = shown.targetOf
   for section in OptionsSection:
-    result.items.add MenuItem(text: section.nameOf(isInGame), number: ord(section))
+    result.tabs.add (section.targetOf, @[section.nameOf(isInGame)])
 
 # --- Options ---
 # To add an option, give it a name here and a section below. Then the compiler asks for its texts,
@@ -49,7 +59,7 @@ const
     matchesSection: {speedOption, crowdOption, commentsOption},
     displaySection: {screenOption, photosOption, crtOption, skillsOption},
     controlsSection: {}, dataSection: {}]
-  optionsArea = area(32, 60, 576, 378)
+  optionsArea = area(32, 101, 576, 337)
   optionsGap = 6
   mostHeight = 120 ## of an option
   (headHeight, lineHeight, margin) = (28, 19, 8)
@@ -148,7 +158,7 @@ func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
                   view: OptionsView): Page =
   ## The options of a section. The target of each is its place among all of them.
   result = newPage(lettering)
-  result.addTitle(section.nameOf(view.isInGame))
+  result.addTitle(optionsTitle())
   result.addToday(game)
   let count = optionsOf[section].len
   let height = min(mostHeight, (optionsArea.height + optionsGap) div count - optionsGap)
@@ -157,6 +167,7 @@ func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
     result.addOption(place, option.describe(view), ord(option))
     place.y += height + optionsGap
   let first = if result.targets.len > 0: result.targets[0].number else: doneTarget
+  result.addSections(section.optionsSections(view.isInGame))
   result.addDone
   result.opening.start = some(first)
 
