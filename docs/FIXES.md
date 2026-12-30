@@ -160,9 +160,10 @@ Some things are odd, but we leave them as they are:
   `Non-Promotion Release Clause`. The original forgot it when a club lost the playoffs, and always in Spain. Now
   the clause counts there too. `--keep-bug=forgotten-clauses` restores it.
 
-- ●●○ **The clause for big clubs waits for a year.** With a `Big-Club Release Clause` a player may go to a much
-  bigger club. The game says that this does not apply during the first year of the contract, but in the original
-  it did. `--keep-bug=early-release` restores it.
+- ●●○ **The game says correctly when the clause for big clubs applies.** With a `Big-Club Release Clause` a player may
+  go to a much bigger club, and he may do so from the day when he signs. The original explained that the clause does not
+  apply during the first year of the contract. But it always did, and the makers wrote with their last patch that they
+  want it so. `--keep-bug=wrong-clause-warning` restores the explanation.
 
 - ●●○ **A big club can use his clause also when a player is listed for loan.** Then the clubs of the computer only asked
   in the original whether they could borrow him. So nobody could take your best player away if you put him on the list

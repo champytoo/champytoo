@@ -62,17 +62,17 @@ proc endPlayoffs(kept: set[Bug]): Organizer =
   result.world.game.today = some(game.today.get.dayAfter)
   result.holdPlayoffs(plan)
 
-proc isReleased(age: int; kept: set[Bug]): bool =
-  ## May somebody go to a much bigger club, so many days after he has signed his contract?
+proc isReleasedAtOnce(): bool =
+  ## May somebody go to a much bigger club on the day when he has signed his contract?
   let world = newWorld(england)
   let club = world.player.club.get
   for (id, reputation) in [(club, 1), (buyer, 20)]:
     (world.game.clubs[id].reputation, world.game.clubs[id].squadQuality) = (reputation,
                                                                             reputation * 10)
   world.player.clauses = {bigClubRelease}
-  world.player.joined = some(world.game.today.get.daysLater(-age))
+  world.player.joined = world.game.today
   world.player.isContractOver = false
-  openMarket(world.game, nil, kept).isReleasedFor(world.player, buyer)
+  openMarket(world.game, nil, {}).isReleasedFor(world.player, buyer)
 
 proc limitWages(world: World; kept: set[Bug]): seq[float] =
   ## The most that clubs would pay their own players, whose contracts could soon end for nothing.
@@ -193,10 +193,8 @@ suite "contracts and prices":
     check canRecall(isLate = false, {}) and canRecall(isLate = true, {})
     check canRecall(isLate = false, {noLateRecall}) and not canRecall(isLate = true, {noLateRecall})
 
-  test "let nobody go to a big club in the first year of a contract":
-    check not isReleased(age = 364, {})
-    check isReleased(age = 366, {})
-    check isReleased(age = 364, {earlyRelease})
+  test "let a player go to a big club from the first day of a contract, as the makers wanted":
+    check isReleasedAtOnce()
 
   test "keep players who are worth more than their wages until the end of a contract":
     # The later in the month it is, the fewer weeks are left that a club has to pay for.

@@ -111,12 +111,10 @@ func homesickness*(market: Market; player: Player; club: ClubId): int =
   if distance.isNone: 0 else: -(player.aging mod 100) * distance.get div 1000
 
 func isReleasedFor*(market: Market; player: Player; buyer: ClubId): bool =
-  ## Does his contract let him go to this club, because it is so much bigger? In its first year it
-  ## does not, unless there is an `earlyRelease`.
+  ## Does his contract let him go to this club, because it is so much bigger? The makers meant this
+  ## to begin on the day when he signs.
   const muchBetter = 25
   if player.isContractOver or bigClubRelease notin player.clauses: return false
-  if player.joined.isSome and player.joined.get.yearsUntil(market.today) < 1 and
-      earlyRelease notin market.kept: return false
   let (one, other) = (market[buyer], market[player.club.get])
   (one.tier + 1 < other.tier or one.tier == 0) and one.standing - other.standing >= muchBetter
 

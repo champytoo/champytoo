@@ -26,8 +26,8 @@ const
   clauseExplanations: array[bigClubRelease .. freeOnExpiry, tuple[title, text: Text]] = [
     (english"Big-Club Release Clause",
      english("If a club of significantly higher stature makes an approach for the player, he is " &
-       "entitled to be released from his contract. This clause does not apply during the first " &
-       "year of the contract.")),
+       "entitled to be released from his contract. This clause applies from the day when he " &
+       "signs.")),
     (english"Relegation Release Clause",
      english"If the club is relegated, the player is released from his contract."),
     (english"Non-Promotion Release Clause",
@@ -35,14 +35,20 @@ const
     (english"Free Transfer On Expiry",
      english"The player is entitled to a free transfer at the end of his contract.")]
 
-proc explain(display: Display; view: ContractView; number: int) =
+  wrongClauseExplanation = english("If a club of significantly higher stature makes an approach " &
+    "for the player, he is entitled to be released from his contract. This clause does not apply " &
+    "during the first year of the contract.") ## The original says so, but there it always applies.
+
+proc explain(display: Display; view: ContractView; number: int; kept: set[Bug]) =
   ## Say what a bonus or a clause means that was clicked.
   proc tell(title, text: string) = display.tell(Message(team: view.club, title: title, text: text))
   for bonus, (title, text) in bonusExplanations:
     if number == firstBonusTarget + ord(bonus): 
       tell(title.tr, text.tr & " " & negotiatedAmount.tr)
   for clause, (title, text) in clauseExplanations:
-    if number == firstClauseTarget + ord(clause): tell(title.tr, text.tr)
+    if number == firstClauseTarget + ord(clause):
+      let isWrong = clause == bigClubRelease and wrongClauseWarning in kept
+      tell(title.tr, if isWrong: wrongClauseExplanation.tr else: text.tr)
 
 func nextWage(wage: float; isMore: bool): float =
   ## The next one that is easy to name, up or down. A wage is rounded as if it were
@@ -128,5 +134,5 @@ proc offerContract*(display: Display; trade: Trade; id: PlayerId; club: ClubId;
     if number == doneTarget and display.isSureToCancel(game, view, kind): break
     for part in ContractPart:
       if number == firstPartTarget + ord(part): view.part = part
-    display.explain(view, number)
+    display.explain(view, number, trade.kept)
   none(Contract)
