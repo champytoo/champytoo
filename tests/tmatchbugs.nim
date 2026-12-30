@@ -5,7 +5,7 @@
 import std/[math, options, sequtils]
 import helpers/[invented_worlds, suites]
 import sim/[players, teams]
-import sim/matches/[fouls, pitch, shots]
+import sim/matches/[deliveries, fouls, pitch, shots]
 import sim/players/skills
 import sim/teams/formations
 import sim/matches/contests
@@ -49,6 +49,13 @@ proc countChances(zone: Zone; mistakes: set[OldMistake]): int =
     for appearance in contest.match.teams[awaySide].appearances.mitems:
       appearance = Appearance(status: appearance.status)
 
+proc countPenaltyGoals(resistance: int; mistakes: set[OldMistake]): int =
+  ## How many penalties go in after a foul against somebody who met so much resistance.
+  let duel = Duel(strength: 100, resistance: resistance)
+  var contest = newContest(mistakes)
+  for _ in 1 .. tries: discard contest.takePenalty(homeSide, duel)
+  contest.team(homeSide).goals
+
 func countStrangers(game: Game; strangersAtHome: bool): int =
   ## How many first teams of countries think that their own players are from elsewhere?
   result = 0
@@ -71,6 +78,13 @@ suite "the balance of matches":
     check countChances(left, {}) > 0
     check countChances(right, {}) > 0
     check countChances(right, {OldMistake.oneSidedFreeKicks}) == 0
+
+  test "lets no penalty depend on what came before the foul":
+    const (even, hopeless, wrapped) = (100, 127, 200) ## in percent of the strength
+    check countPenaltyGoals(even, {}) == countPenaltyGoals(hopeless, {})
+    let goals = [even, hopeless, wrapped].mapIt(
+      countPenaltyGoals(it, {OldMistake.penaltiesByDuel}))
+    check goals[0] > goals[1] and goals[2] > goals[1]
 
   test "lets players feel at home in the team of their country":
     let contest = newContest({})

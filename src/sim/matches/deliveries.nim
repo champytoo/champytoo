@@ -99,10 +99,8 @@ const
   nearlyWon = 93 ## percent of the resistance
   clearlyWon = 100 ## whoever takes the ball so well keeps it
 
-func closeness(duel: Duel): int =
-  ## How hard a duel was to win, in percent. It is more than 100 only for a penalty, if the man was
-  ## fouled before he had won the ball. Then what was hopeless may count as easy.
-  wrapByte(100 * duel.resistance div max(1, duel.strength))
+func closeness(duel: Duel): int = 100 * duel.resistance div max(1, duel.strength)
+  ## How hard a duel was to win, in percent. Whoever has won it is at 100 or less.
 
 func isAlone*(delivery: Delivery): bool = delivery in {dribble, shot}
   ## Does the man on the ball go on with it himself?
@@ -141,10 +139,13 @@ proc takePenalty*(contest: var Contest; side: MatchSide; duel: Duel): Restart =
   const restarts = Zone(23)
   let taker = contest.findPenaltyTaker(side, isShootout = false, {})
   if taker.isNone: return kickOffAfterGoal
+  # What came before the foul makes no kick harder, as in a shoot-out. In the original it does, and
+  # a number that is too large for 8 bits makes the kick easier.
+  let difficulty = if penaltiesByDuel in contest.mistakes: wrapByte(duel.closeness) else: 0
   result = penaltyKick
   while result == penaltyKick:
     result = contest.shoot(Shot(side: side, shirt: taker.get, attempt: passedTo, zone: restarts,
-                                restart: penaltyKick, difficulty: duel.closeness))
+                                restart: penaltyKick, difficulty: difficulty))
 
 proc checkFoul*(contest: var Contest; ball: Ball; duel: Duel; task: Task): Restart =
   ## Is there a foul between the two? Returns `playOn` if there is none.

@@ -1,6 +1,6 @@
 # Fixes
 
-**84 issues of the original are fixed so far.**
+**85 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -192,6 +192,11 @@ the controller and the options.
 
 - ●●○ **A free kick near the goal is a chance to shoot from both sides.** In the original it only was from the left.
   Now a match has about 0.8 such free kicks, not 0.5. `--keep-bug=one-sided-free-kicks` restores it.
+
+- ●○○ **A penalty is as hard as it looks.** In the original it also mattered how hard the ball had been to win before
+  the foul. The harder that was, the harder was the kick, but beyond a limit the number overflowed and the kick got
+  easier again. That happened with four of ten penalties. Now only the shooter and the goalkeeper count, as in a
+  shoot-out. About 77 of 100 penalties go in, and 76 did before. `--keep-bug=penalties-by-duel` restores it.
 
 - ●●○ **A player who likes his club waits longer until he asks to play more.** How patient he is depends on how much he
   likes the club, and on how many others want him. The original turned that round. So those who liked their club

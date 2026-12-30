@@ -106,6 +106,7 @@ type
     blamelessKeepers ## no goalkeeper is marked down for letting in a weak shot
     oneSidedFreeKicks ## nobody shoots with a free kick from the right in front of the goal
     strangersAtHome ## only Asians feel at home in the team of their country
+    penaltiesByDuel ## a penalty is harder or easier by what came before the foul
   Contest* = object
     game*: Game
     match*: Match

@@ -25,7 +25,7 @@ const
     foulsForOther: wrongFouler, hushedCrowd: Bug.hushedCrowd, ratedOnce: watchedMatchesDiffer,
     leaningLeft: Bug.leaningLeft, staminaByExperience: Bug.staminaByExperience,
     blamelessKeepers: Bug.blamelessKeepers, oneSidedFreeKicks: Bug.oneSidedFreeKicks,
-    strangersAtHome: Bug.strangersAtHome]
+    strangersAtHome: Bug.strangersAtHome, penaltiesByDuel: Bug.penaltiesByDuel]
 
 func newTeamPages*(world: World; display: Display; doors: Doors; kept: set[Bug] = {}): TeamPages =
   TeamPages(world: world, display: display, doors: doors, kept: kept)
