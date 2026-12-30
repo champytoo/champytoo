@@ -57,6 +57,7 @@ ALLOWED = {
     ('src/ui/menus.nim', 'Game'),
     # What only programmers read, if a part of the program is missing or wrong.
     ('src/play/doors.nim', None),
+    ('src/play/competitions/entrants.nim', 'there are too few clubs in Europe'),
     ('src/play/competitions/match_results.nim', 'a team is not in the table it plays for'),
     ('src/play/days/football_year.nim', 'nobody is there to do this'),
     ('src/play/matches/arranging.nim', 'there is no day for a match'),

@@ -63,6 +63,7 @@ Some things look odd, but the makers may have meant them:
 - New Year's Day is no holiday for fixtures. Portugal's playoff for the title counts as a cup match.
 - Heading only helps those who have a run (`findPresence` in `duels.nim`). A leader only steadies higher shirt numbers.
 - The list of teams for a new manager has those that people lead already.
+- Nobody can begin as the manager of a country, unless they give the exact name of the one that it has.
 - Two tables have the photos of Juventus and Dortmund the other way round.
 
 Most limits of its memory are gone. These are left:
@@ -77,6 +78,10 @@ Most limits of its memory are gone. These are left:
 
 `swap_sorting` stays: comparing with the original rests on which of two equals comes first, and a player gains nothing.
 
+**Memory grows a little with each season**, by what the pages about the past show. With one league the game takes 97 MB
+after the first season and 122 after sixteen, and with all leagues and players 156 after the first and 209 after five
+(on a Mac, without the window). It grows less each year: clubs show 15 seasons, and players and managers retire.
+
 Fifteen seasons in three worlds were played without a manager (2026-12-28). Nothing runs away: abilities, the wages in
 England and the dearest transfers stay as they begin, few clubs have debts for long, and different clubs win. Goals per
 match go from 2.6 to 2.4. The wages in Italy and Spain sink by about a third, as fewer players there are famous.
@@ -86,11 +91,9 @@ match go from 2.6 to 2.4. The wages in Italy and Spain sink by about a third, as
 `tools/packages/` makes packages for Macs, Windows, Linux and Android, and `docs/RELEASING.md` says how to release them.
 Still open:
 
-- The user has played on a Steam Deck, and on a Retroid Pocket Nova with Pocknix, which is a Linux. Nobody has played on
-  a PC with Windows or Linux, or on a Mac with an Intel processor. The packages for PCs were only started with Wine and
-  in containers, where no sound can be heard and no controller is connected.
-- The package for Android has only run in an emulator with Android 13: the pages, a virtual controller, an import and
-  the beginning of a game. On a real device the speed, the sound and the look have to be tried.
+- The user has played on a Steam Deck, and on a Retroid Pocket Nova with its own Android 13 and with Pocknix, which is a
+  Linux. Nobody has played on a PC with Windows or Linux, or on a Mac with an Intel processor. The packages for PCs were
+  only started with Wine and in containers, where no sound can be heard and no controller is connected.
 - Releases for Android need a key that the user keeps. `docs/RELEASING.md` says how to make it. The workflow for
   releases makes that package as soon as it has the key. Then `README.md` has to say how to install it, and
   `docs/CHANGES.md` no longer that there is none.

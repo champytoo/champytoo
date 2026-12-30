@@ -245,10 +245,35 @@ func canFill(game: Game; cup: EuropeanCup; nation: ClubId; club: Option[ClubId])
     game.isReal(club.get) and not game.isNational(club.get) and
     not game.clubs[club.get].isReserveTeam and not game.isPlayed(club.get))
 
+proc enterLate(organizer: Organizer; selection: Selection; cup: EuropeanCup; club: ClubId) =
+  ## Give a club one of the places that are left.
+  if cup.qualification == cupWinners: organizer.addEntrant(selection.cup, club)
+  else: organizer.enter(selection, club, cup.placeOfOthers)
+
+proc fillWithAny(organizer: Organizer; selection: Selection; cup: EuropeanCup) =
+  ## Let the best clubs of Europe in that are left, also from countries whose leagues are played.
+  template game: untyped = organizer.game
+  var clubs: seq[ClubId]
+  for id, club in game.clubs:
+    if game.isReal(id) and not club.isReserveTeam and club.nation.isSome and
+        game.clubs[club.nation.get].continent == some(europe) and organizer.isFree(selection, id):
+      clubs.add id
+  clubs.sortByWorth(clubs.mapIt(game.clubs[it].reputation))
+  let count = cup.plan.teams - organizer.entrantsOf(selection.cup).len
+  if clubs.len < count: raise newException(ValueError, "there are too few clubs in Europe")
+  for club in clubs[0 ..< count]: organizer.enterLate(selection, cup, club)
+
 proc fillWithOthers(organizer: Organizer; selection: Selection; cup: EuropeanCup) =
-  ## Choose clubs of any country whose leagues are not played until there are enough.
+  ## Choose clubs of any country whose leagues are not played until there are enough. If a database
+  ## has too few of them, others get in.
+  const patience = 100_000 ## so many tries altogether; the original's database needs a few hundred
   let luck = if cup.qualification == cupWinners: 3 else: 1
+  var tries = 0
   while organizer.entrantsOf(selection.cup).len < cup.plan.teams:
+    inc tries
+    if tries > patience:
+      organizer.fillWithAny(selection, cup)
+      return
     let nation = ClubId(organizer.random.below(organizer.game.clubs.len))
     if organizer.game.clubs[nation].continent != some(europe): continue
     case cup.qualification
@@ -261,9 +286,7 @@ proc fillWithOthers(organizer: Organizer; selection: Selection; cup: EuropeanCup
       if organizer.game.isPlayed(nation): continue
     let club = organizer.choose(selection, nation, luck,
                                 place = if cup.qualification == champions: some(1) else: none(int))
-    if organizer.game.canFill(cup, nation, club):
-      if cup.qualification == cupWinners: organizer.addEntrant(selection.cup, club.get)
-      else: organizer.enter(selection, club.get, cup.placeOfOthers)
+    if organizer.game.canFill(cup, nation, club): organizer.enterLate(selection, cup, club.get)
 
 proc orderByCountry(organizer: Organizer; selection: Selection) =
   ## Put those first who came in as the best of a good country.

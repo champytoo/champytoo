@@ -88,6 +88,24 @@ suite "competitions without the original":
       check entrants.len == cup.plan.teams
       check banned notin entrants
 
+  test "let clubs of any country in when a database has too few elsewhere in Europe":
+    let (world, display) = (newInventedWorld({netherlands, belgium, portugal}), newDisplay())
+    template game: untyped = world.game
+    let played = [netherlands, belgium, portugal].mapIt(some(game.leagues[it].nations[0]))
+    for id in game.clubs.ids:
+      if not game.isNational(id) and game.clubs[id].nation notin played:
+        game.clubs[id].nation = played[0]
+    let organizer = world.newOrganizer(display, newDoors())
+    game.today = some(seasonStart.dateIn(game.season))
+    var known: seq[ClubId]
+    for cup in [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]:
+      organizer.playToday(cup.plan.cup)
+      let entrants = organizer.entrantsOf(game.famous[cup.plan.cup])
+      check entrants.len == cup.plan.teams
+      check entrants.countIt(game.clubs[it].nation == played[0]) > cup.plan.teams div 2
+      known.add entrants
+    check known.deduplicate.len == known.len
+
   test "find an opponent for the best club of Europe when a database has few in South America":
     for (gone, isHeld) in [(@["Brazil", "Uruguay"], true),
                            (@["Brazil", "Argentina", "Uruguay"], false)]:

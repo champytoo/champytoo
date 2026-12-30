@@ -37,8 +37,8 @@ time. [How to install it](../README.md#install) says what to do then.
 
 ### What nobody has tried yet
 
-We have played on Macs with Apple's own processors, on a Steam Deck, and on a Retroid Pocket Nova with Linux. These are
-still open:
+We have played on Macs with Apple's own processors, on a Steam Deck, and on a Retroid Pocket Nova with Linux and with
+Android. These are still open:
 
 - Nobody has played on a PC with Windows or Linux, or on a Mac with an Intel processor. There the program was only
   started, without a window.
