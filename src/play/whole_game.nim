@@ -179,6 +179,12 @@ proc keepForNextTime(game: WholeGame) =
       tr("The game could not be kept for the next time, so all since the last save is lost.") &
       "\n\n" & getCurrentExceptionMsg())
 
+proc leave(game: WholeGame) =
+  ## Go away from the pages, and keep what was played.
+  game.parts.doors.close
+  game.parts = nil # which knows the game
+  game.keepForNextTime
+
 proc playOnce(game: WholeGame): bool =
   ## Play from the first menu until the player quits. Do they want to see it again?
   result = false
@@ -187,10 +193,15 @@ proc playOnce(game: WholeGame): bool =
     game.playSteps
   except PlayerQuit: result = true
   except ProgramQuit: discard
-  finally:
-    game.parts.doors.close
-    game.parts = nil # which knows the game
-    game.keepForNextTime # also if something went wrong
+  except PlayerLeft:
+    game.leave
+    raise
+  except Exception as problem:
+    # If the game cannot be kept either, the player hears of both.
+    try: game.leave
+    except Exception as other: problem.msg.add "\n\n" & other.msg
+    raise
+  game.leave
 
 proc play*(game: WholeGame) =
   ## Play until the player quits the program. `PlayerLeft` comes out of it when they close

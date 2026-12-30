@@ -269,6 +269,18 @@ suite "the autosave of the port alone":
       setFilePermissions(path, {})
       check not folder.offers
 
+  test "does not hide what went wrong before, if it cannot be written then":
+    let folder = newFolderWith(newDealing(3))
+    var said = ""
+    try:
+      discard folder.playWith(newAutosave(folder / "missing" / "autosave"), Random(state: 1),
+        proc (clicker: Clicker; world: World) =
+          clicker.numbers = [restoreGame].toDeque
+          clicker.decide = proc (clicker: Clicker) = raise newException(ValueError, "broken"),
+        gameFolder = inventedFolder)
+    except ValueError as problem: said = problem.msg
+    check said.startsWith("broken\n\nThe game could not be kept for the next time")
+
 # --- Quitting ---
 # Going back to the first menu, and from there on with any game.
 
