@@ -29,9 +29,9 @@ proc fill*(texture: Texture; pixels: openArray[uint32]; width: int) =
 
 # --- Programs ---
 # Such a small program is also called a shader. They are written in `shaders/*.hlsl`, and
-# `tools/compile_shaders.sh` compiles them for each kind of card: Metal on Macs, Vulkan on Linux,
-# and Direct3D 12 on Windows, where SDL takes Vulkan if there is no other. Where none of these is
-# there, everything works without programs.
+# `tools/assets/compile_shaders.sh` compiles them for each kind of card: Metal on Macs, Vulkan on
+# Linux, and Direct3D 12 on Windows, where SDL takes Vulkan if there is no other. Where none of
+# these is there, everything works without programs.
 
 type
   CompiledProgram = object

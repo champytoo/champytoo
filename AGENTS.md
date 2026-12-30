@@ -33,13 +33,13 @@ and comparing a feature are one pass, not three.
 ## The main branch
 
 - `main` only gets what has passed every check. On a branch that is merged later, run the tests of what changed, and
-  `tests/trecordings.nim` if a rule did: then one full check covers all branches that are merged together.
+  `tests/beside/trecordings.nim` if a rule did: then one full check covers all branches that are merged together.
 - If a pass has to stop early, commit the part that works and passes, and say in the body what is left.
 - Never force-push or rewrite pushed commits. If the push is rejected, fetch and look before merging.
 
 ## Never change, never commit
 
-- `cm9798-official/` is the original, v2.93, that everything is built on and tested with. Never modify or commit it.
+- `cm9798/` is the original, v2.93, that everything is built on and tested with. Never modify or commit it.
 - Look at `git status` before committing: no game files, saves, memory snapshots or screenshots.
 
 ## Communication

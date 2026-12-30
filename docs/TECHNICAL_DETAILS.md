@@ -136,8 +136,8 @@ was the model. These are its most important choices:
 - Dark tones get darker and colors stronger, as on a CRT. Lines and dots are weaker there, or photos look grainy.
 - It adds no curved screen and no dark corners, as they make text harder to read.
 
-The programs for the graphics card are written once, in HLSL. `tools/compile_shaders.sh` turns them into Metal, SPIR-V
-and DXIL. The results are in the repository, so nobody needs a compiler for them.
+The programs for the graphics card are written once, in HLSL. `tools/assets/compile_shaders.sh` turns them into Metal,
+SPIR-V and DXIL. The results are in the repository, so nobody needs a compiler for them.
 
 ## How it is controlled
 
@@ -173,7 +173,8 @@ has mistakes that the rules cannot live with, they are mended in the copy.
 hardly ever waits. This is measured over recorded seasons.
 
 **Hidden copies are the trap.** In Nim, data belongs to whoever holds it. That prevents many mistakes, but a routine
-inside another one can take a copy of the whole game along. `tools/copies.py` and `tools/lent.py` find such places.
+inside another one can take a copy of the whole game along. `tools/checks/copies.py` and `tools/checks/lent.py` find
+such places.
 
 **What a world has thousands of is kept as bytes.** After ten seasons with all leagues, the reports of old matches once
 took most of 2.1 GB. Now they stay in the form in which they are saved, which is a sixth as large, and the game needs a

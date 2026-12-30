@@ -303,11 +303,6 @@ const biosCodes: array[SpecialKey, uint16] = [
 
 func toBios*(key: SpecialKey): uint16 = biosCodes[key]
 
-func toBios*(code: KeyCode): uint16 =
-  for key, bios in biosCodes:
-    if code == key.code: return bios
-  uint16(code.character)
-
 func toKeyCode*(bios: uint16): KeyCode =
   ## The key that has this code.
   for key, code in biosCodes:

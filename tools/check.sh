@@ -6,9 +6,9 @@
 # One program has all tests, as compiling them one by one takes many times longer.
 #     sh tools/check.sh [HOW-MANY-AT-A-TIME]
 #
-# Tests with the line `## Needs nothing of the original.` have a program of their own, which finds
-# neither the game nor the emulator. Without a copy of the game only these are run, and the others
-# are only looked through by the compiler.
+# The tests in `tests/alone/` have a program of their own, which finds neither the game nor the
+# emulator. Without a copy of the game only these are run, and the compiler only looks through those
+# in `tests/beside/`.
 #
 # A test skips itself when it needs a recorded season or a graphics card that is not there. The end
 # of the output names those tests, so that nobody believes that they have passed.
@@ -20,18 +20,18 @@ results=$(mktemp -d)
 trap 'rm -rf "$results"' EXIT
 export results
 at_a_time=${1:-8}
-all=$(ls tests/t*.nim)
-free=$(grep -l '^## Needs nothing of the original\.$' $all)
-others=$(grep -L '^## Needs nothing of the original\.$' $all)
+free=$(ls tests/alone/t*.nim)
+others=$(ls tests/beside/t*.nim)
+all="$free $others"
 
 compile() {
   tools/bin/nim "$@" > "$results/$name.txt" 2>&1 || touch "$results/$name.failed"
 }
 join() { # TEST...
   echo '{.push warning[UnusedImport]: off.}'
-  for test in "$@"; do echo "import $(basename "$test" .nim)"; done
+  printf '%s\n' "$@" | sed 's|^tests/\(.*\)\.nim$|import \1|'
 }
-suites() { # TEST... ; prints the file and the name of each suite, such as "tests/tmenus.nim the menus"
+suites() { # TEST... ; prints the file and the name of each suite, such as "tests/beside/tmenus.nim the menus"
   grep '^suite "' "$@" /dev/null | sed 's/^\([^:]*\):suite "\(.*\)":$/\1 \2/'
 }
 longest_first() { # reads what `suites` prints; one that is not known yet comes first
@@ -50,10 +50,11 @@ run() { # TEST... ; those that are free with the program that finds nothing of t
     suite=${1#* }
     result=$(mktemp "$results/$(basename "$file" .nim).XXXXXX")
     program=work/bin/all_tests
-    if grep -q "^## Needs nothing of the original\.$" "$file"; then
-      program=work/bin/free_tests
-      export CM9798="$results/no-game"
-    fi
+    case $file in
+      tests/alone/*)
+        program=work/bin/free_tests
+        export CM9798="$results/no-game"
+    esac
     begun=$(date +%s)
     "$program" "$suite::" > "$result.txt" 2>&1 || touch "$result.failed"
     grep -q "\[OK\]\|\[SKIPPED\]" "$result.txt" || touch "$result.failed"
@@ -63,10 +64,10 @@ run() { # TEST... ; those that are free with the program that finds nothing of t
   sort -rn "$results/.times" > work/test_times.txt
 }
 look() { # TOOL [ARGUMENT...]
-  python3 "tools/$1.py" $2 > "$results/$1.txt" 2>&1 || touch "$results/$1.failed"
+  python3 "tools/checks/$1.py" $2 > "$results/$1.txt" 2>&1 || touch "$results/$1.failed"
 }
 
-ls "${CM9798:-cm9798-official}" 2> /dev/null | grep -qi '^cm2e16\.exe$' && has_original=yes
+ls "${CM9798:-cm9798}" 2> /dev/null | grep -qi '^cm2e16\.exe$' && has_original=yes
 mkdir -p work
 join $all > work/all_tests.nim
 join $free > work/free_tests.nim
@@ -106,7 +107,7 @@ sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of
 grep -H '\[SKIPPED\]' "$results"/t*.txt 2> /dev/null | sed "s|.*/\(t[a-z]*\)\.[^:]*:|skipped, as something is missing: \1:|"
 fixes=$(grep -c '^- ●.* \*\*' docs/FIXES.md) # each has a title, unlike what tells about the dots
 grep -q "^\*\*$fixes issues " docs/FIXES.md || {
-  echo "docs/FIXES.md lists $fixes issues, but its first line has another number" > "$results/fixes.txt"
+  echo "docs/FIXES.md lists $fixes issues, but says another number" > "$results/fixes.txt"
   touch "$results/fixes.failed"
 }
 for failed in "$results"/*.failed; do

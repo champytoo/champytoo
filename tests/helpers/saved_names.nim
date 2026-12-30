@@ -1,8 +1,8 @@
 ## The names in saved games, which later versions of the program have to find again.
 ##
 ## `tests/saves/names.txt` has a line for each field and each value of an enum that a saved game or
-## the autosave ever had. `tests/keep_saves.nim` adds those that are new, and
-## `tests/toldersaves.nim` tells whoever has lost one what to do.
+## the autosave ever had. `tests/record/keep_saves.nim` adds those that are new, and
+## `tests/alone/toldersaves.nim` tells whoever has lost one what to do.
 
 import std/[os, sequtils, sets, strutils]
 import io/stored_values

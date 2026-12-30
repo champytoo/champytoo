@@ -1,0 +1,140 @@
+## What the original gets wrong about the squads of clubs and countries, and the port does not.
+## There is no original behind these games.
+
+import std/[options, sequtils]
+import helpers/[displays, invented_worlds, suites]
+import play/days/everybody
+import sim/countries/national_squads
+import sim/players/reports
+import sim/start/[missing_facts, profiles]
+import sim/teams/squads
+import sim/transfers/[bids, contract_days, squad_planning]
+import ui/lettering
+import world/[creation, worlds]
+
+const
+  someone = PlayerId(0)
+  buyer = ClubId(592)
+  tooMany = 6 ## loans
+  (poor, weak) = (5, 20) ## an attribute, and how good somebody is
+  spares = 25 ## players
+
+proc newPeople(country: Country; kept: set[Bug]): People =
+  ## The people of a new game.
+  let world = newInventedWorld({country})
+  newPeople(world, newQuietDisplay(readGameFonts().measure), kept)
+
+template game(people: People): untyped = people.world.game
+
+proc joinReserves(kept: set[Bug]): bool =
+  ## Do the reserves keep a player whom his club wanted to lend?
+  let people = newPeople(spain, kept)
+  let club = people.game.players[someone].club.get
+  people.game.clubs[club].reserves = some(buyer)
+  people.game.clubs[buyer].isReserveTeam = true
+  people.game.players[someone].transferStatus = forLoan
+  people.onNewMarket:
+    people.market.moveToReserves(someone, people.books, people.random)
+    result = people.market.leaveReserves(someone).aftermath != isReleased
+
+func findClub(game: Game): ClubId =
+  ## A club of England's First Division.
+  for id, club in game.clubs:
+    if club.division == some(game.famous[englishFirst]): return id
+  raise newException(ValueError, "nobody plays there")
+
+proc planSquad(people: People; club: ClubId): seq[PlayerId] =
+  ## Let a club think about everybody. Returns who is left.
+  people.onNewMarket:
+    people.market.planSquad(club, everything, people.books.releaser, people.random)
+  people.game.clubs[club].squadPlayers.toSeq
+
+proc thinkAboutSpares(kept: set[Bug]): bool =
+  ## Does a club still have as many players as it should if they were all worth nothing?
+  let people = newPeople(england, kept)
+  let club = people.game.findClub
+  for id in people.game.clubs[club].squadPlayers.toSeq:
+    template player: untyped = people.game.players[id]
+    (player.settled, player.reputation, player.potential, player.level) = (-50, 1, 1, 1)
+    (player.ability, player.transferStatus) = (1, forSale)
+    player.born.year = 1967
+  let least = people.game.competitions[people.game.famous[englishFirst]].leastSquad
+  people.planSquad(club).len >= least
+
+proc replacesStranger(kept: set[Bug]): bool =
+  ## A club has to release one of its first eleven, who has no work permit. Does it look for
+  ## somebody to take his place, as if he were still there?
+  let people = newPeople(england, kept)
+  let club = people.game.findClub
+  let first = people.game.clubs[club].squad[0].get
+  template player: untyped = people.game.players[first]
+  (player.settled, player.level, player.hasWorkPermit) = (100, 1, false)
+  (player.transferStatus, people.game.clubs[club].cash) = (TransferStatus.undecided, 1e8)
+  let members = people.planSquad(club)
+  check first notin members
+  people.game.clubs[club].shortlist.toSeq.anyIt(it.insteadOf == some(first))
+
+proc askForLoan(kept: set[Bug]): Hindrance =
+  ## What is in the way of a club that has borrowed more players this season than it may?
+  let people = newPeople(england, kept)
+  people.game.clubs[buyer].borrowedThisSeason = tooMany
+  people.game.players[someone].isOnLoan = false
+  people.game.players[someone].positions[goalkeeper] = 2 # whom any club may lend
+  people.game.clubs[people.game.clubs[buyer].nation.get].bidInterval = 1
+  people.onNewMarket:
+    result = people.market.findHindrance(Approach(player: someone, buyer: buyer, isLoan: true))
+
+proc raiseTechnique(kept: set[Bug]): int =
+  ## What becomes of the technique of somebody whose attributes are all poor?
+  var player = Player(ability: weak, potential: weak)
+  for value in player.attributes.mitems: value = poor
+  let others = Others(count: spares, look: proc (id: PlayerId): Profile =
+    Profile(attributes: player.attributes))
+  var random = Random(state: 1)
+  player.completeAttributes(someone, others, isNewGame = true, kept, random)
+  player.attributes[technique]
+
+proc replaceThree(kept: set[Bug]): int =
+  ## Three players of England withdraw, and the first one who comes for them is from the under 21
+  ## team. How many does that team miss then?
+  let people = newPeople(england, kept)
+  template game: untyped = people.game
+  let country = game.leagues[england].nations[0]
+  let young = game.findYoungTeam(country)
+  let members = game.players.ids.toSeq.filterIt(game.players[it].nation == some(country))
+  let matches = Matches(team: country, country: country, count: 1, days: 1)
+  for id in members: (game.players[id].callUp, game.players[id].reputation) = (notCalledUp, weak)
+  game.clubs[country].missing = 3
+  let best = members.filterIt(game.players[it].positions[goalkeeper] == 0)[0]
+  game.players[best].callUp = inUnder21Team
+  (game.players[best].reputation, game.players[best].settled) = (200, 100)
+  game.players[best].born.year = 1970
+  var random = Random(state: 1)
+  let replacements = game.replaceMissing(matches, members, young, kept, random)
+  check replacements.players.len == 3 and replacements.players[0] == best
+  game.clubs[young.get].missing
+
+suite "bugs about squads":
+  test "do not let the reserves release whom the club would lend":
+    check joinReserves({})
+    check not joinReserves({releasedReserves})
+
+  test "do not leave a club with too few players":
+    check thinkAboutSpares({})
+    check not thinkAboutSpares({miscountedSquads})
+
+  test "do not let a club look for somebody better than a player who has gone":
+    check not replacesStranger({})
+    check replacesStranger({miscountedSquads})
+
+  test "do not lift the limit of loans for those who are beyond it":
+    check askForLoan({}) == tooManyLoans
+    check askForLoan({skippedLoanLimit}) == nothingHinders
+
+  test "do not leave the technique of a weak player as it was":
+    check raiseTechnique({}) > poor
+    check raiseTechnique({lowTechnique}) == poor
+
+  test "do not call up more young players than have left for the first team":
+    check replaceThree({}) == 1
+    check replaceThree({extraYoungsters}) == 3

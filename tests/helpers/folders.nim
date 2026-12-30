@@ -12,7 +12,7 @@ const
 
 let
   root = currentSourcePath.parentDir.parentDir.parentDir
-  gameFolder* = getEnv("CM9798", root / "cm9798-official")
+  gameFolder* = getEnv("CM9798", root / "cm9798")
 
 proc isRunning(process: int): bool =
   ## Windows does not say, and then its folders stay.

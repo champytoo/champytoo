@@ -50,10 +50,10 @@ exclamation mark are thin or narrow. Its "4" is wider than the other digits, whi
 The diagonal of its "2" is uneven, its "3" leans to the right and is narrow at its shoulders, its "5" is square, and its
 "6" has a thin hook. The sides of its "C", "G", "O" and "Q" are straight for so long that they look flat, and the arm of
 its "r" is short. All of these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p" and "q"
-lost a few pixels in their curves. `tools/make_fonts.py` has the drawings and the rules.
+lost a few pixels in their curves. `tools/assets/make_fonts.py` has the drawings and the rules.
 
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
-of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
+of 17 pixels. `tools/assets/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
 `larger.bdf`, "Š", "Ž" and "Ÿ" are put together from plain letters and accents, because those of the source are smaller
 than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "R", "V", "a", "æ",
 "r" and "s" of `larger.bdf`, the "4" of `subtitle.bdf` and the "2" and "8" of `title.bdf` are drawn anew too: the
@@ -137,12 +137,12 @@ under the license of ChampyToo.
 
 ### Making them
 
-`tools/make_fonts.py` writes all `.bdf` files. It needs the three `.ttf` files in one folder, and a copy of the original
-for the gaps between its letters:
+`tools/assets/make_fonts.py` writes all `.bdf` files. It needs the three `.ttf` files in one folder, and a copy of the
+original for the gaps between its letters:
 
 ```sh
 python3 -m pip install pillow==13.0.0
-python3 tools/make_fonts.py FOLDER cm9798-official
+python3 tools/assets/make_fonts.py FOLDER cm9798
 ```
 
 ## Photo
@@ -157,7 +157,7 @@ It has the size and the number of colors of the original's photos. It is a littl
 are easier to read on it. This command made it out of a copy that is 1280 pixels wide:
 
 ```sh
-python3 tools/convert_photo.py PICTURE assets/photos/background.pcx 1 0.85
+python3 tools/assets/convert_photo.py PICTURE assets/photos/background.pcx 1 0.85
 ```
 
 Another photo can replace it in the same way.
@@ -179,10 +179,10 @@ and has the same license as the code. It only has the names of files too.
 
 `assets/icon/` has a football, once for each kind of system. `football.png` there is for a line of text in a document,
 such as `<img src="assets/icon/football.png" height="20">`. The original has a football too: the pointer turns into one
-while the game is busy. This one was drawn for ChampyToo. `tools/make_icon.py` has the drawing, which has the same
-license as the code. To make the files again after a change:
+while the game is busy. This one was drawn for ChampyToo. `tools/assets/make_icon.py` has the drawing, which has the
+same license as the code. To make the files again after a change:
 
 ```sh
 python3 -m pip install pillow==13.0.0
-python3 tools/make_icon.py assets/icon
+python3 tools/assets/make_icon.py assets/icon
 ```

@@ -28,8 +28,8 @@ original". That is fine. Now run a first test, make an invented game with made-u
 game takes up to a minute to compile the first time:
 
 ```sh
-tools/bin/nim c -r tests/tbans.nim
-tools/bin/nim c -r tests/invent.nim work/invented
+tools/bin/nim c -r tests/alone/tbans.nim
+tools/bin/nim c -r tests/record/invent.nim work/invented
 CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 ```
 
@@ -46,9 +46,15 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `src/app/` | the window, mouse, keyboard and controller; only this folder calls SDL |
 | `src/io/`, `src/original_saves/` | the files of the original, and its saved games |
 | `assets/` | the fonts, the icon, and a photo and comments for when others are missing; see [ASSETS.md](ASSETS.md) |
-| `tests/` | tests, and in `helpers/` what they share; `host/` runs the original, `invented/` writes an invented game |
-| `tests/saves/` | saved games of earlier versions, and all names that saved games have |
-| `tools/` | the setup, the checks, and what looks into the original |
+| `tests/alone/` | tests that need nothing of the original |
+| `tests/beside/` | tests that compare the port with the original; they need a copy of it |
+| `tests/record/` | no tests, but programs that make what the tests need, such as recordings of the original |
+| `tests/recordings/`, `tests/saves/` | what they made: seasons of the original, and saved games of earlier versions |
+| `tests/helpers/` | what the tests share |
+| `tests/host/`, `tests/invented/` | what runs the original, and what writes an invented game |
+| `tools/` | the setup, and `check.sh`, which runs every check; most of these are in `tools/checks/` |
+| `tools/original/` | what looks into the program of the original |
+| `tools/assets/` | what makes the fonts, the icon, the photo and the programs for the graphics card |
 | `tools/packages/` | what makes the packages for players; see [Releasing](#releasing) |
 | `.github/` | what GitHub does for a change and for a release, and the forms for issues |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
@@ -99,13 +105,13 @@ weeks later. Where is that?
 4. **What does his manager hear?** `src/sim/players/player_days.nim` decides that there is news, and on which day.
    `src/ui/player_news.nim` has the words.
 5. **What is on his page?** `describeBan` in `src/ui/player.nim`: "Suspended for three matches starting ...".
-6. **What tests it?** `tests/tbans.nim` tests this rule alone.
+6. **What tests it?** `tests/alone/tbans.nim` tests this rule alone.
 
 Try it. Let a ban begin after seven days: change `daysOfGrace` in `bans.nim`, and run two tests.
 
 ```sh
-tools/bin/nim c -r tests/tbans.nim
-tools/bin/nim c -r tests/tinventedseason.nim
+tools/bin/nim c -r tests/alone/tbans.nim
+tools/bin/nim c -r tests/alone/tinventedseason.nim
 ```
 
 The first one fails at the line about two weeks. The second plays a whole season and compares each day with what the
@@ -127,7 +133,7 @@ runs](TECHNICAL_DETAILS.md#how-a-game-runs) says what a door is, and how days, p
 things to remember:
 
 - A page can ask the rules anything, but only a decision of the player may change the game. A test in
-  `tests/tinventedgame.nim` looks at all kinds of pages, and compares the world before and after.
+  `tests/alone/tinventedgame.nim` looks at all kinds of pages, and compares the world before and after.
 - If you see `index 812 not in 0 .. -1`, somebody has looked into `world.game` while the rules of a match or of the
   market had borrowed it. Use `contest.game` or `market.game` there.
 
@@ -135,7 +141,7 @@ things to remember:
 
 1. Look at [what is welcome](#what-is-welcome).
 2. Write the change, and a test that fails if the change is missing.
-3. Run that test and `tests/tinventedseason.nim`, as above, and play the part of the game that you changed.
+3. Run that test and `tests/alone/tinventedseason.nim`, as above, and play the part of the game that you changed.
 4. Run all checks with `sh tools/check.sh`. Without a copy of the original it runs the tests that need none, and looks
    at the style. With a copy it runs them all.
 5. Open a pull request. Say what changes and why, what is still untested, and whether you had a copy of the original.
@@ -165,7 +171,7 @@ The end of their output names what was skipped. If the change is about `src/app/
   are.
 
 The program has to start without a copy of the original. If a file may be missing, add a stand-in for it in
-`src/io/game_files.nim`. `tests/tgamefiles.nim` plays without such files.
+`src/io/game_files.nim`. `tests/alone/tgamefiles.nim` plays without such files.
 
 Nothing in this repository may come from the game's own files: no databases, pictures, fonts or saved games. The same
 goes for the work of other people, such as community patches, unless they contribute it themselves.
@@ -187,8 +193,8 @@ A league of another country touches many places, but the compiler or a test name
 5. Put its competitions into `dailyOrder` in `competition_ranks.nim`, and give `src/ui/competition_menus.nim` a button.
 6. Clubs, players and the fixtures of its cups come from the database, which must have them.
 
-The rest of the rules asks `game.leagues[country]` and needs no change. Play a season with `tests/tnolimits.nim`, which
-has all leagues at once.
+The rest of the rules asks `game.leagues[country]` and needs no change. Play a season with `tests/alone/tnolimits.nim`,
+which has all leagues at once.
 
 ### Fix a bug of the original
 
@@ -197,7 +203,7 @@ It is off when a test compares the port with the original, because the test woul
 
 [FIXES.md](FIXES.md) gets a short entry for every fix, also if it only changes how a page looks. The entry says what the
 player sees now, what the original did, why it changed, and the setting that brings the bug back, if there is one. Dots
-in front of it show how much the bug mattered. What they mean is at the top of that page, and so is the number of fixes:
+in front of it show how much the bug mattered. What they mean is said above the entries, and so is the number of fixes:
 raise it by one.
 
 ### Add a key or an option
@@ -216,8 +222,8 @@ need to learn them by heart.
 
 - Name things for what the player sees, in whole words.
 - Follow Nim's own style guide (NEP 1): `PascalCase` types, `camelCase` for the rest, two spaces, lines of at most 100.
-  `config.nims` makes the compiler refuse other spellings and unused imports, and `python3 tools/format.py` formats
-  what you have written.
+  `config.nims` makes the compiler refuse other spellings and unused imports, and `python3 tools/checks/format.py`
+  formats what you have written.
 - Each module has one job. Every module starts with a `##` comment on its job, and every exported routine has one on
   what it does, unless its name says it all. Other comments say why, not what.
 - Keep together what is read together. A helper that only one module uses belongs into that module, and small rules on
@@ -226,7 +232,7 @@ need to learn them by heart.
   old one gets long.
 - Record a fact once, in the module or tool that uses it.
 - Routines have at most 40 lines, modules at most 500. A plain list may be an exception, with its reason in
-  `tools/lengths.py`.
+  `tools/checks/lengths.py`.
 
 ### Data
 
@@ -244,11 +250,12 @@ need to learn them by heart.
 
 A saved game is the whole `World` with the names of its fields and of the values of its enums, and so are the title of a
 save and the autosave (`src/io/stored_values.nim`). Every later version finds the values by these names, so whoever
-changes one of them has to think of the games that players have saved. `tests/toldersaves.nim` tells you if you forget.
+changes one of them has to think of the games that players have saved. `tests/alone/toldersaves.nim` tells you if you
+forget.
 
 - **To add a field,** just add it. In older games it is as if nobody had ever set it: 0, `false` or empty. If the rules
   have to tell that from a real 0, make it an `Option`. Then write its name into `tests/saves/names.txt` with
-  `tools/bin/nim c -r tests/keep_saves.nim`.
+  `tools/bin/nim c -r tests/record/keep_saves.nim`.
 - **To rename a field or a value of an enum,** put the former and the present name into `formerNames` in
   `stored_values.nim`, and run the same command. The former names stay in both places for good.
 - **To remove a field,** delete its lines in `names.txt`. The program passes over it in older games. Do not remove a
@@ -278,7 +285,8 @@ changes one of them has to think of the games that players have saved. `tests/to
 ### Copies
 
 Nim copies data where other languages share it. That prevents many mistakes, but a copy of the whole game takes time.
-`tools/copies.py` and `tools/lent.py` find the following cases. If one of them names your code, this is what to do.
+`tools/checks/copies.py` and `tools/checks/lent.py` find the following cases. If one of them names your code, this is
+what to do.
 
 - **Do not copy the whole game.** If a routine within another routine uses the game, it takes a copy along each time.
   Make the inner one a template, or give it only what it needs. If a page is about players who are made up for a match,
@@ -286,7 +294,7 @@ Nim copies data where other languages share it. That prevents many mistakes, but
 - **Do not copy a player or a club only to read it,** in `src/sim/` and `src/world/`. `let player = game.players[id]`
   makes a copy, even with `{.cursor.}`. `for id, player in` a plain `seq` makes one too. Write
   `template player: untyped = game.players[id]` instead. A copy is right if you change it, or if it has to stay as it
-  was. Then `tools/copies.py` wants the reason.
+  was. Then `tools/checks/copies.py` wants the reason.
 - **A routine only borrows what you give it.** Some routines can change the world before they end, for example a page
   that leads to others. Then there can suddenly be other text where a name was. Let such a routine take texts, lists and
   objects as `sink`, or name them with `let` before the call.
@@ -309,8 +317,8 @@ player.injury.trName                         # what a value of an enum is called
 - If the same English word means two things, add a `context`: `tr("May", context = "a month")`.
 - Do not take a text apart or compare it. Decide on what has happened, not on how it is said.
 - What the original says stays word for word, as tests compare the pages with it. Its slips are in `docs/FIXES.md`.
-- `python3 tools/unmarked.py` names texts that are not marked, and the full check runs it too. It does not see where the
-  name of an enum is shown without `trName`. What is no text for players goes into its list `ALLOWED`.
+- `python3 tools/checks/unmarked.py` names texts that are not marked, and the full check runs it too. It does not see
+  where the name of an enum is shown without `trName`. What is no text for players goes into its list `ALLOWED`.
 
 ### Translations
 
@@ -332,32 +340,31 @@ a moment before it goes on. Keep as many parts as the English comment has, becau
 
 ### Tests
 
-- Tests are `tests/t*.nim`, one file for each subject. What several of them need is in `tests/helpers/`. They use
-  `suites.nim` from there, which is `std/unittest` with a choice of suites. Write a suite's name as plain text at the
-  start of a line, because `tools/check.sh` looks for it.
-- If you test what the port alone does, prefer a test that needs nothing of the original. It has the line
-  `## Needs nothing of the original.` in its first comment, which counts for the whole file. The checks run these tests
-  without the game and the emulator, on GitHub too. `tests/helpers/invented_worlds.nim` has files for them, and makes a
-  world to begin with: a new game, one that persons play, or one on a later day.
+- Each file of tests has one subject, and its name begins with `t`. What several of them need is in `tests/helpers/`.
+  They use `suites.nim` from there, which is `std/unittest` with a choice of suites. Write a suite's name as plain text
+  at the start of a line, because `tools/check.sh` looks for it.
+- If you test what the port alone does, put the test into `tests/alone/`. The checks run these tests without the game
+  and the emulator, on GitHub too. `tests/helpers/invented_worlds.nim` has files for them, and makes a world to begin
+  with: a new game, one that persons play, or one on a later day.
 - When a test shows a page on which two buttons have the same number, it stops with an error, because only the last one
   could be clicked. If you want a button in two places, give each a number of its own, and do the same for both.
 - When you change `tests/invented/`, you have to record again what the original does in that game, and you need the
-  original for that. `tests/tinventedseason.nim` and `tests/rules_beside.nim` tell how. Never commit the folder where
-  the original's program plays it.
+  original for that. `tests/alone/tinventedseason.nim` and `tests/record/rules_beside.nim` tell how. Never commit the
+  folder where the original's program plays it.
 - Write a new tool only when an existing one cannot answer the question.
 
 ## Working with the original
 
 The original, v2.93, decides every rule. You can look up what it does, and compare the port with it. Put your copy, with
-the official patch v2.93, into `cm9798-official/`. The port and the tools only read it, and Git leaves it out. Then
-install the emulator, which only the tests use, with `pip3 install --user unicorn && sh tools/setup.sh`. To read the
-original's code you also need Ghidra (`brew install ghidra`).
+the official patch v2.93, into `cm9798/`. The port and the tools only read it, and Git leaves it out. Then install the
+emulator, which only the tests use, with `pip3 install --user unicorn && sh tools/setup.sh`. To read the original's code
+you also need Ghidra (`brew install ghidra`).
 
 ### Looking something up
 
 Ghidra turns the original's program into C, with addresses instead of names. Begin with a text that you know from the
-screen: `tools/fn.py --string` says which functions use it, and `tools/fn.py` shows them with their callers. All
-addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1000000 higher.
+screen: `tools/original/fn.py --string` says which functions use it, and `tools/original/fn.py` shows them with their
+callers. All addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1000000 higher.
 
 [What is known about this program](TECHNICAL_DETAILS.md#the-originals-program) is on the page about technical details.
 
@@ -371,11 +378,11 @@ addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1
 - Write a `comparedTest` for that. The original then only plays if the port does something new: what it did before is
   noted in `work/compared/`. If the test compares something by itself, without `pairs.nim` or `world_days.nim`, it has
   to `note` it.
-- `tests/recordings/` has whole seasons of the original, day by day. `tests/trecordings.nim` holds the port against them
-  without the emulator.
+- `tests/recordings/` has whole seasons of the original, day by day. `tests/beside/trecordings.nim` holds the port
+  against them without the emulator.
 - `tests/recordings/rules/` has what the original does when a single rule is asked about every player of the invented
   game. To add a rule, say in `tests/helpers/invented_rules.nim` what is changed before and what the port does, and in
-  `tests/rules_beside.nim` which routine the original calls.
+  `tests/record/rules_beside.nim` which routine the original calls.
 
 ## Releasing
 
@@ -400,8 +407,8 @@ Debian, change the checksum of its image and the day of its packages together, i
 2. Describe in [CHANGES.md](../CHANGES.md) what this release changes for players. Nothing else goes there, and nobody
    needs to touch it between releases. Its part about a version becomes the text of the release on GitHub, and
    `tools/packages/notes.py` adds how to install the game. `git log v0.9.0..` lists all changes since a version.
-3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/keep_saves.nim 0.9`, with
-   the version. Then let `tests/toldersaves.nim` open it too.
+3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/record/keep_saves.nim 0.9`,
+   with the version. Then let `tests/alone/toldersaves.nim` open it too.
 4. Run `sh tools/check.sh` with a copy of the original, commit and push.
 5. Try the packages: on GitHub choose Actions, "Release", "Run workflow". This makes all of them, runs the tests that
    need no original on each system, and starts each package. It publishes nothing. The packages are at the bottom of the
@@ -449,8 +456,7 @@ Both wait until the project has more players.
   package worked with the runtime `org.freedesktop.Platform` 26.08, which has SDL. It needs to read the player's home
   folder (`--filesystem=home:ro`), and the metainfo needs screenshots, which must be of the invented game.
 - **[Homebrew](https://docs.brew.sh/Package-Acceptance-Policy)** asks for 225 stars, and for an app that Apple has
-  checked. A repository of our own, `champytoo/homebrew-tap`, needs no stars: `tools/packages/champytoo.rb` belongs into
-  its folder `Casks`, with the version and the checksum of each release. It has not been tried.
+  checked. A repository of our own, `champytoo/homebrew-tap`, needs no stars.
 
 ### When a player reports an error
 
@@ -480,36 +486,36 @@ your own that is there before.
 ## Commands
 
 ```sh
-tools/bin/nim c -r src/champytoo.nim                 # play
-tools/bin/nim c -r tests/tbans.nim                   # one test
-tools/bin/nim c -r tests/invent.nim work/invented    # an invented game: CM9798=work/invented plays it
-tools/bin/nim c -r tests/keep_saves.nim              # after a new or renamed field in saved games
-sh tools/check.sh                                    # every check, some minutes with the original
-python3 tools/format.py                              # format all files as the check wants them
-python3 tools/lengths.py                             # routines and modules that are too long
-python3 tools/copies.py                              # after a check: what copies the whole game, and what to do
-python3 tools/lent.py                                # after a check: what may be gone before it is used
-python3 tools/unused.py                              # after a check: what nobody uses; --tests: only tests do
-sh tools/compile_shaders.sh                          # after a change in src/app/shaders/*.hlsl; needs Docker
+tools/bin/nim c -r src/champytoo.nim                     # play
+tools/bin/nim c -r tests/alone/tbans.nim                 # one test
+tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game: CM9798=work/invented plays it
+tools/bin/nim c -r tests/record/keep_saves.nim           # after a new or renamed field in saved games
+sh tools/check.sh                                        # every check, some minutes with the original
+python3 tools/checks/format.py                           # format all files as the check wants them
+python3 tools/checks/lengths.py                          # routines and modules that are too long
+python3 tools/checks/copies.py                           # after a check: what copies the whole game, and what to do
+python3 tools/checks/lent.py                             # after a check: what may be gone before it is used
+python3 tools/checks/unused.py                           # after a check: what nobody uses; --tests: only tests do
+sh tools/assets/compile_shaders.sh                       # after a change in src/app/shaders/*.hlsl; needs Docker
 ```
 
 `copies.py`, `lent.py` and `unused.py` look at what `tools/check.sh` compiled with a copy of the original. Without one,
-write `python3 tools/copies.py free_tests`, and the same for `lent.py`. `unused.py` needs the original's tests.
+write `python3 tools/checks/copies.py free_tests`, and the same for `lent.py`. `unused.py` needs the original's tests.
 
 These need a copy of the original:
 
 ```sh
-tools/bin/nim c -r tests/toriginal.nim               # does the original run? a minute the first time
-COMPARE_ALL=1 sh tools/check.sh                      # the original plays in every test: after a change in tests/host/
-tools/bin/nim c -r tests/trecordings.nim             # the port alone against recorded seasons, one minute
-tools/bin/nim c -r tests/world_beside.nim england 31 # record more of them, beside the original
-CM9798=work/invented tools/bin/nim c -r tests/rules_beside.nim # record single rules in the invented game: see
-                                                     # tests/tinventedseason.nim for how to write its folder
-tools/bin/nim c -r tests/season.nim                  # record a season without a player, about 15 minutes
+tools/bin/nim c -r tests/beside/toriginal.nim               # does the original run? a minute the first time
+COMPARE_ALL=1 sh tools/check.sh                             # after changes in tests/host/: the original always plays
+tools/bin/nim c -r tests/beside/trecordings.nim             # the port alone against recorded seasons, one minute
+tools/bin/nim c -r tests/record/world_beside.nim england 31 # record more of them, beside the original
+tools/bin/nim c -r tests/record/season.nim                  # record a season without a player, about 15 minutes
 
-python3 tools/le.py cm9798-official/CM2E16.EXE --out work/og   # flat image and relocations
-sh tools/decompile.sh                                # Ghidra project and work/ghidra/og/all.c, about a minute
-python3 tools/fn.py 13ce0                            # a function's C, callers and callees
-python3 tools/fn.py --string 'Transfer'              # who uses a text
-python3 tools/db1.py cm9798-official/PLAYERS.DB1     # a database's fields; --find NAME for records
+# Record single rules in the invented game. `tests/alone/tinventedseason.nim` tells how to write its folder.
+CM9798=work/invented tools/bin/nim c -r tests/record/rules_beside.nim
+
+python3 tools/original/le.py cm9798/CM2E16.EXE --out work/og # flat image and relocations
+sh tools/original/decompile.sh                              # Ghidra project and work/ghidra/og/all.c, about a minute
+python3 tools/original/fn.py 13ce0                          # a function's C, callers and callees
+python3 tools/original/fn.py --string 'Transfer'            # who uses a text
 ```

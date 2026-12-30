@@ -51,7 +51,7 @@ while still having good strictness guarantees to avoid mistakes.
 I do perceive a few downsides with Nim:
 
 - If you're not careful, you can end up unnecessarily copying data without realizing it. I have
-  [a tool](../tools/copies.py) which helps catch this in the code.
+  [a tool](../tools/checks/copies.py) which helps catch this in the code.
 - References can be `nil`, unlike in some languages such as Rust.
 - Nim has quite a few language constructs. That makes it expressive, but also more work to learn.
 - Nim's community is small, which means fewer resources for it are available, and fewer contributors would already know

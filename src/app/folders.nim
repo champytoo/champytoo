@@ -6,7 +6,7 @@ import sdl
 
 const
   appName = "champytoo"
-  gameName = "cm9798-official"
+  gameName = "cm9798"
   inRepository =
     when defined(packaged): "" # for players, who shall not see where the program was made
     else: currentSourcePath.parentDir.parentDir.parentDir / gameName

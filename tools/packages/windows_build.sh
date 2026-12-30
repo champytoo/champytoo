@@ -15,7 +15,7 @@ compile() { # OPTION... ; the main routine of a program has little room on Windo
 mkdir -p work/release
 if [ "$1" = tests ]; then
   { echo '{.push warning[UnusedImport]: off.}'
-    grep -l '^## Needs nothing of the original\.$' tests/t*.nim | sed 's|.*/\(.*\)\.nim|import \1|'
+    ls tests/alone/t*.nim | sed 's|^tests/\(.*\)\.nim$|import \1|'
   } > work/free_tests.nim
   compile -d:testing -p:tests -o:work/release/free_tests.exe work/free_tests.nim
   exit

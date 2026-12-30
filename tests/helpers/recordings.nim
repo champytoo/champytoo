@@ -117,7 +117,7 @@ func markAll(world: World): seq[Mark] =
 
 # --- Recordings ---
 # What the original did in whole seasons, day by day, so that a world can be held against it
-# without playing the original again. `tests/world_beside.nim` writes them: after each day on
+# without playing the original again. `tests/record/world_beside.nim` writes them: after each day on
 # which both were the same, it keeps the marks of the world.
 
 type
