@@ -199,6 +199,20 @@ suite "the directions in a list":
     check screen.walk(10, rightCommand, upCommand) == [11, 2]
     check screen.walk(12, leftCommand, upCommand, downCommand) == [11, 1, 10]
 
+  test "stay in the column where the player was, past a button that is as wide as all":
+    let controls = @[button(1, 0, 0), button(2, 0, 100), button(3, 300, 0), button(4, 300, 100),
+                     Control(number: 5, y: 150, width: 400, height: 30)]
+    let screen = Screen(page: ShownPage(controls: controls))
+    check screen.walk(3, upCommand, upCommand, upCommand) == [5, 4, 3]
+    check screen.walk(1, upCommand, upCommand, upCommand) == [5, 2, 1]
+    check screen.walk(4, downCommand, downCommand, downCommand) == [5, 3, 4]
+    check screen.walk(2, downCommand, downCommand, downCommand) == [5, 1, 2]
+    # Also when the player has just come from the other side:
+    check screen.walk(4, leftCommand, downCommand, downCommand) == [2, 5, 1]
+    check screen.walk(1, rightCommand, upCommand, upCommand) == [3, 5, 4]
+    check screen.walk(4, downCommand, upCommand, leftCommand, downCommand, upCommand) ==
+      [5, 4, 2, 5, 2]
+
   test "stop at the last row of the screen as long as they are held, or drag something":
     var (controller, screen) = (Controller(), screen)
     (screen.mouse.x, screen.mouse.y) = (10, 130)

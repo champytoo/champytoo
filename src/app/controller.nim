@@ -106,6 +106,9 @@ type
     held: Option[Direction]
     repeatIn: float ## seconds until a held direction repeats
     wentAside, wentAlong: Option[Direction] ## to which side last, and whether up or down
+    column: tuple[control: Control; pointer: Place]
+      ## what the player goes up or down from, also past wide buttons, as long as the pointer is
+      ## where that has led to
     stick: StickPosition
     movesFreely: bool ## the stick was used last, and not a direction
     unmoved: tuple[x, y: float] ## parts of a pixel that the stick has still to move the pointer
@@ -202,14 +205,18 @@ func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent]
   controller.typesCapitals = last.isNone or last.get == ' '
   @[toKey(firstLetter(1, controller.typesCapitals))]
 
-func findNext(screen: Screen; direction: Direction; lean: Lean; isHeld: bool): Option[Control] =
+func findNext(screen: Screen; direction: Direction; lean: Lean; column: Control;
+              isHeld: bool): Option[Control] =
   ## What a direction leads to. If it is held, that ends with the last row of the screen, and if
-  ## something is dragged, at every end.
+  ## something is dragged, at every end. Who goes up or down stays in their column, also from a wide
+  ## button below or above several.
   let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y)
-  let start = here.get(Control(x: screen.mouse.x, y: screen.mouse.y))
-  result = if here.isSome and screen.controls.isInList(start):
-             screen.controls.findNextInList(start, direction, lean)
-           else: screen.controls.findNext(start, direction, lean)
+  var start = here.get(Control(x: screen.mouse.x, y: screen.mouse.y))
+  if here.isSome and screen.controls.isInList(start):
+    result = screen.controls.findNextInList(start, direction, lean)
+  else:
+    if here.isSome and direction in {up, down}: start = start.narrowed(column)
+    result = screen.controls.findNext(start, direction, lean)
   if screen.mouse.buttons != {}:
     return if result.isSome and result.get.isBeyond(start, direction): result else: none(Control)
   if result.isNone and not isHeld: result = screen.controls.findAcross(start, direction, lean)
@@ -243,7 +250,13 @@ func go(controller: var Controller; screen: Screen; direction: Direction;
   let isAside = direction in {toLeft, toRight}
   let lean = if isAside: controller.wentAlong else: controller.wentAside
   if isAside: controller.wentAside = some(direction) else: controller.wentAlong = some(direction)
-  let next = screen.findNext(direction, lean, isHeld)
+  let pointer: Place = (screen.mouse.x, screen.mouse.y)
+  let here = screen.controls.findAt(pointer.x, pointer.y)
+  if here.isSome and (controller.column.pointer != pointer or
+                      not here.get.isAcross(controller.column.control)):
+    controller.column.control = here.get
+  let next = screen.findNext(direction, lean, controller.column.control, isHeld)
+  if next.isSome and not isAside: controller.column.pointer = next.get.middle
   let events = controller.turnSideways(screen, direction, next, isHeld)
   if events.isSome: events.get
   elif next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]

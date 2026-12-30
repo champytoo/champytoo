@@ -23,6 +23,15 @@ func findAt*(controls: seq[Control]; x, y: int): Option[Control] =
     if control.covers(x, y): return some(control)
   none(Control)
 
+func isAcross*(control, other: Control): bool =
+  ## Does it reach from one side of the other to its other side, or further?
+  control.x <= other.x and control.x + control.width >= other.x + other.width
+
+func narrowed*(control, other: Control): Control =
+  ## Only the part of a control that is above or below the other one.
+  result = control
+  (result.x, result.width) = (other.x, other.width)
+
 func gap(place, start, size: int): int =
   ## How far a place is from a stretch along one axis; 0 inside it.
   max(0, max(start - place, place - (start + size - 1)))
