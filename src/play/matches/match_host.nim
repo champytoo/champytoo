@@ -271,6 +271,16 @@ proc nameByComputer(host: MatchHost; contest: var Contest; side: MatchSide): boo
   contest.prepare(side)
   true
 
+proc hasEnough(host: MatchHost; contest: var Contest; side: MatchSide): bool =
+  ## Can a person name a team at all? The original asks for one again and again, also if too few can
+  ## play. It has only a rule for teams of the computer that are too small.
+  if not contest.isLedByHuman(side): return true
+  let count = contest.countAvailable(side)
+  result = count >= fewestPlayers
+  if not result:
+    host.share(contest):
+      host.display.tell(describeCancellation(contest.team(side).club.get, count))
+
 proc isContent(host: MatchHost; contest: var Contest; side: MatchSide): bool =
   ## Tell a person what is wrong with their team. If it can play, ask whether it shall.
   let team = contest.team(side).club.get
@@ -319,11 +329,11 @@ proc letCount(host: MatchHost; contest: var Contest) =
   world.lend(contest)
 
 proc holdMatch(host: MatchHost; contest: var Contest): bool =
-  ## Returns false if a team cannot play, and the result is made up.
+  ## Returns false if a team has too few players, and the result is made up.
   contest.chooseColors
   host.letIn(contest)
   for side in MatchSide:
-    if not host.nameByComputer(contest, side):
+    if not host.nameByComputer(contest, side) or not host.hasEnough(contest, side):
       contest.makeUpResult
       return false
   for side in MatchSide: host.nameByPerson(contest, side)

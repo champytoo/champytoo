@@ -1,6 +1,6 @@
 # Fixes
 
-**94 issues of the original are fixed so far.**
+**95 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -419,6 +419,11 @@ the controller and the options.
 - ●○○ **When you signed a player too late for a competition, the game says so.** If he joined after its
   deadline, he cannot play in it. The original has a message for that, but when you named him, it said that he
   was cup tied. `--keep-bug=late-signings-cup-tied` restores it.
+
+- ●●● **A match does not wait for ever for a team that is too small.** A team needs at least eight players. If you had
+  fewer who could play, because the others were injured or with their countries, the original asked you for a team again
+  and again. This happened when your squad was full, as then nobody is made up for the match. Now the game tells you and
+  decides the result, as it does for teams of the computer.
 
 - ●●● **Somebody always takes a corner.** In a new game you may not have chosen anybody for corners. If you
   played away and the No. 16 of the home team had come on, the original could then find nobody, and the same

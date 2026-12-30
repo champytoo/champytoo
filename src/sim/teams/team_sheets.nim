@@ -62,6 +62,12 @@ proc findAvailable(contest: var Contest; side: MatchSide): int =
     contest.game.players[member].isUnavailable = obstacle.isSome
     if obstacle.isNone: inc result
 
+proc countAvailable*(contest: Contest; side: MatchSide): int =
+  ## How many of a team can play today, without those who are lent out.
+  result = 0
+  for member in contest.clubOf(side).squadPlayers:
+    if contest.findObstacle(side, member).isNone: inc result
+
 func missLentOut(contest: var Contest; side: MatchSide): bool =
   ## Leave out those of the named who are lent out, and note how much the club misses them. Were
   ## there any?

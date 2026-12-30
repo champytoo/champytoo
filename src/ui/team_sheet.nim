@@ -95,6 +95,13 @@ func describeCount*(contest: Contest; side: MatchSide; count: int; saysHow = fal
     Message(team: team, title: tr"Too Few Players",
             text: allowed & tr("You have selected only {number}.", number = spell(count)))
 
+func describeCancellation*(team: ClubId; count: int): Message =
+  ## That a person has too few players who can play today, whoever is named.
+  Message(team: team, title: tr"Too Few Players",
+          text: tr("Only {number} of your players can play today, and a team needs at least " &
+                   "{least}. The match cannot be played, so the game decides the result.",
+                   number = spell(count), least = spell(fewestPlayers)))
+
 func describeForeigners*(contest: Contest; side: MatchSide; count: int): Message =
   ## That there are more from outside of the EC than the competition allows.
   let allowed = contest.game.competitions[contest.match.competition.get].foreigners

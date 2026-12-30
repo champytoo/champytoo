@@ -7,7 +7,8 @@ import helpers/[displays, invented_worlds, own_games, roaming, suites]
 import play/doors
 import play/days/[everybody, player_days]
 import sim/managers/manager_years
-import sim/teams/team_kinds
+import sim/players/injuries
+import sim/teams/[squads, team_kinds]
 import ui/[bids, lettering, letters, menus, national_squads, page_parts, squad, wording]
 import world/player_facts
 import sim/random as luck
@@ -112,9 +113,24 @@ suite "a game of the port alone":
 # The first matches of a team that a person leads in a game of the port alone. From the same world
 # a match has to go the same way again, whatever the program has done before.
 
+const
+  ableOnes = 8 ## one of them is lent out
+  longInjury = 100 ## days
+
 func hasPlayedTwice(world: World): bool =
   let team = world.findLed
   team.isSome and world.ownMatches(team.get) == 2
+
+proc injureAllBut(game: var Game; club: ClubId; count: int) =
+  ## Fill the squad of a club, so that nobody is made up for it, and injure all but so many.
+  for id in game.players.ids:
+    if game.clubs[club].squadSize == fullSquad: break
+    if game.players[id].club != game.freeTransfer: continue
+    game.players[id].club = some(club)
+    game.enterSquad(club, id)
+  for i in count ..< fullSquad:
+    template player: untyped = game.players[game.clubs[club].squad[i].get]
+    (player.injury, player.daysInjured) = (high(Injury), longInjury)
 
 suite "matches of the port alone":
   test "go the same way again from the same world":
@@ -134,6 +150,26 @@ suite "matches of the port alone":
           else: clicker.click([doneTarget, acceptTarget, noTarget].filterIt(clicker.has(it))[0]),
       gameFolder = inventedFolder)
     check game.clicker.findPages("You have not selected any. To select a player,").len == 1
+
+  test "are not played by a team that is too small, whoever its manager names":
+    let folder = newFolder()
+    let world = newSharedWorld()
+    let club = world.findLed.get
+    world.game.injureAllBut(club, ableOnes)
+    template lentOut: untyped = world.game.players[world.game.clubs[club].squad[0].get]
+    let borrower = ClubId(if club == ClubId(0): 1 else: 0)
+    (lentOut.isOnLoan, lentOut.loanClub) = (true, some(borrower))
+    folder.putGame(world, slot, inventedFolder)
+    let game = folder.playWith(newAutosave(folder / "autosave"), Random(state: 1),
+      proc (clicker: Clicker; world: World) =
+        clicker.numbers = restoring.toDeque
+        clicker.decide = proc (clicker: Clicker) =
+          if clicker.findPages("The match cannot be played").len > 0: clicker.leave
+          elif clicker.isAtMenu: clicker.click(ord(goOnItem))
+          else: clicker.click([doneTarget, acceptTarget, noTarget].filterIt(clicker.has(it))[0]),
+      gameFolder = inventedFolder)
+    check game.clicker.findPages("Only seven of your players can play today").len == 1
+    check game.clicker.findPages("You have not selected any.").len == 0
 
 # --- Watched matches ---
 # Matches of others that somebody watches in the middle of a season, in a game of the port alone.
