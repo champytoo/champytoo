@@ -155,9 +155,7 @@ suite "the options of a game":
     let later = folder.play([], @[optionsPage, wages, doneTarget, startTargets[restoreItem], slot] &
                             @look)
     check later.world.game.choices == {}
-    let store = newGameStore(folder)
-    store.open
-    check store.choices == {fullBonuses}
+    check newGameStore(folder).settings.choices == {fullBonuses}
 
 type OldPreference {.pure.} = enum
   screenFades, crtLook ## The look of a CRT could only be on or off once.
@@ -172,15 +170,15 @@ suite "the preferences of a player":
     let first = folder.play(newGameNames, @[optionsPage, photosTarget, fades, doneTarget,
                                                    colored, speedTarget, doneTarget] &
                                    @newGameClicks & @look)
-    check first.display.preferences == {screenFades, skillColors}
-    check first.display.matchSpeed == fastSpeed
+    check first.display.settings.preferences == {screenFades, skillColors}
+    check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), photosTarget, fades,
                                    doneTarget, doneTarget, ord(saveItem), yesTarget, doneTarget])
-    check second.display.preferences == {skillColors}
-    check second.display.matchSpeed == fastSpeed
-    check newGameStore(folder).preferences == {skillColors}
+    check second.display.settings.preferences == {skillColors}
+    check second.display.settings.matchSpeed == fastSpeed
+    check newGameStore(folder).settings.preferences == {skillColors}
 
   test "tell the window at once how to look like a CRT, and also after the next start":
     let folder = newFolder()
@@ -219,37 +217,31 @@ suite "the preferences of a player":
       let numbers = page.targets.mapIt(it.number)
       check (softness.targetOf(highEffect) in numbers) == (look == customLook)
 
-  test "are as usual if their file is damaged":
+  test "are all in one file, and as usual if that is damaged":
     let folder = newFolder()
-    newGameStore(folder).keepPreferences(
-      Display(preferences: {screenFades}, matchSpeed: fastestSpeed, crt: CrtSettings(look: noLook)))
-    check newGameStore(folder).preferences == {screenFades}
-    check newGameStore(folder).matchSpeed == fastestSpeed
-    check newGameStore(folder).crt.look == noLook
-    for name in ["preferences", "match-speed", "crt-look"]: writeFile(folder / name, "nothing")
+    let settings = Settings(
+      preferences: {screenFades}, matchSpeed: fastestSpeed, crt: CrtSettings(look: noLook),
+      photos: "Mine", choices: {fullBonuses})
+    newGameStore(folder).keepSettings(settings)
+    check newGameStore(folder).settings == settings
+    check toSeq(walkFiles(folder / "*")).mapIt(it.extractFilename) == ["settings"]
+    writeFile(folder / "settings", "nothing")
     let store = newGameStore(folder)
-    check store.preferences == {}
-    check store.matchSpeed == normalSpeed
-    check store.crt == CrtSettings() and store.crt.effects(isSoftScreen = false) == classicEffects
+    check store.settings == Settings()
+    check store.settings.crt.effects(isSoftScreen = false) == classicEffects
 
-  test "are still there if the file also has one that is gone":
+  test "are still there from the versions that had a file for each kind":
     let folder = newFolder()
-    writeFile(folder / "preferences", seal(toStored({OldPreference.screenFades,
-                                                    OldPreference.crtLook}),
-                                           "ChampyToo preferences\n", version = 1))
-    check newGameStore(folder).preferences == {screenFades}
-
-  test "are still there after the version that first kept them":
-    # Each kind of file began with its own words then.
-    let folder = newFolder()
-    writeFile(folder / "preferences",
-              seal(toStored({screenFades}), "ChampyToo preferences\n", version = 1))
-    writeFile(folder / "match-speed",
-              seal(toStored(fastestSpeed), "ChampyToo match speed\n", version = 1))
-    writeFile(folder / "game-options",
-              seal(toStored({fullBonuses}), "ChampyToo game options\n", version = 1))
-    let store = newGameStore(folder)
-    store.open
-    check store.preferences == {screenFades}
-    check store.matchSpeed == fastestSpeed
-    check store.choices == {fullBonuses}
+    for (name, title, value) in [
+        ("preferences", "preferences", toStored({OldPreference.screenFades, crtLook})),
+        ("match-speed", "match speed", toStored(fastestSpeed)),
+        ("crt-look", "look of a CRT", toStored(CrtSettings(look: noLook))),
+        ("game-options", "game options", toStored({fullBonuses}))]:
+      writeFile(folder / name, seal(value, "ChampyToo " & title & "\n", version = 1))
+    writeFile(folder / "photo-collection", "Mine")
+    let before = newGameStore(folder)
+    check before.settings == Settings(preferences: {screenFades}, matchSpeed: fastestSpeed,
+                                      crt: CrtSettings(look: noLook), photos: "Mine",
+                                      choices: {fullBonuses})
+    before.keepSettings(Settings()) # from now on only the new file counts
+    check newGameStore(folder).settings == Settings()

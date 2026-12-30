@@ -97,26 +97,15 @@ type GameStore* = ref object
   titles: array[SlotNumber, SaveTitle] ## of the games in the slots
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
-  choices*: set[GameChoice] ## for the next new game
-  preferences*: set[Preference]
-  matchSpeed*: MatchSpeed
-  crt*: CrtSettings
-  photos*: string ## the name of the collection behind the pages; another one if it is not there
+  settings*: Settings ## as they were kept last
   library*: Library
   hasSaved*: bool ## since somebody looked here
 
 const
   hallFile = "hall-of-fame"
   hallSignature = "ChampyToo hall of fame\n"
-  choicesFile = "game-options"
-  choicesSignature = "ChampyToo game options\n"
-  preferencesFile = "preferences"
-  preferencesSignature = "ChampyToo preferences\n"
-  speedFile = "match-speed"
-  speedSignature = "ChampyToo match speed\n"
-  crtFile = "crt-look"
-  crtSignature = "ChampyToo look of a CRT\n"
-  photosFile = "photo-collection"
+  settingsFile = "settings"
+  settingsSignature = "ChampyToo settings\n"
   storeVersion = 1
 
 proc readKept[T: enum | set | object](path, signature: string): T =
@@ -126,24 +115,28 @@ proc readKept[T: enum | set | object](path, signature: string): T =
   try: readStored(readFile(path).openSeal(signature, storeVersion), result)
   except SealError, StoredError, IOError: result = default(T)
 
-proc keepFile[T: enum | set | object](path, signature: string; value: T) =
-  ## If the file cannot be written, they last until the program ends.
-  try: replaceFile(path, seal(toStored(value), signature, storeVersion))
-  except IOError, OSError: discard
+proc readSettings(folder: string): Settings =
+  ## What the player has decided. Before version 0.9 there was a file for each kind.
+  if fileExists(folder / settingsFile):
+    return readKept[Settings](folder / settingsFile, settingsSignature)
+  Settings(
+    preferences: readKept[set[Preference]](folder / "preferences", "ChampyToo preferences\n"),
+    matchSpeed: readKept[MatchSpeed](folder / "match-speed", "ChampyToo match speed\n"),
+    crt: readKept[CrtSettings](folder / "crt-look", "ChampyToo look of a CRT\n"),
+    photos: (try: readFile(folder / "photo-collection").strip except IOError: ""),
+    choices: readKept[set[GameChoice]](folder / "game-options", "ChampyToo game options\n"))
 
-proc readLine(path: string): string =
-  ## The text in a file, or "" if there is none.
-  try: (if fileExists(path): readFile(path).strip else: "")
-  except IOError: ""
+proc keepSettings(folder: string; settings: sink Settings) =
+  ## If the file cannot be written, they last until the program ends.
+  try: replaceFile(folder / settingsFile, seal(toStored(settings), settingsSignature, storeVersion))
+  except IOError, OSError: discard
 
 proc newGameStore*(folder: string; copy = ""): GameStore =
   ## There can be a `copy` of the original to use beside what the player has brought.
   createDir(folder)
-  GameStore(folder: folder,
-            preferences: readKept[set[Preference]](folder / preferencesFile, preferencesSignature),
-            matchSpeed: readKept[MatchSpeed](folder / speedFile, speedSignature),
-            crt: readKept[CrtSettings](folder / crtFile, crtSignature),
-            photos: readLine(folder / photosFile), library: openLibrary(folder / "data", copy))
+  let settings = readSettings(folder)
+  GameStore(folder: folder, settings: settings,
+            library: openLibrary(folder / "data", copy))
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 
@@ -176,38 +169,16 @@ proc readHall(store: GameStore; readOfficial: ReadOfficial): seq[BestManager] =
   except SealError, StoredError, IOError: discard
   readOfficial(oldHallFile).readBestManagers
 
-proc keepChoices*(store: GameStore; choices: set[GameChoice]) =
-  ## Remember them for all new games.
-  store.choices = choices
-  keepFile(store.folder / choicesFile, choicesSignature, choices)
-
-proc keepPreferences*(store: GameStore; display: Display) =
-  ## Remember what the player has changed on the display.
-  if display.preferences != store.preferences:
-    store.preferences = display.preferences
-    keepFile(store.folder / preferencesFile, preferencesSignature, store.preferences)
-  if display.matchSpeed != store.matchSpeed:
-    store.matchSpeed = display.matchSpeed
-    keepFile(store.folder / speedFile, speedSignature, store.matchSpeed)
-  if display.crt != store.crt:
-    store.crt = display.crt
-    keepFile(store.folder / crtFile, crtSignature, store.crt)
-
-func usePreferences*(display: Display; store: GameStore) =
-  ## Let the display be as the player wanted it the last time.
-  display.preferences = store.preferences
-  display.matchSpeed = store.matchSpeed
-  display.crt = store.crt
-
-proc keepPhotos*(store: GameStore; name: string) =
-  ## Have the photos of this collection behind the pages from now on.
-  store.photos = name
-  try: replaceFile(store.folder / photosFile, name)
-  except IOError, OSError: discard
+proc keepSettings*(store: GameStore; settings: sink Settings) =
+  ## Remember what the player has changed.
+  if settings == store.settings: return
+  store.settings = settings
+  let folder = store.folder
+  folder.keepSettings(settings)
 
 proc findPhotos*(store: GameStore): string =
   ## The folder of the photos behind the pages, or "".
-  let wanted = store.photos
+  let wanted = store.settings.photos
   store.library.findPhotos(wanted)
 
 proc findSounds*(store: GameStore): set[Preference] =
@@ -224,7 +195,6 @@ proc open*(store: GameStore) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.titles[slot] = store.readTitle(slot)
   store.bestManagers = store.readHall(store.library.openUsual)
-  store.choices = readKept[set[GameChoice]](store.folder / choicesFile, choicesSignature)
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.

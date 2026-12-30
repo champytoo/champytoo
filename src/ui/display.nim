@@ -54,9 +54,7 @@ type
   KeyWait* = tuple[key: Option[char], passed: Duration]
   Display* = ref object of RootObj
     lettering*: Lettering
-    preferences*: set[Preference]
-    matchSpeed*: MatchSpeed ## which the player can also change during a match
-    crt*: CrtSettings
+    settings*: Settings
     canShowCrt*: bool = true ## Does the graphics card support these effects?
     isSoftScreen*: bool ## Is the picture soft on it, even without them?
     isVisiting*: bool ## The player has opened what is shown, so that `Done` leads back from it.

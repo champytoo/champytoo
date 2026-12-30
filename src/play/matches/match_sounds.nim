@@ -22,11 +22,11 @@ proc newMatchSounds*(display: Display; store: GameStore): MatchSounds =
   MatchSounds(display: display, store: store)
 
 proc wants(sounds: MatchSounds; preference: Preference): bool =
-  sounds != nil and sounds.recordings != nil and preference in sounds.display.preferences
+  sounds != nil and sounds.recordings != nil and preference in sounds.display.settings.preferences
 
 proc open(sounds: MatchSounds) =
   ## Get the recordings ready, if the player wants to hear anything.
-  if sounds.display.preferences * {spokenComments, crowdSounds} == {}: return
+  if sounds.display.settings.preferences * {spokenComments, crowdSounds} == {}: return
   if sounds.recordings != nil: return
   sounds.recordings = openRecordings(sounds.store.library.findSounds)
 
@@ -58,12 +58,12 @@ proc fallSilent*(sounds: MatchSounds) =
 proc makeNoise*(sounds: MatchSounds; comment: Comment) =
   ## Let the crowd and the referee be heard with a comment. The blinking of a goal does so again and
   ## again, and thus gets the loudest cheers.
-  if not sounds.wants(crowdSounds) or sounds.display.matchSpeed != normalSpeed: return
+  if not sounds.wants(crowdSounds) or sounds.display.settings.matchSpeed != normalSpeed: return
   for noise in noisesOn(comment.number): sounds.play(noiseBegins, noise)
 
 proc speak(sounds: MatchSounds; trail: sink seq[int]; teams: seq[string]) =
   ## Say something about the last one of these comments. The same one is not said twice in a row.
-  if not sounds.wants(spokenComments) or sounds.display.matchSpeed != normalSpeed or
+  if not sounds.wants(spokenComments) or sounds.display.settings.matchSpeed != normalSpeed or
       sounds.lastNumber == some(trail[^1]): return
   sounds.lastNumber = some(trail[^1])
   let speeches = sounds.recordings.speechesOn(trail, hasName = teams.len > 0,

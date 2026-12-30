@@ -71,7 +71,7 @@ proc settle(display: WindowDisplay) =
   display.exchange.finishPicture(ShownPage(
     number: display.pageCount, opening: display.opening,
     controls: display.clickables.listControls(display.openPages),
-    crtEffects: display.crt.effects(display.isSoftScreen)))
+    crtEffects: display.settings.crt.effects(display.isSoftScreen)))
 
 proc add(display: WindowDisplay; page: Page) =
   when defined(testing): page.refuseRepeats
@@ -91,7 +91,8 @@ proc noteDay(display: WindowDisplay) =
 proc begin(display: WindowDisplay; photo: Photo) =
   ## Begin a page on which nothing can be clicked yet.
   if display.shownAt.isSome: display.hands.letPassUntil(display.shownAt.get + display.leastTime)
-  display.board.beginPage(photo, display.game.today, fades = screenFades in display.preferences)
+  let fades = screenFades in display.settings.preferences
+  display.board.beginPage(photo, display.game.today, fades)
   display.clickables = Clickables()
   inc display.pageCount
   display.opening = Opening()

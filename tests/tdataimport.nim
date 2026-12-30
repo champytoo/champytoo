@@ -270,7 +270,7 @@ suite "several collections of photos":
     let start = folder.playUntilClosed(newAutosave(""), [],
       [options, photosTarget, firstPickTarget + 1], gameFolder = inventedFolder)
     check start.clicker.findPages("Others").len > 0
-    check newGameStore(folder).photos == "Others"
+    check newGameStore(folder).settings.photos == "Others"
     let store = newGameStore(folder, inventedFolder)
     check store.findPhotos == folder / "data" / "photos" / "Others"
     check store.library.findPhotos("gone") == inventedFolder

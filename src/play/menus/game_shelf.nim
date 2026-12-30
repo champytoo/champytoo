@@ -188,7 +188,7 @@ proc beginNew*(shelf: GameShelf) =
   ## Get ready for the first step of a new game.
   shelf.lookAgain # the player may have put more files there meanwhile
   shelf.wanted.random = shelf.world.random
-  shelf.wanted.choices = shelf.store.choices
+  shelf.wanted.choices = shelf.store.settings.choices
   shelf.wanted.readOfficial = shelf.openDatabase
   shelf.world[] = shelf.wanted.setUp[]
 

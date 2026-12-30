@@ -180,8 +180,8 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of importDataItem: display.visit(display.importData(shelf))
     of bestManagersItem: display.visit(menus.showHallOfFame)
     of choicesItem:
-      display.visit: shelf.store.keepChoices(display.decide(shelf.store))
-      menus.store.keepPreferences(menus.display)
+      display.visit: display.settings.choices = display.decide(shelf.store)
+      menus.store.keepSettings(menus.display.settings)
     of editItem: display.visit(display.editDatabase(shelf))
     of importItem:
       display.visit: result = display.importGame(shelf)

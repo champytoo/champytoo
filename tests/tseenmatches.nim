@@ -32,7 +32,7 @@ proc newWatcher(speed = normalSpeed): Watcher =
   let (exchange, script) = (newExchange(), newScript())
   let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
   let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
-  display.matchSpeed = speed
+  display.settings.matchSpeed = speed
   Watcher(exchange: exchange, script: script, show: MatchShow(
     display: display, lines: @[CommentLine(number: 5, text: "Kick Off", pause: longPause)]))
 
@@ -62,7 +62,7 @@ suite "the speed of a match":
                           (fastestSpeed, "Fastest (8x)"), (normalSpeed, "Normal speed")]:
       watcher.script.press(space)
       discard watcher.playMinute
-      check watcher.show.display.matchSpeed == speed
+      check watcher.show.display.settings.matchSpeed == speed
       check name in watcher.texts
       check abs(watcher.playMinute - usualMinute div speedUps[speed]) <= tolerance
       check name notin watcher.texts
@@ -189,7 +189,7 @@ proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arse
   let (exchange, script) = (newExchange(), newScript())
   let photos = newPhotos(openGameFiles(inventedFolder), Random(state: 1997))
   let display = newWindowDisplay(exchange, script, photos, readGameFonts().measure)
-  (display.preferences, display.matchSpeed) = (preferences, speed)
+  (display.settings.preferences, display.settings.matchSpeed) = (preferences, speed)
   let store = newGameStore(newFolder(), olderGame)
   let lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
@@ -263,7 +263,7 @@ suite "the crowd and the referee":
     let listener = newListener({crowdSounds, spokenComments})
     listener.script.press(' '.code, initDuration(milliseconds = 500)) # while somebody speaks
     for number in [kickOff, goal, corner]: discard listener.say(number)
-    check listener.show.display.matchSpeed == fastSpeed
+    check listener.show.display.settings.matchSpeed == fastSpeed
     check listener.exchange.takeSounds.mapIt(it.kind) ==
       [crowdBegins, speechBegins, noiseBegins, noiseBegins, speechEnds]
     listener.show.sounds.fallSilent
@@ -327,7 +327,7 @@ proc hearFirstMatch(): seq[SoundKind] =
   createDir(folder / "data" / "sounds")
   copyRecordings(olderGame, folder / "data" / "sounds")
   let listener = newListener(soundPreferences + {extraComments})
-  newGameStore(folder, inventedFolder).keepPreferences(listener.show.display)
+  newGameStore(folder, inventedFolder).keepSettings(listener.show.display.settings)
   var heard: seq[SoundKind]
   let game = folder.playLeading(newGameNames, newGameClicks, gameFolder = inventedFolder,
     isDone = proc (clicker: Clicker; world: World): bool =
@@ -390,7 +390,7 @@ suite "the folder with the recordings":
     let after = folder.start(startTargets[importDataItem], actionTarget, doneTarget,
                              options)
     for switch in switches: check after.clicker.has(switch)
-    check after.display.preferences == soundPreferences
+    check after.display.settings.preferences == soundPreferences
     let copied = folder / "data" / "sounds"
     for noise in Noise:
       check openRecordings(copied).noise(noise) == openRecordings(olderGame).noise(noise)
@@ -422,19 +422,19 @@ suite "the folder with the recordings":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
     let original = folder.start(options, switches[1])
-    check original.display.preferences == {spokenComments}
+    check original.display.settings.preferences == {spokenComments}
     check original.clicker.findPages("Original").len > 0
     let extra = folder.start(options, switches[1])
-    check extra.display.preferences == {spokenComments, extraComments}
+    check extra.display.settings.preferences == {spokenComments, extraComments}
     check extra.clicker.findPages("Extra").len > 0
-    check folder.start(options, switches[1]).display.preferences == {}
+    check folder.start(options, switches[1]).display.settings.preferences == {}
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    check folder.start(options, switches[0]).display.preferences == {crowdSounds}
-    check folder.start(options, switches[0]).display.preferences == {}
-    check folder.start(options).display.preferences == {}
+    check folder.start(options, switches[0]).display.settings.preferences == {crowdSounds}
+    check folder.start(options, switches[0]).display.settings.preferences == {}
+    check folder.start(options).display.settings.preferences == {}
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()

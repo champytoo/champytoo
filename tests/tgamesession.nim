@@ -4,7 +4,7 @@
 
 import std/[atomics, monotimes, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, port_display, suites]
-import app/[controller, exchange, game_session, photos, player_input, problems, sdl, settings,
+import app/[arguments, controller, exchange, game_session, photos, player_input, problems, sdl,
             window, window_display]
 import io/game_files
 import sim/[bugs, random]
@@ -221,7 +221,7 @@ proc countFades(preferences: set[Preference]; files: varargs[string]): int =
   let display = newWindowDisplay(exchange, newScript(),
                                  newPhotos(openGameFiles(inventedFolder), Random(state: 1)),
                                  readGameFonts().measure)
-  display.preferences = preferences
+  display.settings.preferences = preferences
   for file in files:
     var page = newPage(display.lettering)
     page.photo = Photo(file: file)
@@ -267,17 +267,17 @@ suite "the report of a problem":
 # --- The command line ---
 # The command line, and what the app does without one.
 
-suite "the settings":
+suite "the arguments":
   test "let selected controls glow, and keep no bug":
-    let settings = readSettings(@[])
-    check settings.hasGlow
-    check settings.keptBugs == {}
+    let arguments = readArguments(@[])
+    check arguments.hasGlow
+    check arguments.keptBugs == {}
 
   test "come from the command line":
-    let settings = readSettings(@["--no-glow", "--keep-bug=" & $wrongFouler])
-    check not settings.hasGlow
-    check settings.keptBugs == {wrongFouler}
-    check readSettings(@["--light-mixing=0.5"]).lightMixing == 0.5
-    check readSettings(@["--translation=a=b.po"]).translationFile == "a=b.po"
-    expect ValueError: discard readSettings(@["--light-mixing=2"])
-    expect ValueError: discard readSettings(@["--resume"])
+    let arguments = readArguments(@["--no-glow", "--keep-bug=" & $wrongFouler])
+    check not arguments.hasGlow
+    check arguments.keptBugs == {wrongFouler}
+    check readArguments(@["--light-mixing=0.5"]).lightMixing == 0.5
+    check readArguments(@["--translation=a=b.po"]).translationFile == "a=b.po"
+    expect ValueError: discard readArguments(@["--light-mixing=2"])
+    expect ValueError: discard readArguments(@["--resume"])

@@ -233,10 +233,10 @@ proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option
 proc use(task: DataImport; kinds: set[DataKind]; name: string) =
   ## Whoever has looked for photos or sounds wants to see or to hear them.
   let store = task.shelf.store
-  if photoData in kinds: store.keepPhotos(name)
+  if photoData in kinds: task.display.settings.photos = name
   if soundData in kinds:
-    task.display.preferences.incl store.findSounds * soundPreferences
-    store.keepPreferences(task.display)
+    task.display.settings.preferences.incl store.findSounds * soundPreferences
+  store.keepSettings(task.display.settings)
   task.shelf.lookAgain
 
 proc bring(task: DataImport): bool =

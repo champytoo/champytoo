@@ -8,14 +8,14 @@
 ## speaks the language of a file that somebody is working on, see `tools/texts.nim`.
 
 import std/times
-import app/[folders, game_session, playing, problems, sdl, settings, window, window_display]
+import app/[arguments, folders, game_session, playing, problems, sdl, window, window_display]
 import io/[game_files, translations]
 import play/whole_game
 import play/menus/game_shelf
 import sim/random
 import ui/[display, languages, lettering]
 
-proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Ending =
+proc play(window: ref GameWindow; gameFolder: string; arguments: Arguments): Ending =
   ## Play, with what the player has brought and with the copy of the original in a folder, if any.
   let (folder, autosave) = (savedGamesFolder(), autosavePath())
   let places = if gameFolder == "": @[] else: @[gameFolder]
@@ -25,23 +25,23 @@ proc play(window: ref GameWindow; gameFolder: string; settings: Settings): Endin
     display.canShowCrt = canShowCrt
     display.isSoftScreen = isSoftScreen
     let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosave), places,
-                                    settings.keptBugs)
+                                    arguments.keptBugs)
     display.tellReports
     game.play)
-  window.play(session, settings.hasGlow)
+  window.play(session, arguments.hasGlow)
 
-proc prepare(arguments: seq[string]): tuple[settings: Settings; gameFolder: string] =
+proc prepare(words: seq[string]): tuple[arguments: Arguments; gameFolder: string] =
   ## Do what the player asks for on the command line.
-  result = (readSettings(arguments), findGame())
-  let file = result.settings.translationFile
+  result = (readArguments(words), findGame())
+  let file = result.arguments.translationFile
   if file != "": speak(readFile(file).readTranslations)
 
-proc main(settings: Settings; gameFolder: string): int =
+proc main(arguments: Arguments; gameFolder: string): int =
   result = QuitSuccess
   let window = new GameWindow
-  window[].open(programName, readGameFonts(), settings.lightMixing)
+  window[].open(programName, readGameFonts(), arguments.lightMixing)
   if window[].isOnSmallScreen: window[].fillScreen
-  let ending = window.play(gameFolder, settings)
+  let ending = window.play(gameFolder, arguments)
   if ending.reason == failed: keepReport(ending.message, ending.origin) # before all else
   window[].close
   if ending.reason == failed:
@@ -52,12 +52,12 @@ proc run(arguments: seq[string]): int =
   ## Play, and return what the program ends with.
   try: beginReports(reportFolder(), autosavePath())
   except OSError: discard # Without a folder nothing is written, but the player sees what is wrong.
-  let (settings, gameFolder) =
+  let (wishes, gameFolder) =
     try: prepare(arguments)
     except CatchableError as mistake: # of the player, so there is nothing to report
       tellProblem(mistake.msg)
       return QuitFailure
-  try: main(settings, gameFolder)
+  try: main(wishes, gameFolder)
   except Exception as problem:
     keepReport(problem.msg, problem.findOrigin)
     tellProblem(problem.msg, packReports())

@@ -166,6 +166,10 @@ while it is played. To find all of those, each rule would have to be written dow
 lock out honest games. zippy knows no limit, so `sealed_files.nim` includes its routine for unpacking with one. A
 routine of our own would be longer.
 
+**All settings are in one file** (2026-12-30). Before the first release there was a file for each kind, and each of
+them needed a constant, a field and some lines in three routines. A new setting only needs a field in `Settings` now.
+The old files are still read when there is no new one.
+
 **Saves of the original can be imported** (decided 2026-12-27), so that nobody has to leave a career behind: those of
 both its programs, for computers with 16 and with 8 MB. The port only reads these formats.
 

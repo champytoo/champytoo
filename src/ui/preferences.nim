@@ -1,5 +1,7 @@
 ## How the player wants the program to be. This belongs to no game, and can change at any time.
 
+import ../sim/games
+
 type
   Preference* = enum
     screenFades ## The screen goes dark and comes back when another photo is behind the next page.
@@ -69,3 +71,13 @@ func effects*(settings: CrtSettings; isSoftScreen: bool): CrtEffects =
     of classicLook: classicEffects
     of customLook: settings.custom
   if isSoftScreen and settings.look == classicLook: result[softness] = noEffect
+
+# --- Settings ---
+# All that the player has decided, as it is kept in one file.
+
+type Settings* = object
+  preferences*: set[Preference]
+  matchSpeed*: MatchSpeed ## which the player can also change during a match
+  crt*: CrtSettings
+  photos*: string ## the name of the collection behind the pages; another one if it is not there
+  choices*: set[GameChoice] ## for the next new game

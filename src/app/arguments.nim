@@ -4,7 +4,7 @@ import std/strutils
 import ../sim/bugs
 from monitor import Strength
 
-type Settings* = object
+type Arguments* = object
   hasGlow* = true ## around what the controller has selected
   lightMixing*: Strength = 1 ## how far colors are mixed as light where the window needs it
   keptBugs*: set[Bug] ## that are to be as in the original
@@ -16,9 +16,9 @@ proc readStrength(text: string): Strength =
     raise newException(ValueError, "not a number from 0 to 1: " & text)
   number
 
-proc readSettings*(arguments: seq[string]): Settings =
+proc readArguments*(arguments: seq[string]): Arguments =
   ## What the command line asks for.
-  result = Settings() # or the options would not start with their own defaults
+  result = Arguments() # or the options would not start with their own defaults
   for argument in arguments:
     if argument == "--no-glow": result.hasGlow = false
     elif argument.startsWith("--light-mixing="):

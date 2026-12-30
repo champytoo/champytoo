@@ -121,7 +121,7 @@ type
 proc keepPlace(game: WholeGame) =
   ## This is a moment from which the game can go on another time. The speed of matches may have
   ## changed in one.
-  game.store.keepPreferences(game.display)
+  game.store.keepSettings(game.display.settings)
   let step = game.parts.year.nextStep
   if step.isSome: game.autosave.copy(game.world, game.store, step.get)
 
@@ -150,7 +150,7 @@ proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck:
   result = WholeGame(world: World(random: luck), places: places,
                      store: newGameStore(saveFolder, gameFolder), autosave: autosave, kept: kept,
                      display: display)
-  display.usePreferences(result.store)
+  display.settings = result.store.settings
   display.usePhotos(result.store.findPhotos)
   result.putTogether
 
@@ -172,7 +172,7 @@ proc start(game: WholeGame) =
   else: game.parts.year.goOnAfterStart(isSaved and not game.world.calendar.isEmpty)
 
 proc keepForNextTime(game: WholeGame) =
-  game.store.keepPreferences(game.display)
+  game.store.keepSettings(game.display.settings)
   try: game.autosave.write(game.store)
   except IOError, OSError:
     raise newException(IOError,

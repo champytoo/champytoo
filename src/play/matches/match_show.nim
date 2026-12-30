@@ -93,15 +93,15 @@ proc drawAll(show: MatchShow; isKickOff = false) =
 
 proc speedUp(show: MatchShow): int =
   ## How many times as fast as usual the match goes.
-  if show.hasOldSpeeds and show.display.matchSpeed != normalSpeed: oldSpeedUp
-  else: speedUps[show.display.matchSpeed]
+  if show.hasOldSpeeds and show.display.settings.matchSpeed != normalSpeed: oldSpeedUp
+  else: speedUps[show.display.settings.matchSpeed]
 
 proc hurry(show: MatchShow; time: Duration): Duration = time div show.speedUp
   ## How long it takes at the speed of now.
 
 proc noteSpeed(show: MatchShow) =
   ## Say for a moment how fast the match goes.
-  show.display.change(speedPage(show.display.lettering, show.display.matchSpeed,
+  show.display.change(speedPage(show.display.lettering, show.display.settings.matchSpeed,
                                 isOverOther = show.noteEnds.isSome))
   show.noteEnds = some(show.display.time + noteTime)
 
@@ -117,10 +117,10 @@ proc take(show: MatchShow; key: Option[char]) =
     show.isInterrupted = true
     return
   if show.hasOldSpeeds:
-    show.display.matchSpeed =
-      if show.display.matchSpeed == normalSpeed: fastSpeed else: normalSpeed
+    show.display.settings.matchSpeed =
+      if show.display.settings.matchSpeed == normalSpeed: fastSpeed else: normalSpeed
     return
-  show.display.matchSpeed = show.display.matchSpeed.next
+  show.display.settings.matchSpeed = show.display.settings.matchSpeed.next
   # If the match goes slower now, it does not have to wait for the passages that are over.
   show.minuteBegun = min(show.minuteBegun,
                          show.display.time - show.hurry(show.passage * passageTime))
@@ -157,7 +157,7 @@ proc playAnother(show: MatchShow; ofMatch: var Random) =
 
 proc wait(show: MatchShow; time: Duration; ofMatch: var Random; isShort = false) =
   ## Leave a comment on the page. The original plays another match meanwhile if there is time.
-  let isUnhurried = show.display.matchSpeed == normalSpeed
+  let isUnhurried = show.display.settings.matchSpeed == normalSpeed
   if show.changesMatch and isUnhurried and not isShort: show.playAnother(ofMatch)
   show.letPass(time)
 
@@ -176,7 +176,7 @@ proc letBlink(show: MatchShow) =
 proc blink(show: MatchShow; draw: proc (voice: Voice) {.gcsafe.}) =
   ## Let a goal blink. If the speed changes, it is over so much sooner or later.
   var count = 0
-  while count < (if show.hasOldSpeeds: oldBlinks else: blinks[show.display.matchSpeed]):
+  while count < (if show.hasOldSpeeds: oldBlinks else: blinks[show.display.settings.matchSpeed]):
     draw(if count mod 2 == 1: loudInverted else: loud)
     show.letBlink
     inc count
@@ -259,7 +259,7 @@ proc beginPart*(show: MatchShow; match: Match; luck: Random) =
   if match.period == firstHalf: # nothing is left of the match before
     show.chance = luck
     show.isInterrupted = false
-    if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
+    if show.hasOldSpeeds: show.display.settings.matchSpeed = normalSpeed
     show.telling = waits
     show.waiting.setLen(0)
   for i, side in show.pressure.mpairs: side = if i mod 2 == 0: homeSide else: awaySide
@@ -274,7 +274,7 @@ proc beginPlay*(show: MatchShow; match: Match) =
 proc beginPassage*(show: MatchShow; isSetPiece: bool) =
   if show.isNewPart:
     show.passage = 0
-    if show.hasOldSpeeds: show.display.matchSpeed = normalSpeed
+    if show.hasOldSpeeds: show.display.settings.matchSpeed = normalSpeed
   show.isNewPart = false
   if show.passage == 0: show.minuteBegun = show.display.time
   if isSetPiece: return
