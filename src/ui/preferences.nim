@@ -89,7 +89,7 @@ type
     place*: Area ## on the desktop, in the units of the system
     fillsScreen*: bool ## until the player wants the window back
   Settings* = object
-    preferences*: set[Preference]
+    preferences*: set[Preference] = {skillColors}
     matchSpeed*: MatchSpeed ## which the player can also change during a match
     crt*: CrtSettings
     photos*: string ## the name of the collection behind the pages; another one if it is not there

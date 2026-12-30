@@ -285,6 +285,7 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
     for name in names: value.note name
   elif T is enum: cursor.takeChoice(stored, match, value)
   elif T is set:
+    value = {}
     for _ in 1 .. cursor.takeLength: # without what the program does not have any more
       let place = match.places[cursor.takePlace(stored.names.len)]
       if place >= 0: value.incl low(elementType(value)).after(place)
@@ -293,7 +294,9 @@ func take[T](cursor: var Cursor; stored: Shape; match: Match; value: var T) =
   elif T is float: value = cursor.takeFraction
   elif T is string: value = cursor.takeText
   elif T is Option:
-    if cursor.takeNumber == 0: return
+    if cursor.takeNumber == 0:
+      reset value
+      return
     var item: typeof(value.get)
     cursor.take(stored.parts[0], match.parts[0], item)
     value = some(item)

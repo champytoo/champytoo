@@ -49,7 +49,8 @@ proc turnBack*(clock: var Clock) =
 
 proc newLuckyDisplay*(screen: Computer; world: World): LuckyDisplay =
   let shown = screen.newHostDisplay
-  LuckyDisplay(screen: screen, world: world, shown: shown, lettering: shown.lettering)
+  LuckyDisplay(screen: screen, world: world, shown: shown, lettering: shown.lettering,
+               settings: shown.settings)
 
 proc passLuck(display: LuckyDisplay) =
   ## Something may have been left to chance since the page was shown.

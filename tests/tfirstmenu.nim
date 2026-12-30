@@ -242,21 +242,22 @@ suite "the preferences of a player":
 
   test "change on the same pages before a game and in it, and stay for all games":
     let folder = newFolder()
+    check newGameStore(folder).settings.preferences == {skillColors}
     let first = folder.play(newGameNames, @[toOptions, displaySection.targetOf, ord(photosOption),
                                             fades, doneTarget, ord(skillsOption),
                                             matchesSection.targetOf, ord(speedOption),
                                             doneTarget] &
                                    @newGameClicks & @look)
-    check first.display.settings.preferences == {screenFades, skillColors}
+    check first.display.settings.preferences == {screenFades}
     check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), displaySection.targetOf,
                                    ord(photosOption), fades, doneTarget, doneTarget,
                                    ord(saveItem), yesTarget, doneTarget])
-    check second.display.settings.preferences == {skillColors}
+    check second.display.settings.preferences == {}
     check second.display.settings.matchSpeed == fastSpeed
-    check newGameStore(folder).settings.preferences == {skillColors}
+    check newGameStore(folder).settings.preferences == {}
 
   test "tell the window at once how to look like a CRT, and also after the next start":
     let folder = newFolder()

@@ -135,19 +135,20 @@ const
   settingsSignature = "ChampyToo settings\n"
   storeVersion = 1
 
-proc readKept[T: enum | set | object](path, signature: string): T =
+proc readKept[T: enum | set | object](path, signature: string; usual = default(T)): T =
   ## What was kept in a file. If that is missing or no good, everything is as usual.
-  result = default(T)
+  result = usual
   if not fileExists(path): return
   try: readStored(readFile(path).openSeal(signature, storeVersion), result)
-  except SealError, StoredError, IOError: result = default(T)
+  except SealError, StoredError, IOError: result = usual
 
 proc readSettings*(folder: string): Settings =
   ## What the player has decided. Before version 0.9 there was a file for each kind.
   if fileExists(folder / settingsFile):
     return readKept[Settings](folder / settingsFile, settingsSignature)
   Settings(
-    preferences: readKept[set[Preference]](folder / "preferences", "ChampyToo preferences\n"),
+    preferences: readKept[set[Preference]](folder / "preferences", "ChampyToo preferences\n",
+                                           usual = Settings().preferences),
     matchSpeed: readKept[MatchSpeed](folder / "match-speed", "ChampyToo match speed\n"),
     crt: readKept[CrtSettings](folder / "crt-look", "ChampyToo look of a CRT\n"),
     photos: (try: readFile(folder / "photo-collection").strip except IOError: ""),

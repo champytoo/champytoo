@@ -396,6 +396,7 @@ proc newTwin(computer: Computer; host: Display): Twin =
                 window: newWindowDisplay(exchange, script, photos, host.lettering,
                                          ShownOriginal(computer: computer)),
                 lastMouse: restingMouse())
+  result.window.settings = host.settings
 
 proc watchWithTwin*(prepare: proc (twin: Twin) {.gcsafe.} = nil): Watch =
   ## For the options of a computer: a second display for all that the port shows on it.

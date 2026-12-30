@@ -412,7 +412,7 @@ suite "the folder with the recordings":
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
     let after = folder.start(@[startTargets[importDataItem], actionTarget, doneTarget] & @options)
     for switch in switches: check after.clicker.has(switch)
-    check after.display.settings.preferences == soundPreferences
+    check after.display.settings.preferences == {skillColors} + soundPreferences
     let copied = folder / "data" / "sounds"
     for noise in Noise:
       check openRecordings(copied).noise(noise) == openRecordings(olderGame).noise(noise)
@@ -444,19 +444,19 @@ suite "the folder with the recordings":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
     let original = folder.start(@options & switches[1])
-    check original.display.settings.preferences == {spokenComments}
+    check original.display.settings.preferences == {skillColors, spokenComments}
     check original.clicker.findPages("Original").len > 0
     let extra = folder.start(@options & switches[1])
-    check extra.display.settings.preferences == {spokenComments, extraComments}
+    check extra.display.settings.preferences == {skillColors, spokenComments, extraComments}
     check extra.clicker.findPages("Extra").len > 0
-    check folder.start(@options & switches[1]).display.settings.preferences == {}
+    check folder.start(@options & switches[1]).display.settings.preferences == {skillColors}
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    check folder.start(@options & switches[0]).display.settings.preferences == {crowdSounds}
-    check folder.start(@options & switches[0]).display.settings.preferences == {}
-    check folder.start(@options).display.settings.preferences == {}
+    for (clicks, expected) in {@options & switches[0]: {skillColors, crowdSounds},
+                               @options & switches[0]: {skillColors}, @options: {skillColors}}:
+      check folder.start(clicks).display.settings.preferences == expected
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()
