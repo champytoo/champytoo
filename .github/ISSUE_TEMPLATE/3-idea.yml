@@ -1,0 +1,20 @@
+name: An idea
+description: Something new, or something that could be easier.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [The plan](https://github.com/champytoo/champytoo/blob/main/docs/PLAN.md) has what is wanted already, and what stays as in the original. Please do not attach files of the original game or of other people's patches.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what for?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to make it yourself?
+      options:
+        - label: Yes, or at least a part of it

@@ -4,14 +4,18 @@ Welcome! You should be able to follow this code if you know football and have pr
 know Nim: it reads much like Python, and this project uses little of it. You do not have to own the original either. If
 a part is hard to follow, that is worth an issue of its own.
 
+Please be friendly and patient with each other. We talk about the game and the code, and not about what somebody is
+like. If somebody insults others or does not leave them alone, the maintainers may remove what they wrote, and keep them
+out.
+
 The first half of this page leads you from a clone to a change of your own. The second half, from "Guidelines" on, is
 for looking things up.
 
 ## What you need
 
-- A Mac with one of Apple's own processors. Linux works too, with GCC and SDL 3.4 or newer, but the commands below are
-  for a Mac.
-- [Homebrew](https://brew.sh), Git and Python 3.
+- A Mac with one of Apple's own processors, and [Homebrew](https://brew.sh). Or Linux, with GCC and SDL 3.4 or newer:
+  instead of `brew install ...` below, type `sudo apt install gcc libsdl3-dev pkg-config` on Ubuntu 26.04.
+- Git and Python 3.
 - You only need your own copy of the original if you want to compare something with it. [ORIGINAL.md](ORIGINAL.md) is
   about that.
 
@@ -57,6 +61,7 @@ CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
 | `tests/` | tests, and in `helpers/` what they share; `host/` runs the original, `invented/` writes an invented game |
 | `tools/` | the setup, the checks, and what looks into the original |
 | `tools/packages/` | what makes the packages for players; see [RELEASING.md](RELEASING.md) |
+| `.github/` | what GitHub does for a change and for a release, and the forms for issues |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
 
 The rules are in folders by what they are about:
@@ -124,7 +129,9 @@ original did. It names the day and the value:
 1997-08-09: 1 kinds of values differ: .game.players.items[].bans.domesticBan.start.day
 ```
 
-So you can change code without fear: if a rule is no longer the original's, you hear of it.
+So if a rule is no longer the original's, a test often tells you at once. It does not see everything: a season only
+shows what happens in it. The tests that need a copy of the original compare much more, and
+[somebody runs them](#how-a-change-gets-its-full-check) before your change comes in.
 
 ## How a game runs
 
@@ -175,11 +182,34 @@ and a line in `follow`. The compiler reminds you of the last one.
 4. Play the part of the game that you changed.
 5. Run all checks with `sh tools/check.sh`. Without a copy of the original it runs the tests that need none, and looks
    at the style. With a copy it runs them all.
-6. Open a pull request. GitHub runs the tests that need no original again.
+6. Open a pull request. GitHub runs the tests that need no original again, on Linux and on a Mac.
 
 The title of a commit says what changed for the player or the code. Its body says why, what was checked, and what is
 still missing or untested. Make one commit for each thing that you change, with its tests and documents, and put later
 repairs of your own change into the same commit.
+
+### How a change gets its full check
+
+About half of the files with tests compare the port with the original, or play its database. They need a copy of it, and
+GitHub has none. There these tests are only compiled, and the others run.
+
+**If you send a change,** you need no copy. Say in the pull request whether you had one. A maintainer runs the other
+tests, and tells you if one fails, with what is different. If you cannot see why, ask: whoever has the original can look
+up what it does there.
+
+**If you look after the project,** read all of the change before you run it, because its code then runs on your
+computer. Look most closely at `tools/`, at `config.nims`, at what is run while the compiler works (`staticExec`,
+`gorge`), and at everything that is downloaded. Then get the change and run all checks, with your copy in
+`cm9798-official/`:
+
+```sh
+gh pr checkout 12                    # the number of the pull request
+sh tools/check.sh
+```
+
+The end of the output names what was skipped. If the change is about `src/app/`, also start the game. If it is about
+`tools/packages/`, make the packages: push the change to a branch of this repository, and on GitHub choose Actions,
+"Release", "Run workflow" and that branch.
 
 ## What is welcome
 

@@ -1,0 +1,62 @@
+name: Something does not work
+description: ChampyToo stops, says that something is wrong, or does not do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us! Answer what you can, and leave out the rest.
+
+        Please do not attach files of the original game, such as its databases, photos or saved games. Saved games of ChampyToo are fine. Everybody can see what you attach here.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do before that, and what did you expect? A picture helps too. F12 saves one.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It is on the first menu.
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Mac with one of Apple's own processors
+        - Mac with an Intel processor
+        - Windows
+        - Linux
+        - Steam Deck
+        - Another handheld with Linux
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Version of the system, and the device
+      description: And the controller, if it is about that.
+      placeholder: macOS 26.2, MacBook Air M3
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        When ChampyToo stops with an error, it writes a report. Drag it into this box. It is a file whose name begins with `problem`, in this folder:
+        - Mac: `~/Library/Application Support/champytoo`. In the Finder choose Go, Go to Folder, and paste this.
+        - Windows: `%APPDATA%\champytoo`. Paste this into the address bar of the Explorer.
+        - Linux: `~/.local/share/champytoo`
+  - type: textarea
+    id: game
+    attributes:
+      label: Autosave or saved game
+      description: |
+        With it we can go to the same place in your game. You need not do this if the report is a `.zip`, because the autosave is in there already. Otherwise it is the file `autosave` in the folder `port`, beside the report. Your own saved games are there too.
+
+        GitHub only takes it as a `.zip`, so compress it first, and then drag that into this box. Do it before you play on, because the next autosave replaces the last.

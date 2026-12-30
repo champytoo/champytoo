@@ -1,0 +1,42 @@
+name: This is different in the original
+description: A rule, a page or a text is not as it was in Championship Manager 97/98.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ChampyToo should play like the original, v2.93, so each difference is worth knowing. Some are there on purpose: [the list of fixes](https://github.com/champytoo/champytoo/blob/main/docs/FIXES.md) has them.
+
+        Please do not attach files of the original game, such as its databases, photos or saved games. Pictures of the screen and saved games of ChampyToo are fine.
+  - type: textarea
+    id: here
+    attributes:
+      label: What happens in ChampyToo?
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: What happens in the original?
+      description: How do you know? You may have tried it, or remember it, or have read it somewhere. All of that helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of ChampyToo
+      description: It is on the first menu.
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database
+      description: That of the original's patch v2.93, that of the CD, or another one?
+  - type: textarea
+    id: game
+    attributes:
+      label: Saved game
+      description: |
+        A game from shortly before helps a lot. The page for saved games in [Playing ChampyToo](https://github.com/champytoo/champytoo/blob/main/docs/PLAYING.md#saved-games) says where they are. Compress it to a `.zip` and drag that into this box.

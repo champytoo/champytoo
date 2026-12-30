@@ -32,8 +32,13 @@ that of the official patch v2.93, but the one from the CD works too, and so do
 
 [Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
 
-We play it on Macs with Apple's own processors. On the other systems it is new, so please
-[tell us](https://github.com/champytoo/champytoo/issues) what does not work.
+We have played it on Macs with Apple's own processors, on a Steam Deck, and on a Retroid Pocket Nova with Linux. On
+other computers it is new, so please [tell us](https://github.com/champytoo/champytoo/issues/new/choose) what does not
+work.
+
+ChampyToo does not look for new versions. If you want to hear of them, press "Watch" at the top of
+[this page](https://github.com/champytoo/champytoo), then "Custom", and choose "Releases". You need an account on GitHub
+for that. [Changes](docs/CHANGES.md) says what is new in each. Your saved games stay when you replace the program.
 
 ## Build it yourself
 
@@ -52,12 +57,14 @@ clubs and people.
 
 ## Change something
 
-You are welcome to do that. You do not need to know Nim or own the original to begin.
+You are welcome to do that. You do not need to know Nim or own the original to begin. ChampyToo is written with the
+help of an AI, Claude, as its commits say.
 
 - [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change, and has the guidelines and commands.
 - [The plan](docs/PLAN.md) has what comes next, and what is wanted.
 - [Decisions](docs/DECISIONS.md) says why it is made this way.
 - [Releasing](docs/RELEASING.md) is about the packages for each system.
+- [Security](docs/SECURITY.md) says how to report a danger to players in private.
 - [Working with the original](docs/ORIGINAL.md) is for looking up what the original does, and comparing with it.
 
 ## License
