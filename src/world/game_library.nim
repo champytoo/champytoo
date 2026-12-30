@@ -91,6 +91,7 @@ type
   Collection* = object
     ## A database, or some photos.
     name*, folder*: string
+  LibraryEntry* = tuple[kind: DataKind; found: Collection]
   DataFile* = tuple[name, contents: string]
 
 const
@@ -139,6 +140,14 @@ proc find(library: Library; kind: DataKind): string =
   for folder in [library.folderOf(kind), library.copy]:
     if folder != "" and folder.has(kind): return folder
 
+proc listAll*(library: Library): seq[LibraryEntry] =
+  ## All that there is of each kind. The comments and the sounds have no name.
+  result = @[]
+  for kind in DataKind:
+    if kind in {databaseData, photoData}:
+      for collection in library.list(kind): result.add (kind, collection)
+    elif library.find(kind) != "": result.add (kind, Collection(folder: library.find(kind)))
+
 proc findSounds*(library: Library): string = library.find(soundData)
 
 proc findPhotos*(library: Library; wanted: string): string =
@@ -166,6 +175,28 @@ proc openUsual*(library: Library): ReadOfficial =
   for database in databases:
     let files = library.open(database.folder)
     if files.readSeason == usualSeason: return files
+
+func canChange*(library: Library; collection: Collection): bool = collection.folder != library.copy
+  ## Is it in the program's own folder?
+
+proc measureFolder*(folder: string): BiggestInt =
+  ## How many bytes its files have, as far as they can be read.
+  result = 0
+  for path in walkDirRec(folder):
+    try: result += getFileSize(path)
+    except OSError: discard
+
+proc countPhotos*(collection: Collection): int =
+  openGameFiles(collection.folder).findNames("", photoEnding).len
+
+proc rename*(collection: Collection; name: string) =
+  ## Whatever had the new name before is gone then. Raises an `OSError` if that is not possible.
+  let target = collection.folder.parentDir / name
+  if cmpIgnoreCase(name, collection.name) != 0: removeDir(target) # or it could be the same folder
+  moveDir(collection.folder, target)
+
+proc delete*(collection: Collection) = removeDir(collection.folder)
+  ## Raises an `OSError` if that is not possible.
 
 template bring(library: Library; target: string; newFolder, fill: untyped) =
   ## Replace a folder with one that `fill` writes. What was there stays if that fails, for example

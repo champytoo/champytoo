@@ -1,5 +1,5 @@
-## The game options: what the player can decide about games and about the program, and how the game
-## is controlled.
+## The game options: what the player can decide about games and about the program, how the game is
+## controlled, and the data that were imported.
 
 import std/[options, sequtils, setutils, strutils, times]
 import ../../io/texts
@@ -7,7 +7,7 @@ import ../../sim/games
 import ../../ui/[controls, display, input_help, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
-import menus
+import data_import, menus
 
 const glance = initDuration(milliseconds = 250)
   ## Within this time a page shows that the player has changed the window by other means.
@@ -80,9 +80,10 @@ proc showControls(display: Display) =
     if number == doneTarget: return
     help.device = InputDevice.clicked(number)
 
-proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
+proc showGameOptions*(display: Display; store: GameStore; game = none(Game);
+                      importMore: proc () {.gcsafe.} = nil) =
   ## Let the player decide how the program is to be, and how the next new game is, or see what was
-  ## decided about the `game` that they play.
+  ## decided about the `game` that they play. More data can only be imported before there is one.
   let shown = game.get(Game())
   display.visit:
     while true:
@@ -95,4 +96,5 @@ proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
         of newGamesSection, matchesSection, displaySection:
           display.showSection(store, shown, section, isInGame = game.isSome)
         of controlsSection: display.showControls
+        of dataSection: display.showImported(store, importMore)
       store.keepSettings(display.settings)

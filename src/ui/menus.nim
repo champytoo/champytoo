@@ -190,6 +190,9 @@ type
     pages*: Pages
     canCancel*: bool ## Nothing comes of it if the player leaves without having picked a row.
 
+func adviceToImport*(): string =
+  tr("You can add more with <{button}> in the first menu.", button = importDataItem.trName)
+
 const
   firstPickTarget* = 2
   (cornerRow*, actionRow*) = (-1, -2)

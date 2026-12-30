@@ -164,8 +164,11 @@ Your copy of Championship Manager 97/98 has all but the sounds. Those are in the
 
 The files are copied into the folder `port/data` beside your [saved games](#saved-games), whose path is on the page.
 ChampyToo never changes the files that they came from. When something has been imported before, the page only says so.
-To import it again, for example with another first season, delete its folder in `data` first. You can also rename the
-folders in `databases` and `photos` there.
+
+`Imported Data` in the [game options](#game-options) lists all that you have imported, and how large it is. Choose
+something to see what is in it. There you can also give a database or photos another name, or delete something, for
+example to import it again with another first season. Your saved games do not need the database that they began with. If
+you delete the photos behind the pages, others take their place.
 
 You can have as many databases and collections of photos as you like. ChampyToo knows those of Championship Manager
 95/96, 96/97 and 97/98, and names them itself. That of 97/98 comes in two versions, from the CD (2.81) and from the last
@@ -231,7 +234,8 @@ nine leagues, between two and three times as long as with three.
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
-`Controls` tells how to [play with each device](#controls). The options are on three pages.
+`Controls` tells how to [play with each device](#controls), and `Imported Data` lists what you have
+[imported](#importing-game-data). The options are on three pages.
 
 `New Games`, which is called `This Game` in a game:
 

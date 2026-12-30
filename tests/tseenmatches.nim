@@ -308,6 +308,17 @@ suite "extra comments":
     check "x" notin newListener({spokenComments}).hearOften(corner)
     check "x" in newListener({spokenComments, extraComments}).hearOften(corner)
 
+  test "are not heard any more in the next match when the player has deleted them":
+    var listener = newListener({spokenComments})
+    let store = newGameStore(newFolder())
+    store.library.bringSounds(olderGame)
+    listener.show.sounds = newMatchSounds(listener.show.display, store)
+    for canHear in [true, false]:
+      listener.show.sounds.beginMatch(newContest({}))
+      discard listener.say(kickOff)
+      check (listener.heard(speechBegins).len > 0) == canHear
+      removeDir(store.library.findSounds)
+
   test "can need others before them":
     let listener = newListener({spokenComments, extraComments})
     check listener.hearOften(cornerTaken, comesToNothing) == "y"

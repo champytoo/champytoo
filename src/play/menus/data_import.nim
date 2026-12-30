@@ -6,7 +6,7 @@ import ../../io/[game_files, official_databases, texts]
 import ../../sim/[games, players]
 import ../../sim/competitions/official_competitions
 import ../../sim/start/[entries, first_day, team_intake]
-import ../../ui/[database_pages, display, languages, menus, names, wording]
+import ../../ui/[database_pages, display, languages, menus, names, page, page_parts, wording]
 import ../../world/[database_drafts, game_library, game_store]
 import folder_search, game_shelf, menus
 
@@ -194,13 +194,17 @@ proc mayReplace(display: Display; library: Library; title, name: string;
       text: tr("<{name}> will be lost forever. Proceed ?", name = name)))
 
 proc askForName*(display: Display; library: Library; title, suggested: string;
-                 kinds: set[DataKind]): Option[string] =
-  ## What a database or photos are to be called in the library; none if the player gives up.
+                 kinds: set[DataKind]; before = ""): Option[string] =
+  ## What a database or photos are to be called in the library; none if the player gives up. If they
+  ## have had a name `before`, nothing is lost when that is only written in another way.
   const mostLetters = 30
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
     prompt: tr"Please enter a name for it", text: suggested))
   let name = typed.get("").toFolderName
-  if name != "" and display.mayReplace(library, title, name, kinds): some(name) else: none(string)
+  if name == "": none(string)
+  elif cmpIgnoreCase(name, before) == 0 or display.mayReplace(library, title, name, kinds):
+    some(name)
+  else: none(string)
 
 proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewDatabase]):
     Option[string] =
@@ -279,3 +283,97 @@ proc importData*(display: Display; shelf: GameShelf) =
     prompt: tr"Please enter full path name of directory",
     look: proc (folder: string): Finds = task.look(folder),
     take: proc (folder: string; row: int): bool = task.bring))
+
+# --- Imported data ---
+# A list of all that is in the program's folder, where the player can delete it or give it another
+# name.
+
+const (renameTarget, deleteTarget) = (1, 2)
+
+func dataTitle(): string = tr"Imported Data"
+
+func describeSize(bytes: BiggestInt): string =
+  if bytes < 100_000: tr("{size} kB", size = (bytes + 999) div 1000)
+  else: tr("{size} MB", size = formatFloat(bytes.float / 1_000_000, ffDecimal, precision = 1))
+
+func nameOf(entry: LibraryEntry): string =
+  if entry.found.name == "": entry.kind.trName else: entry.found.name
+
+proc describeContents(entry: LibraryEntry): string =
+  ## What the player may want to know before they delete it.
+  let folder = entry.found.folder
+  case entry.kind
+  of databaseData:
+    try:
+      let draft = openDraft(openOfficial(folder))
+      tr("For games that begin in {season}. It has {teams} teams, {players} players and " &
+         "{managers} managers.", season = openOfficial(folder).readSeason.first.describeSeason,
+         teams = draft.files[teamRecords].len, players = draft.files[playerRecords].len,
+         managers = draft.files[managerRecords].len)
+    except DatabaseError: tr"It is damaged, so that no game can begin with it."
+  of photoData: trCount(entry.found.countPhotos, "One photo to have behind the pages.",
+                        "{number} photos to have behind the pages.",
+                        number = entry.found.countPhotos)
+  of commentData: tr"What is written during a match."
+  of soundData: tr"What can be heard during a match."
+
+proc viewOf(entries: seq[LibraryEntry]; canImport: bool): PickView =
+  result = PickView(title: dataTitle(), subtitle: tr"Choose What to Change",
+                    canAct: canImport, action: if canImport: tr"Import" else: "",
+                    advice: if canImport: "" else: adviceToImport())
+  for entry in entries:
+    let size = entry.found.folder.measureFolder.describeSize
+    let note = if entry.found.name == "": size else: entry.kind.trName & ", " & size
+    result.rows.add PickRow(name: entry.nameOf, note: note)
+
+proc rename(display: Display; store: GameStore; entry: LibraryEntry): bool =
+  ## Give a database or photos another name. False if the player gives up.
+  let before = entry.found.name
+  let name = display.askForName(store.library, dataTitle(), before, {entry.kind}, before)
+  if name.isNone: return false
+  entry.found.rename(name.get)
+  if entry.kind == photoData and display.settings.photos == before:
+    display.settings.photos = name.get
+    store.keepSettings(display.settings)
+  true
+
+proc delete(display: Display; entry: LibraryEntry): bool =
+  ## Delete it, if the player is sure.
+  var text = tr("<{name}> will be lost forever.", name = entry.nameOf)
+  if entry.kind == databaseData:
+    text.add " " & tr"New games can no longer use it. Your saved games do not need it."
+  result = display.confirm(Message(heading: dataTitle(), text: text & " >" & tr"Proceed ?",
+    title: tr("Delete {kind}", kind = entry.kind.trName)))
+  if result: entry.found.delete
+
+proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
+  ## Tell what it is, until the player leaves the page or has changed it.
+  var (text, buttons) = (entry.describeContents, newPage(display.lettering))
+  if store.library.canChange(entry.found):
+    var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
+    if entry.found.name != "": bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
+    buttons.addBar(area(0, 57, 101 * bar.len, 21), bar)
+  else: text.add " >" & tr"It is not in the folder of ChampyToo, so it cannot be changed here."
+  let message = Message(heading: dataTitle(), title: entry.nameOf, text: text)
+  var isDone = false
+  while not isDone:
+    let number = display.askAbout(message, buttons)
+    try:
+      isDone = case number
+        of renameTarget: display.rename(store, entry)
+        of deleteTarget: display.delete(entry)
+        else: true
+    except OSError:
+      display.tell(Message(heading: dataTitle(), title: tr"Not Possible",
+        text: tr"The files are used by another program, or nobody may change them."))
+      isDone = true
+
+proc showImported*(display: Display; store: GameStore; importMore: proc () {.gcsafe.}) =
+  ## Show all that was imported, and let the player change it, or import more if that is possible.
+  while true:
+    let entries = store.library.listAll
+    let row = display.pick(entries.viewOf(canImport = importMore != nil))
+    if row.isNone: return
+    if row.get == actionRow: importMore()
+    else: display.showEntry(store, entries[row.get])
+    display.usePhotos(store.findPhotos) # which may have another name, or be gone

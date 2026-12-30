@@ -5,13 +5,13 @@ import ../sim/games
 import controls, languages, menus, page, page_parts, preferences
 
 # --- Sections ---
-# What the player can decide has a page for each part of the program, and so have the controls.
-# A menu leads to them.
+# What the player can decide has a page for each part of the program, and so have the controls and
+# the data that were imported. A menu leads to them.
 
 type
   OptionsSection* = enum
     newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
-    controlsSection = "Controls"
+    controlsSection = "Controls", dataSection = "Imported Data"
 
 func nameOf(section: OptionsSection; isInGame: bool): string =
   ## What was decided about a game can only be read in it.
@@ -48,7 +48,7 @@ const
     newGamesSection: {payRisesOption, playerCountOption},
     matchesSection: {speedOption, crowdOption, commentsOption},
     displaySection: {screenOption, photosOption, crtOption, skillsOption},
-    controlsSection: {}]
+    controlsSection: {}, dataSection: {}]
   optionsArea = area(32, 60, 576, 378)
   optionsGap = 6
   mostHeight = 120 ## of an option
@@ -163,8 +163,7 @@ func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
 func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
   ## The names of the collections, and below them whether the screen goes dark between two photos.
   result = PickView(title: tr"Background Photos", subtitle: tr"Choose the Photos behind the Pages",
-    advice: tr("You can add more with <{button}> in the first menu.",
-               button = importDataItem.trName))
+                    advice: adviceToImport())
   for name in photos:
     let isShown = name == current
     result.rows.add PickRow(name: name, isMarked: isShown, note: if isShown: tr"In Use" else: "")

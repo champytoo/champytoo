@@ -8,7 +8,7 @@ import app/[photos, window_display]
 import io/[databases, game_files, official_databases]
 import sim/games
 import sim/start/[entries, team_intake]
-import ui/[game_options, letters, list_pages, menus, page, page_parts]
+import ui/[display, game_options, letters, list_pages, menus, page, page_parts]
 import world/[database_drafts, game_store]
 
 # --- Made up mistakes ---
@@ -275,3 +275,85 @@ suite "several collections of photos":
     let store = newGameStore(folder, inventedFolder)
     check store.findPhotos == folder / "data" / "photos" / "Others"
     check store.library.findPhotos("gone") == inventedFolder
+
+# --- Imported data ---
+# The page in the options where the player sees all of it.
+
+suite "the page about the imported data":
+  const
+    toPage = [startTargets[StartItem.choicesItem], ord(dataSection)]
+    (rename, delete) = (1, 2)
+
+  proc fillLibrary(folder: string): Library =
+    result = newGameStore(folder).library
+    result.keep("1997-98", openInvented(), openOfficial(inventedFolder), usualSeason)
+    result.bringPhotos("Mine", inventedFolder)
+    result.bringComments(inventedFolder)
+
+  proc play(folder: string; clicks: openArray[int]; words: openArray[string] = [];
+            gameFolder = newFolder()): Played =
+    folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, skipsNews = true,
+                           gameFolder = gameFolder)
+
+  test "says what there is, how large it is, and what is in it":
+    let folder = newFolder()
+    discard folder.fillLibrary
+    let seen = folder.play(@toPage & @[firstPickTarget, doneTarget, firstPickTarget + 1,
+                                       doneTarget, firstPickTarget + 2]).clicker
+    let teams = openInvented().files[teamRecords].len
+    check seen.findPages("Database, ").len > 0 and seen.findPages("Photos, ").len > 0
+    check seen.findPages("It has " & $teams & " teams").len == 1
+    check seen.findPages("photos to have behind the pages").len == 1
+    check seen.findPages("What is written during a match").len == 1
+
+  test "deletes something only when the player is sure":
+    let folder = newFolder()
+    let library = folder.fillLibrary
+    let kept = folder.play(@toPage & @[firstPickTarget, delete, noTarget]).clicker
+    check kept.findPages("Your saved games do not need it").len == 1
+    check library.listAll.len == 3
+    discard folder.play(@toPage & @[firstPickTarget, delete, yesTarget,
+                                    firstPickTarget, delete, yesTarget])
+    check library.listAll.mapIt(it.kind) == [commentData]
+
+  test "gives something another name, and the photos behind the pages stay the same":
+    let folder = newFolder()
+    let library = folder.fillLibrary
+    newGameStore(folder).keepSettings(Settings(photos: "Mine"))
+    library.bringPhotos("Another", inventedFolder)
+    let photos = firstPickTarget + 2
+    discard folder.play(@toPage & @[photos, rename], ["\b\b\b\bOurs"])
+    check library.listPhotos.mapIt(it.name) == ["Another", "Ours"]
+    check newGameStore(folder).settings.photos == "Ours"
+    discard folder.play(@toPage & @[photos, rename], ["\b\b\b\bOURS"]) # nothing would be lost
+    check library.listPhotos.mapIt(it.name) == ["Another", "OURS"]
+    discard folder.play(@toPage & @[photos, rename, noTarget], ["\b\b\b\bAnother"])
+    check library.listPhotos.len == 2
+    discard folder.play(@toPage & @[photos, rename, yesTarget], ["\b\b\b\bAnother"])
+    check library.listPhotos.mapIt(it.name) == ["Another"]
+
+  test "cannot change the copy of the original that somebody works with":
+    let copied = newFolder().play(@toPage & @[firstPickTarget], gameFolder = inventedFolder).clicker
+    check copied.findPages("cannot be changed here").len == 1
+    check not copied.has(rename) and not copied.has(delete)
+
+  test "leads to the import, but not from within a game":
+    let folder = newFolder()
+    discard folder.fillLibrary
+    let first = folder.play(@toPage & @[actionTarget, doneTarget]).clicker
+    check first.findPages("Type a folder").len > 0
+    let later = folder.play(@newGameClicks & @[ord(optionsItem), ord(OptionsItem.choicesItem),
+                                               ord(dataSection)], newGameNames).clicker
+    check not later.has(actionTarget)
+    check later.findPages("You can add more with <Import Game Data>").len > 0
+
+  test "leaves saved games as they are, also without any database":
+    let folder = newFolder()
+    discard folder.fillLibrary
+    let begun = folder.play(@newGameClicks & @[ord(optionsItem), ord(saveItem), yesTarget],
+                            newGameNames).world.game
+    discard folder.play(@toPage & @[firstPickTarget, delete, yesTarget])
+    check newGameStore(folder).library.listDatabases.len == 0
+    let restored = folder.play([startTargets[restoreItem], 1]).world.game
+    check restored.today == begun.today
+    check restored.players.len == begun.players.len

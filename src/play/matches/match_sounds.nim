@@ -1,7 +1,7 @@
 ## What the player hears of a match that they watch, if they want to: the crowd, the referee, and
 ## somebody who comments on it. As in version 96/97, that only goes with the normal speed.
 
-import std/[options, times]
+import std/[options, os, times]
 import ../../io/sound_files
 import ../../sim/matches/contests
 import ../../ui/[comments, display, sounds]
@@ -10,6 +10,7 @@ import ../../world/game_store
 type MatchSounds* = ref object
   display: Display
   store: GameStore ## knows where the recordings are
+  folder: string ## where they are; the player can delete it at any time
   recordings: Recordings
   chance: Random ## takes one of several; nothing else depends on it
   teams: array[MatchSide, seq[string]] ## the files with their names
@@ -27,8 +28,9 @@ proc wants(sounds: MatchSounds; preference: Preference): bool =
 proc open(sounds: MatchSounds) =
   ## Get the recordings ready, if the player wants to hear anything.
   if sounds.display.settings.preferences * {spokenComments, crowdSounds} == {}: return
-  if sounds.recordings != nil: return
-  sounds.recordings = openRecordings(sounds.store.library.findSounds)
+  if sounds.recordings != nil and dirExists(sounds.folder): return
+  let folder = sounds.store.library.findSounds
+  (sounds.folder, sounds.recordings) = (folder, openRecordings(folder))
 
 proc beginMatch*(sounds: MatchSounds; contest: Contest) =
   if sounds == nil: return
