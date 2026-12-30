@@ -5,13 +5,16 @@ import ../ui/[pictures, preferences]
 import graphics_programs, sdl
 
 # --- Shrinking ---
-# Show a picture smaller than it was painted, without its thin lines getting darker.
+# Show a picture smaller than it was painted, so that every thin line counts for as much.
 #
 # Between two whole steps, such as 1067 pixels for the 640 of the original, the painter paints at
-# the next larger one, and each pixel of the window is a mixture of up to four or nine. Mixed by
-# the numbers that colors are stored as, light letters on a dark page lose a tenth of their light,
-# and unevenly. A small program for the graphics card mixes them as light instead. Without it, the
-# renderer mixes the colors by their numbers.
+# the next larger one, and each pixel of the window is a mixture of up to four or nine. A small
+# program for the graphics card counts each of them for as much as is covered of it. Without the
+# program, the renderer only mixes those that are closest.
+#
+# The colors are mixed by the numbers that they are stored as. So light letters on a dark page lose
+# about a tenth of their light. If the colors were mixed as light, the letters would keep it, but
+# in the pixels at their edges, and then they look softer.
 
 type Shrinker* = object
   program: GraphicsProgram
@@ -19,8 +22,8 @@ type Shrinker* = object
 proc newShrinker*(renderer: Renderer): Shrinker =
   Shrinker(program: renderer.newGraphicsProgram(shrinkProgram))
 
-func mixesLight*(shrinker: Shrinker): bool = shrinker.program.works
-  ## Can it mix colors as light at all?
+func works*(shrinker: Shrinker): bool = shrinker.program.works
+  ## Does the graphics card take the program?
 
 proc draw*(shrinker: Shrinker; picture: Texture) =
   ## Draw a picture that fills the window, or whatever is drawn in now.

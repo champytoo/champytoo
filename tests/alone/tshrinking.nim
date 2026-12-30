@@ -1,4 +1,4 @@
-## How the picture gets to the screen: smaller without losing light, and with the look of a CRT.
+## How the picture gets to the screen: smaller without losing lines, and with the look of a CRT.
 
 import std/[math, sequtils]
 import helpers/suites
@@ -6,7 +6,7 @@ import app/[graphics_programs, monitor, sdl]
 import ui/[pictures, preferences]
 
 # --- Smaller pictures ---
-# A picture that is shown smaller keeps its light. Without a window, but with a graphics card.
+# A picture that is shown smaller keeps its lines. Without a window, but with a graphics card.
 
 type Bright = tuple[red, green, blue: uint8]
 
@@ -33,8 +33,9 @@ proc paintStripes(renderer: Renderer): Texture =
   let box = FRect(x: paintedWidth / 2, y: 0, w: paintedWidth / 2, h: cfloat(paintedHeight))
   ensure renderFillRect(renderer, addr box)
 
-proc shrink(renderer: Renderer): tuple[light: float; box: Bright] =
-  ## The red light of the lines and the color of the box when they are shown smaller.
+proc shrink(renderer: Renderer): tuple[lines: float; box: Bright] =
+  ## How red the place with the lines is on the whole, and the color of the box, when they are shown
+  ## smaller.
   let picture = renderer.paintStripes
   let shown = newTexture(renderer, shownWidth, shownHeight, TEXTUREACCESS_TARGET)
   ensure setRenderTarget(renderer, shown)
@@ -46,7 +47,7 @@ proc shrink(renderer: Renderer): tuple[light: float; box: Bright] =
   var alpha: uint8
   for y in 0 ..< shownHeight:
     ensure readSurfacePixel(surface, 100, cint(y), color.red, color.green, color.blue, alpha)
-    result.light += light(color.red) / float(shownHeight)
+    result.lines += float(color.red) / float(shownHeight)
   ensure readSurfacePixel(surface, 900, 300, result.box.red, result.box.green, result.box.blue,
                           alpha)
   destroySurface(surface)
@@ -54,24 +55,23 @@ proc shrink(renderer: Renderer): tuple[light: float; box: Bright] =
   destroyTexture(shown)
   destroyTexture(picture)
 
-proc canMixLight(renderer: Renderer): bool =
+proc canShrink(renderer: Renderer): bool =
   var shrinker = newShrinker(renderer)
   defer: shrinker.close
-  shrinker.mixesLight
+  shrinker.works
 
 suite "a picture that is shown smaller":
   ensure init(INIT_VIDEO)
   let renderer = createGPURenderer(nil, nil)
-  let isPossible = renderer != nil and renderer.canMixLight
-  let painted = light(letters.red) / 4
+  let isPossible = renderer != nil and renderer.canShrink
 
   test "is made by the graphics card wherever SDL can use one":
     if renderer == nil: skip()
     else: check isPossible
 
-  test "keeps the light of thin lines":
+  test "keeps all of its thin lines":
     if not isPossible: skip()
-    else: check abs(renderer.shrink.light - painted) < 0.002
+    else: check abs(renderer.shrink.lines - float(letters.red) / 4) < 0.3
   test "keeps its colors":
     if not isPossible: skip()
     else: check renderer.shrink.box == letters

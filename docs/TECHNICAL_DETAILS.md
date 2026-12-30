@@ -131,7 +131,8 @@ resolution, and letters keep their pixels.
 
 **It looks even at every size.** On a Steam Deck there are only 5 pixels for 3 of the original's. If each letter had to
 fit whole pixels there, some would be wider than others. So the page is painted at the next whole size, 6 for 3, and a
-program for the graphics card makes it smaller. It mixes light and not numbers of colors, so thin letters stay bright.
+program for the graphics card makes it smaller. It mixes the numbers that colors are stored as. If it mixed them as
+light, thin letters would be a little brighter, but their edges would look softer.
 
 **The fonts are free ones**, chosen and redrawn to be close to the original's, which we may not pass on. They also have
 letters for Polish, Greek and Russian. [ASSETS.md](ASSETS.md) says where each is from.
