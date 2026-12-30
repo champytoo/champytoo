@@ -13,7 +13,9 @@ every contributor does. Read these first:
 
 ## Every pass
 
-A pass is one coherent piece of work, small enough to describe in one commit.
+A pass is one coherent piece of work that somebody would want to read about: a feature, a repaired bug, or a part of the
+code made better. Its commit has all of it, with tests and documents. Work on what a player can reach: reading, writing
+and comparing a feature are one pass, not three.
 
 1. Start from `docs/PLAN.md`'s next step, unless the user asks for something else.
 2. Finish with the game still playable and the checks passing.
@@ -21,7 +23,18 @@ A pass is one coherent piece of work, small enough to describe in one commit.
    asks for it.
 4. Commit to `main` and push. Do not leave finished work uncommitted, and do not start the next pass first.
 
-- Work on what a player can reach. Reading, writing and comparing a feature are one pass, not three.
+## Few commits, and whole ones
+
+- **Do not commit each step.** When the user is still judging something, such as the look of a letter, show them
+  pictures or a build, and commit once they are content.
+- **Do not commit repairs of what is not pushed yet.** Amend the commit that they belong to.
+- **Small things of one kind go together**, such as several letters of a font or several texts of a page.
+- **A branch is put in order before it is merged:** one commit for each thing that it does, no merges of `main` in
+  between, and nothing that a later commit takes back.
+- No links to sessions with an agent in a message, because nobody else can open them. `Co-Authored-By` stays.
+
+## The main branch
+
 - `main` only gets what has passed every check. On a branch that is merged later, run the tests of what changed, and
   `tests/trecordings.nim` if a rule did: then one full check covers all branches that are merged together.
 - If a pass has to stop early, commit the part that works and passes, and say in the body what is left.

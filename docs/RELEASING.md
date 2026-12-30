@@ -5,7 +5,7 @@ publication: nothing here publishes anything by itself.
 
 ## The packages
 
-| System | File, after `ChampyToo-0.1.0-` | Size | Made with |
+| System | File, after `ChampyToo-0.9.0-` | Size | Made with |
 |---|---|---|---|
 | Mac, from macOS 11, Apple and Intel | `macos.dmg` | 6.3 MB | `sh tools/packages/macos.sh`, on a Mac |
 | Linux, x86-64 | `linux-x86_64.AppImage` | 4.4 MB | `sh tools/packages/linux.sh amd64` |
@@ -33,7 +33,7 @@ of the original's kinds, or a path of the computer that it was made on.
    `tools/packages/io.github.champytoo.champytoo.metainfo.xml`.
 2. Run `sh tools/check.sh` with a copy of the original, commit and push.
 3. If you like, try the packages first: on GitHub under Actions, "Release", "Run workflow". This only makes them.
-4. Set the tag and push it: `git tag v0.1.0 && git push origin v0.1.0`. `.github/workflows/release.yml` then makes all
+4. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. `.github/workflows/release.yml` then makes all
    packages and puts them on a **draft** of a release, with their checksums. Only you see the draft.
 5. Download the packages from the draft and start each one that you can. Write what is new.
 6. Press "Publish release".

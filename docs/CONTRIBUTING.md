@@ -178,7 +178,8 @@ and a line in `follow`. The compiler reminds you of the last one.
 6. Open a pull request. GitHub runs the tests that need no original again.
 
 The title of a commit says what changed for the player or the code. Its body says why, what was checked, and what is
-still missing or untested.
+still missing or untested. Make one commit for each thing that you change, with its tests and documents, and put later
+repairs of your own change into the same commit.
 
 ## What is welcome
 

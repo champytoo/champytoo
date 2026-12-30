@@ -1,4 +1,4 @@
-# Make the packages for players. With a tag such as v0.1.0 they go on a draft of a release, which
+# Make the packages for players. With a tag such as v0.9.0 they go on a draft of a release, which
 # nobody sees until somebody publishes it by hand. Started by hand on a branch, they are only made.
 #
 # Never on each push: minutes on a Mac are dear. See `docs/RELEASING.md`.

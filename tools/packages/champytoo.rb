@@ -1,7 +1,7 @@
 # For Homebrew: this belongs in the folder `Casks` of a repository `champytoo/homebrew-tap`, with the
 # version and the checksum of each release. `docs/RELEASING.md` says more.
 cask "champytoo" do
-  version "0.1.0"
+  version "0.9.0"
   sha256 "THE CHECKSUM OF THE .DMG, FROM SHA256SUMS.TXT OF THE RELEASE"
 
   url "https://github.com/champytoo/champytoo/releases/download/v#{version}/ChampyToo-#{version}-macos.dmg"

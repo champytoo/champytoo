@@ -16,8 +16,41 @@ The tag `with-original` is the last version that could still run the original's 
 
 ## Next
 
-Nothing has to come first. The review of the code that the user asked for is done (2026-12-29). What helps most now is
-that somebody plays: see what nobody has tried yet, below. After that comes whatever the user picks from this list.
+The first release is 0.9. An audit on 2026-12-30 looked for what stands in its way, and the user wants all of this
+done. The order is that of the list, but parts that touch different files can go on at the same time.
+
+**Crashes.** A player gets a report they can send, whatever happens:
+
+- also when the program dies of a wrong access to memory, of a full stack, or because it goes on computing forever
+- with the exact build, the page that was open and the graphics driver, and without replacing the report before
+- with a word about it at the next start, and a request for the autosave, which often leads back to the crash
+
+**Saved games.** They have to outlive the versions of the program:
+
+- A renamed field keeps its value: a list of former names, and a saved game from each release that a test opens.
+- A file that somebody has damaged or made up is refused, and never ends the program.
+- A game that only the autosave has is not replaced without a question.
+- `Restore Game` shows the date of each game, and the name of the one in the autosave.
+
+**Memory and saving.** The largest game took 2 GB, of which reports of matches were most. It should be far less than
+0.6 GB, and nothing may leak. The autosave is written beside the game, and only once.
+
+**The first hour of a new player:**
+
+- `Game Options` gets more room, with pages for the controls, for the imported files, and for the window.
+- The first menu shows the version of ChampyToo. Enter chooses what is selected on the first and the main menu.
+- The page to type a text says how, and nobody can be without a name.
+- An import says what is still missing, and which folders it may not read. A new game without a database leads there.
+- `CM Fan Club` goes, as the club is gone.
+
+**Rules.** To look at a page never changes the game. In the original a player who found his price too high got unhappier
+each time his manager looked at the squad. A check says so when code reads the game while a match has it.
+
+**For contributors.** Seasons of all countries that are checked without the original, a check of each push, forms for
+reports, a changelog, and a page of statistics in the database editor. The workflow for releases tries what it makes.
+
+**Last, before the repository becomes public:** the history of `main` is rewritten once, on the user's wish. Neighboring
+commits about the same thing become one, and the links to sessions with Claude go. The user keeps the email address.
 
 ## Wanted later (the user, 2026-12-27)
 
