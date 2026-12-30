@@ -268,7 +268,8 @@ suite "several collections of photos":
     let names = library.listPhotos.mapIt(it.name)
     check names.len == 2 and names[1] == "Others"
     let start = folder.playUntilClosed(newAutosave(""), [],
-      [options, photosTarget, firstPickTarget + 1], gameFolder = inventedFolder)
+      [options, ord(displaySection), ord(photosOption), firstPickTarget + 1],
+                                       gameFolder = inventedFolder)
     check start.clicker.findPages("Others").len > 0
     check newGameStore(folder).settings.photos == "Others"
     let store = newGameStore(folder, inventedFolder)

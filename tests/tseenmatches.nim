@@ -378,17 +378,16 @@ suite "a match of a whole game":
 
 suite "the folder with the recordings":
   const
-    options = startTargets[StartItem.choicesItem]
-    switches = [crowdSounds, spokenComments].mapIt(firstPreferenceTarget + ord(it))
+    options = [startTargets[StartItem.choicesItem], ord(matchesSection)]
+    switches = [ord(crowdOption), ord(commentsOption)]
 
   test "is found from the first menu, and then everything can be heard":
     let folder = newFolder()
     putEnv(homeVariable, olderGame)
-    let before = folder.start(options)
+    let before = folder.start(@options)
     for switch in switches: check not before.clicker.has(switch)
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
-    let after = folder.start(startTargets[importDataItem], actionTarget, doneTarget,
-                             options)
+    let after = folder.start(@[startTargets[importDataItem], actionTarget, doneTarget] & @options)
     for switch in switches: check after.clicker.has(switch)
     check after.display.settings.preferences == soundPreferences
     let copied = folder / "data" / "sounds"
@@ -421,24 +420,24 @@ suite "the folder with the recordings":
   test "can also be used for comments that were never heard before":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    let original = folder.start(options, switches[1])
+    let original = folder.start(@options & switches[1])
     check original.display.settings.preferences == {spokenComments}
     check original.clicker.findPages("Original").len > 0
-    let extra = folder.start(options, switches[1])
+    let extra = folder.start(@options & switches[1])
     check extra.display.settings.preferences == {spokenComments, extraComments}
     check extra.clicker.findPages("Extra").len > 0
-    check folder.start(options, switches[1]).display.settings.preferences == {}
+    check folder.start(@options & switches[1]).display.settings.preferences == {}
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    check folder.start(options, switches[0]).display.settings.preferences == {crowdSounds}
-    check folder.start(options, switches[0]).display.settings.preferences == {}
-    check folder.start(options).display.settings.preferences == {}
+    check folder.start(@options & switches[0]).display.settings.preferences == {crowdSounds}
+    check folder.start(@options & switches[0]).display.settings.preferences == {}
+    check folder.start(@options).display.settings.preferences == {}
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
     removeDir(folder / "data")
-    let start = folder.start(options)
+    let start = folder.start(@options)
     for switch in switches: check not start.clicker.has(switch)

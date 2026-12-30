@@ -7,7 +7,7 @@ import ../../ui/[database_pages, display, languages, menus, notices, page_parts]
 import ../../world/[creation, game_store]
 import ../doors
 import ../managers/[manager_pages, new_managers]
-import data_import, database_editor, folder_search, game_shelf, main_menu, menus
+import data_import, database_editor, folder_search, game_options, game_shelf, menus
 
 # --- New game ---
 # Let the player begin a new game: which leagues, in which slot, under which name.
@@ -180,8 +180,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of importDataItem: display.visit(display.importData(shelf))
     of bestManagersItem: display.visit(menus.showHallOfFame)
     of choicesItem:
-      display.visit: display.settings.choices = display.decide(shelf.store)
-      menus.store.keepSettings(menus.display.settings)
+      display.showGameOptions(shelf.store)
     of editItem: display.visit(display.editDatabase(shelf))
     of importItem:
       display.visit: result = display.importGame(shelf)

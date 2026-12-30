@@ -19,7 +19,6 @@ import world/creation
 import ui/managers as manager_pages
 import ui/search as search_page
 from sim/transfers/transfers as moves import nil
-from ui/preferences import classicLook, normalSpeed
 from ui/transfers as transfer_pages import TransferView, transferListPage
 from helpers/folders import newFolder
 from sim/transfers/player_choices import listForLoan, offerContract
@@ -173,11 +172,11 @@ suite "where a page begins":
 
   test "is the first thing to change in the options":
     let lettering = readGameFonts().measure
-    proc start(isFixed: bool): int =
-      gameOptionsPage(lettering, Game(), {}, {}, {}, normalSpeed, some(classicLook),
-          isFixed).findStart
-    check start(isFixed = false) == ord(low(GameChoice))
-    check start(isFixed = true) == speedTarget
+    proc start(section: OptionsSection; isInGame: bool): int =
+      optionsPage(lettering, Game(), section, OptionsView(isInGame: isInGame)).findStart
+    check start(newGamesSection, isInGame = false) == ord(payRisesOption)
+    check start(newGamesSection, isInGame = true) == doneTarget # as nothing can be changed
+    check start(matchesSection, isInGame = true) == ord(speedOption)
 
   test "is the first transfer of a list that the player has opened, but not in the news":
     let lettering = readGameFonts().measure

@@ -1,81 +1,21 @@
 ## The front menu before each day, and the menus that it leads to.
 
-import std/[options, sequtils, setutils, strutils, times]
+import std/[options, times]
 import ../../sim/[games, lists, teams]
 import ../../sim/clubs/finances
 import ../../sim/managers/boards
 import ../../sim/teams/team_kinds
-import ../../ui/[board_news, competition_menus, credits, display, game_options, languages, menus,
+import ../../ui/[board_news, competition_menus, credits, display, languages, menus,
                  notices, page_parts]
-import ../../world/[game_store, guests, record_books, worlds]
+import ../../world/[guests, record_books, worlds]
 import ../doors
 import ../competitions/competition_pages
 import ../days/awards
 import ../managers/manager_pages
 import ../teams/team_pages
 import ../transfers/transfers
-import menus
+import game_options, menus
 import ../../ui/transfers as pages
-
-# --- Game options ---
-# Let the player decide how a new game is to be, or see what was decided about this one. How the
-# program is to be can change in both places.
-
-proc chooseCrtLook(display: Display; game: Game) =
-  ## Let the player choose how the picture looks. It changes with each click.
-  display.visit:
-    while true:
-      display.show(crtPage(display.lettering, game, display.settings.crt, display.isSoftScreen))
-      let number = display.ask
-      if number == doneTarget: break
-      display.settings.crt.choose(number)
-
-proc choosePhotos(display: Display; store: GameStore) =
-  ## Let the player choose the photos behind the pages, and see them at once.
-  template preferences: untyped = display.settings.preferences
-  display.visit:
-    while true:
-      let photos = store.library.listPhotos
-      let current = store.findPhotos
-      let row = display.pick(photosView(photos.mapIt(it.name),
-                                        photos.filterIt(it.folder == current).mapIt(it.name).join,
-                                        fades = screenFades in preferences))
-      if row.isNone: break
-      if row.get == photos.len: preferences[screenFades] = screenFades notin preferences
-      else:
-        display.settings.photos = photos[row.get].name
-        store.keepSettings(display.settings)
-        display.usePhotos(photos[row.get].folder)
-
-proc ask(display: Display; store: GameStore; game: Game; choices: set[GameChoice];
-         isFixed: bool): int =
-  ## Show the page until the player wants something else than to change a preference.
-  template settings: untyped = display.settings
-  let sounds = store.findSounds
-  while true:
-    let look = if display.canShowCrt: some(settings.crt.look) else: none(CrtLook)
-    display.show(gameOptionsPage(display.lettering, game, choices, settings.preferences, sounds,
-                                 settings.matchSpeed, look, isFixed))
-    result = display.ask
-    if result < firstPreferenceTarget or result == doneTarget: return
-    if result == speedTarget: settings.matchSpeed = settings.matchSpeed.next
-    elif result == crtTarget: display.chooseCrtLook(game)
-    elif result == photosTarget: display.choosePhotos(store)
-    else:
-      settings.preferences.change(Preference.clicked(result - firstPreferenceTarget), sounds)
-
-proc decide*(display: Display; store: GameStore): set[GameChoice] =
-  ## What the player wants for new games.
-  result = display.settings.choices
-  while true:
-    let number = display.ask(store, Game(), result, isFixed = false)
-    if number == doneTarget: return
-    let choice = GameChoice.clicked(number)
-    result[choice] = choice notin result
-
-proc showChoices(display: Display; store: GameStore; game: Game) =
-  ## What was decided about a game cannot be changed any more.
-  while display.ask(store, game, game.choices, isFixed = true) != doneTarget: discard
 
 # --- Options menu ---
 # Saving, the credits and the game options.
@@ -116,9 +56,7 @@ proc showOptions*(menus: Menus) =
     case OptionsItem.clicked(number)
     of saveItem: menus.saveAndOffer
     of creditsItem: menus.display.showCredits(menus.game)
-    of choicesItem:
-      menus.display.showChoices(menus.store, menus.game)
-      menus.store.keepSettings(menus.display.settings)
+    of choicesItem: menus.display.showGameOptions(menus.store, some(menus.game))
     of quitItem: menus.quitUnsaved
 
 # --- Competition menus ---

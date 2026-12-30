@@ -4,134 +4,149 @@ import std/options
 import ../sim/games
 import controls, languages, menus, page, page_parts, preferences
 
-type OptionText = object
-  name: string
-  explanation: string
-  values: array[bool, string] ## usually, and the other way
+# --- Sections ---
+# What the player can decide has a page for each part of the program. A menu leads to them.
+
+type OptionsSection* = enum
+  newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
+
+func nameOf(section: OptionsSection; isInGame: bool): string =
+  ## What was decided about a game can only be read in it.
+  if section == newGamesSection and isInGame: tr"This Game" else: section.trName
+
+func gameOptionsMenu*(isInGame: bool): Menu =
+  result = Menu(title: tr"Game Options")
+  for section in OptionsSection:
+    result.items.add MenuItem(text: section.nameOf(isInGame), number: ord(section))
+
+# --- Options ---
+# To add an option, give it a name here and a section below. Then the compiler asks for its texts,
+# and for what a click on it does (in `play/menus/game_options.nim`).
+
+type
+  GameOption* = enum
+    payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, photosOption,
+    crtOption, skillsOption
+  OptionsView* = object
+    ## All that these pages tell.
+    settings*: Settings
+    choices*: set[GameChoice] ## of the game, or for new ones
+    isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
+    sounds*: set[Preference] ## Only those can be turned on that there are.
+    canShowCrt*: bool ## Can the graphics card do that?
+  OptionText = object
+    name, explanation, value: string
+    isFixed: bool ## It can only be read.
 
 const
-  firstPreferenceTarget* = 32 ## Those before are of the choices about a game.
-  speedTarget* = 48
-  crtTarget* = 49
-  photosTarget* = 50
-  (top, left, columnWidth, columnGap) = (56, 32, 285, 6)
-  choiceRows = 2 ## An option about a game is as high as two others.
-  rowHeights = [70, 70, 70, 82, 70] ## The fourth one has room for another line of text.
-  (headHeight, lineHeight, margin) = (26, 15, 5)
-  (nameWeight, valueWeight) = (12, 5)
+  optionsOf: array[OptionsSection, set[GameOption]] = [
+    newGamesSection: {payRisesOption, playerCountOption},
+    matchesSection: {speedOption, crowdOption, commentsOption},
+    displaySection: {photosOption, crtOption, skillsOption}]
+  optionsArea = area(32, 60, 576, 378)
+  optionsGap = 6
+  mostHeight = 120 ## of an option
+  (headHeight, lineHeight, margin) = (28, 19, 8)
+  valueWidth = 130
   besideValue = 8 ## at least, between the text of a button and its sides
 
-func describe(choice: GameChoice): OptionText =
-  case choice
-  of fullBonuses: OptionText(
-    name: tr"Pay rises after success",
-    values: [tr("Original", context = "pay rises"), tr("Full", context = "pay rises")],
-    explanation: tr("Some contracts promise a rise for a trophy or a promotion. In the original " &
-      "it is always £100 a week. Full rises follow the standard of the competition: up to " &
-      "£4,000 a week for the English title, but never more than three times the wage. That " &
-      "makes the game harder."))
-  of allPlayers: OptionText(
-    name: tr"Player count",
-    values: [tr("Original", context = "player count"),
-             tr("All", context = "player count")],
-    explanation: tr("Original: up to 5,000 with one league, 7,400 with two, 9,900 with three, " &
-      "14,800 with five, and 16,600 with all nine. With All, every player in the database makes " &
-      "it into the game."))
+func onOrOff(isOn: bool): string =
+  if isOn: tr("On", context = "an option") else: tr("Off", context = "an option")
 
-func describe(preference: Preference; isMissing: bool): OptionText =
-  ## Sounds may be missing.
-  let (name, explanation) = case preference
-    of screenFades: ("", "") # on the page about photos
-    of skillColors:
-      (tr"Color-coded player skills",
-       tr"From red for poor skills, through orange and yellow, to green for the best.")
-    of crowdSounds:
-      (tr"Crowd and referee sounds",
-       tr"In faster matches, only the murmur of the crowd can be heard.")
-    of spokenComments:
-      (tr"Spoken commentary",
-       tr("Only heard at normal match speed. Extra includes commentary that was " &
-         "recorded but never used in the original."))
-    of extraComments: ("", "") # with the others
-  let advice = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
-                  button = importDataItem.trName)
-  OptionText(name: name, explanation: if isMissing: advice else: explanation,
-             values: [tr("Off", context = "an option"), tr("On", context = "an option")])
+func describe(choice: GameChoice; view: OptionsView): OptionText =
+  let isTaken = choice in view.choices
+  result = case choice
+    of fullBonuses: OptionText(
+      name: tr"Pay rises after success",
+      value: if isTaken: tr("Full", context = "pay rises")
+             else: tr("Original", context = "pay rises"),
+      explanation: tr("Some contracts promise a rise for a trophy or a promotion. In the " &
+        "original it is always £100 a week. Full rises follow the standard of the competition: " &
+        "up to £4,000 a week for the English title, but never more than three times the wage. " &
+        "That makes the game harder."))
+    of allPlayers: OptionText(
+      name: tr"Player count",
+      value: if isTaken: tr("All", context = "player count")
+             else: tr("Original", context = "player count"),
+      explanation: tr("Original: up to 5,000 with one league, 7,400 with two, 9,900 with " &
+        "three, 14,800 with five, and 16,600 with all nine. With All, every player in the " &
+        "database makes it into the game."))
+  result.isFixed = view.isInGame
+  result.explanation.add " "
+  result.explanation.add (if view.isInGame: tr"This was decided before the game began."
+                          else: tr"This is for new games only.")
 
-func describeSpeed(): OptionText =
-  OptionText(name: tr"Match speed",
-             explanation: tr"During a match, the space bar changes it, or Select on a controller.")
+func describe(sound: Preference; name, explanation: string; view: OptionsView): OptionText =
+  ## A kind of sounds, which needs an older version of the game.
+  result = OptionText(name: name, explanation: explanation,
+                      value: onOrOff(sound in view.settings.preferences * view.sounds),
+                      isFixed: sound notin view.sounds)
+  if result.isFixed:
+    result.explanation = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
+                            button = importDataItem.trName)
+  elif sound == spokenComments and sound in view.settings.preferences:
+    result.value = if extraComments in view.settings.preferences:
+                     tr("Extra", context = "spoken commentary")
+                   else: tr("Original", context = "spoken commentary")
 
-func describePhotos(): OptionText =
-  OptionText(name: tr"Background photos",
-             explanation: tr"Use the photos from your preferred CM2 version.")
+func describe(option: GameOption; view: OptionsView): OptionText =
+  case option
+  of payRisesOption: fullBonuses.describe(view)
+  of playerCountOption: allPlayers.describe(view)
+  of speedOption: OptionText(
+    name: tr"Match speed", value: view.settings.matchSpeed.trName,
+    explanation: tr"During a match, the space bar changes it, or Select on a controller.")
+  of crowdOption: crowdSounds.describe(
+    tr"Crowd and referee sounds",
+    tr"In faster matches, only the murmur of the crowd can be heard.", view)
+  of commentsOption: spokenComments.describe(
+    tr"Spoken commentary",
+    tr("Only heard at normal match speed. Extra includes commentary that was " &
+       "recorded but never used in the original."), view)
+  of photosOption: OptionText(
+    name: tr"Background photos", value: tr("Change", context = "a button"),
+    explanation: tr"Use the photos from your preferred CM2 version.")
+  of crtOption: OptionText(
+    name: tr"CRT effects", isFixed: not view.canShowCrt,
+    value: (if view.canShowCrt: view.settings.crt.look else: noLook).trName,
+    explanation: if view.canShowCrt: tr"Render the game the way a 1997 monitor would."
+                 else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
+  of skillsOption: OptionText(
+    name: tr"Color-coded player skills",
+    value: onOrOff(skillColors in view.settings.preferences),
+    explanation: tr"From red for poor skills, through orange and yellow, to green for the best.")
 
-func describeCrt(isSupported: bool): OptionText =
-  OptionText(name: tr"CRT effects",
-             explanation: if isSupported: tr"Render the game the way a 1997 monitor would."
-                          else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
-
-func placeOf(row, rows: int): Area =
-  ## The box of an option. The rows go down the left column first, and then down the right one.
-  let first = row mod rowHeights.len
-  var (y, height) = (top, -margin)
-  for i in 0 ..< first: y += rowHeights[i] + margin
-  for i in first ..< first + rows: height += rowHeights[i] + margin
-  area(left + row div rowHeights.len * (columnWidth + columnGap), y, columnWidth, height)
-
-func addOption(page: var Page; place: Area; text: OptionText; value: string; target: Option[int]) =
-  ## A box with an option, whose button works if it has a target. The button is wider if its text
-  ## needs that.
+func addOption(page: var Page; place: Area; text: OptionText; target: int) =
+  ## A box with an option and its button. The button is wider if its text needs that. Raises an
+  ## error if there are so many boxes that the text does not fit into this one.
   page.addShade(place)
   let inner = place.inside(margin)
-  let head = area(inner.x, inner.y, inner.width, headHeight).columns([nameWeight, valueWeight])
-  let more = max(0, page.lettering.width(value, medium) + 2 * besideValue - head[1].width)
-  let (name, button) = (head[0], head[1])
-  page.writeLeft(area(name.x, name.y, name.width - more, name.height), text.name,
-                 style(medium, softYellow))
-  page.addButton(area(button.x - more, button.y, button.width + more, button.height),
-                 [value], target, style(medium, silver),
-                 box(if target.isSome: darkBlue else: gray))
-  let words = area(inner.x, inner.y + headHeight + 3, inner.width, lineHeight)
-  page.addParagraphs(words, text.explanation, style(small, silver),
-                     mostRows = (place.y + place.height - words.y) div lineHeight)
+  let width = max(valueWidth, page.lettering.width(text.value, medium) + 2 * besideValue)
+  page.writeLeft(area(inner.x, inner.y, inner.width - width, headHeight), text.name,
+                 style(large, softYellow))
+  page.addButton(area(inner.x + inner.width - width, inner.y, width, headHeight), [text.value],
+                 if text.isFixed: none(int) else: some(target), style(medium, silver),
+                 box(if text.isFixed: gray else: darkBlue))
+  let words = area(inner.x, inner.y + headHeight + 2, inner.width, lineHeight)
+  let room = (place.y + place.height - words.y) div lineHeight
+  if page.addParagraphs(words, text.explanation, style(medium, silver), room) > room and
+      not isTranslated():
+    raise newException(ValueError, "the page has too many options, there is no room for " &
+      text.name)
 
-func gameOptionsPage*(lettering: Lettering; game: Game; choices: set[GameChoice];
-                      preferences, sounds: set[Preference]; speed: MatchSpeed;
-                      look: Option[CrtLook]; isFixed: bool): Page =
-  ## All options. If the choices about the game are fixed, they are only shown. Of the sounds only
-  ## those can be chosen that there are. There is no `look` if the graphics card cannot do any.
+func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
+                  view: OptionsView): Page =
+  ## The options of a section. The target of each is its place among all of them.
   result = newPage(lettering)
-  result.addTitle(tr"Game Options")
+  result.addTitle(section.nameOf(view.isInGame))
   result.addToday(game)
-  var row = 0
-  for choice in GameChoice:
-    var text = choice.describe
-    text.explanation.add " "
-    text.explanation.add (if isFixed: tr"This was decided before the game began."
-                          else: tr"This is for new games only.")
-    result.addOption(placeOf(row, choiceRows), text, text.values[choice in choices],
-                     if isFixed: none(int) else: some(ord(choice)))
-    row += choiceRows
-  result.addOption(placeOf(row, 1), describeSpeed(), speed.trName, some(speedTarget))
-  inc row
-  result.addOption(placeOf(row, 1), describePhotos(), tr("Change", context = "a button"),
-                   some(photosTarget))
-  for preference in Preference:
-    if preference in {screenFades, extraComments}: continue
-    inc row
-    let isMissing = preference in soundPreferences - sounds
-    let text = preference.describe(isMissing)
-    let isOn = preference in preferences and not isMissing
-    let value = if preference == spokenComments and isOn:
-                  if extraComments in preferences: tr("Extra", context = "spoken commentary")
-                  else: tr("Original", context = "spoken commentary")
-                else: text.values[isOn]
-    result.addOption(placeOf(row, 1), text, value,
-                     if isMissing: none(int) else: some(firstPreferenceTarget + ord(preference)))
-  result.addOption(placeOf(row + 1, 1), describeCrt(look.isSome), look.get(noLook).trName,
-                   if look.isSome: some(crtTarget) else: none(int))
-  let first = result.targets[0].number
+  let count = optionsOf[section].len
+  let height = min(mostHeight, (optionsArea.height + optionsGap) div count - optionsGap)
+  var place = area(optionsArea.x, optionsArea.y, optionsArea.width, height)
+  for option in optionsOf[section]:
+    result.addOption(place, option.describe(view), ord(option))
+    place.y += height + optionsGap
+  let first = if result.targets.len > 0: result.targets[0].number else: doneTarget
   result.addDone
   result.opening.start = some(first)
 

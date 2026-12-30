@@ -91,11 +91,11 @@ suite "without a copy of the game":
 # What is decided about a game before it begins.
 
 const
-  (wages, players) = (ord(fullBonuses), ord(allPlayers))
+  (wages, players) = (ord(payRisesOption), ord(playerCountOption))
   usualPlayers = 5000
-  optionsPage = startTargets[StartItem.choicesItem]
-  look = [ord(optionsItem), ord(OptionsItem.choicesItem), doneTarget, ord(saveItem), yesTarget,
-          doneTarget]
+  toOptions = startTargets[StartItem.choicesItem]
+  look = [ord(optionsItem), ord(OptionsItem.choicesItem), ord(newGamesSection), doneTarget,
+          doneTarget, ord(saveItem), yesTarget, doneTarget]
   (premierStandard, full, least) = (16, 4000.0, 100.0) ## rounded, as all wages are
 
 proc play(folder: string; words: openArray[string]; clicks: seq[int]): Played =
@@ -130,13 +130,14 @@ suite "the options of a game":
   test "show each match speed as a whole":
     let lettering = readGameFonts().measure
     for speed in MatchSpeed:
-      let page = lettering.gameOptionsPage(Game(), {}, {}, {}, speed, none(CrtLook),
-          isFixed = false)
+      let page = lettering.optionsPage(Game(), matchesSection,
+                                       OptionsView(settings: Settings(matchSpeed: speed)))
       check page.strokes.anyIt(it.kind == textStroke and it.text == speed.trName)
 
   test "are decided before it begins, shown in it, and saved with it":
     let folder = newFolder()
-    let game = folder.play(newGameNames, @[optionsPage, wages, players, doneTarget] &
+    let game = folder.play(newGameNames, @[toOptions, ord(newGamesSection), wages, players,
+                                           doneTarget, doneTarget] &
                                          @newGameClicks & @look)
     check game.clicker.findPages("This is for new games").len == 3 # before and after each click
     check game.clicker.findPages("decided before the game began").len == 1
@@ -152,7 +153,8 @@ suite "the options of a game":
   test "stay for the next new game, but do not change one that was begun":
     let folder = newFolder()
     discard folder.play(newGameNames, @newGameClicks & @look)
-    let later = folder.play([], @[optionsPage, wages, doneTarget, startTargets[restoreItem], slot] &
+    let later = folder.play([], @[toOptions, ord(newGamesSection), wages, doneTarget, doneTarget,
+                                  startTargets[restoreItem], slot] &
                             @look)
     check later.world.game.choices == {}
     check newGameStore(folder).settings.choices == {fullBonuses}
@@ -162,20 +164,22 @@ type OldPreference {.pure.} = enum
 
 suite "the preferences of a player":
   const
-    colored = firstPreferenceTarget + ord(skillColors)
     fades = firstPickTarget + 1 ## on the page about photos, below the only collection
 
-  test "change on the same page before a game and in it, and stay for all games":
+  test "change on the same pages before a game and in it, and stay for all games":
     let folder = newFolder()
-    let first = folder.play(newGameNames, @[optionsPage, photosTarget, fades, doneTarget,
-                                                   colored, speedTarget, doneTarget] &
+    let first = folder.play(newGameNames, @[toOptions, ord(displaySection), ord(photosOption),
+                                            fades, doneTarget, ord(skillsOption), doneTarget,
+                                            ord(matchesSection), ord(speedOption), doneTarget,
+                                            doneTarget] &
                                    @newGameClicks & @look)
     check first.display.settings.preferences == {screenFades, skillColors}
     check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
-                                   ord(OptionsItem.choicesItem), photosTarget, fades,
-                                   doneTarget, doneTarget, ord(saveItem), yesTarget, doneTarget])
+                                   ord(OptionsItem.choicesItem), ord(displaySection),
+                                   ord(photosOption), fades, doneTarget, doneTarget, doneTarget,
+                                   ord(saveItem), yesTarget, doneTarget])
     check second.display.settings.preferences == {skillColors}
     check second.display.settings.matchSpeed == fastSpeed
     check newGameStore(folder).settings.preferences == {skillColors}
@@ -189,13 +193,14 @@ suite "the preferences of a player":
       played.clicker.exchange.readPage.crtEffects
     var own = classicEffects
     (own[glow], own[softness]) = (highEffect, noEffect)
-    check findEffects(optionsPage) == classicEffects
-    check findEffects(optionsPage, crtTarget, noLook.targetOf) == noEffects
-    check findEffects(optionsPage) == noEffects
-    check findEffects(optionsPage, crtTarget, customLook.targetOf, glow.targetOf(highEffect),
-                      softness.targetOf(noEffect), doneTarget) == own
-    check findEffects(optionsPage, crtTarget, classicLook.targetOf) == classicEffects
-    check findEffects(optionsPage, crtTarget, customLook.targetOf) == own
+    const way = [toOptions, ord(displaySection), ord(crtOption)]
+    check findEffects(toOptions) == classicEffects
+    check findEffects(@way & noLook.targetOf) == noEffects
+    check findEffects(toOptions) == noEffects
+    check findEffects(@way & @[customLook.targetOf, glow.targetOf(highEffect),
+                               softness.targetOf(noEffect), doneTarget]) == own
+    check findEffects(@way & classicLook.targetOf) == classicEffects
+    check findEffects(@way & customLook.targetOf) == own
 
   test "make nothing softer in the classic look of a CRT if the screen does that already":
     for look in CrtLook:
@@ -206,9 +211,10 @@ suite "the preferences of a player":
 
   test "do not offer to look like a CRT if the graphics card cannot do it":
     let lettering = readGameFonts().measure
-    for look in [some(classicLook), none(CrtLook)]:
-      let page = gameOptionsPage(lettering, Game(), {}, {}, {}, normalSpeed, look, isFixed = false)
-      check page.targets.anyIt(it.number == crtTarget) == look.isSome
+    for canShowCrt in [true, false]:
+      let page = optionsPage(lettering, Game(), displaySection,
+                             OptionsView(canShowCrt: canShowCrt))
+      check page.targets.anyIt(it.number == ord(crtOption)) == canShowCrt
 
   test "only let the effects of the player's own look of a CRT be changed":
     let lettering = readGameFonts().measure
@@ -245,3 +251,14 @@ suite "the preferences of a player":
                                       choices: {fullBonuses})
     before.keepSettings(Settings()) # from now on only the new file counts
     check newGameStore(folder).settings == Settings()
+
+suite "the pages of the options":
+  let lettering = readGameFonts().measure
+  test "have room for all options, whatever is chosen and can be":
+    for isOn in [false, true]:
+      let view = OptionsView(
+        settings: Settings(preferences: if isOn: {Preference.low .. Preference.high} else: {}),
+        choices: if isOn: {fullBonuses, allPlayers} else: {}, isInGame: isOn,
+        sounds: if isOn: soundPreferences else: {}, canShowCrt: isOn)
+      for section in [newGamesSection, matchesSection, displaySection]:
+        lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself

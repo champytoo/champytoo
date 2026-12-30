@@ -224,6 +224,9 @@ nine leagues, between two and three times as long as with three.
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
+The options are on three pages.
+
+`New Games`, which is called `This Game` in a game:
 
 - **Pay rises after success.** Some contracts promise a rise for a trophy or a promotion. With `Original` it is always
   £100 a week, as in the original. With `Full` it depends on the standard of the competition. It can be up to £8,000 a
@@ -234,13 +237,9 @@ nine leagues, between two and three times as long as with three.
   two leagues here, so there are fewer players without it. With `All` everybody in the database comes, except those who
   have retired. Then more players look for a club, and transfers are cheaper: in a trial, the average fee was about a
   third lower after three seasons. The days take longer too. This is also only for new games.
-- **Background photos.** The button opens a page where you choose which photos are behind the pages, if you have
-  imported more than one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a
-  moment when another photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You
-  can change both at any time.
-- **Color-coded player skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up
-  to 10, yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is
-  `Off` at first. You can change it at any time.
+
+`Matches`:
+
 - **Match speed.** This is how fast a match goes that you watch, with its comments. You can change it at any
   time, also during a match. The original only has `Normal` and a speed three times as fast, and begins each half with
   `Normal`.
@@ -253,6 +252,16 @@ nine leagues, between two and three times as long as with three.
   were new in 97/98. A match with spoken comments takes about a quarter longer, because the text waits for the voice.
   When you choose `Extra`, you also hear 172 comments that were recorded for those versions, but that they never play:
   about headers, free kicks into the wall, penalties, injured players, or a dull spell.
+
+`Display`:
+
+- **Background photos.** The button opens a page where you choose which photos are behind the pages, if you have
+  imported more than one collection. There you can also turn on `Fade between photos`: then the screen goes dark for a
+  moment when another photo comes, as in the original. It is `Off` at first, because pages come sooner without it. You
+  can change both at any time.
+- **Color-coded player skills.** If this is `On`, the skills on the page of a player have colors: red up to 5, orange up
+  to 10, yellow up to 15, and green above that. Injury proneness is the other way round, as less of it is better. It is
+  `Off` at first. You can change it at any time.
 - **CRT effects.** The picture can look as on a monitor of 1997. The button opens a page of its own, where you see at
   once what each click does. The preset is `Classic` at first, and `Off` is for a sharp picture without any effect.
   With `Custom` you decide yourself how strong each effect is: `Off`, `Low`, `Medium` or `High`. `Classic` has the

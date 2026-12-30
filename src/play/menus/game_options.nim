@@ -1,0 +1,75 @@
+## The game options: what the player can decide about games and about the program.
+
+import std/[options, sequtils, setutils, strutils]
+import ../../sim/games
+import ../../ui/[display, page_parts]
+import ../../ui/game_options as option_pages
+import ../../world/game_store
+import menus
+
+proc chooseCrtLook(display: Display; game: Game) =
+  ## Let the player choose how the picture looks. It changes with each click.
+  display.visit:
+    while true:
+      display.show(crtPage(display.lettering, game, display.settings.crt, display.isSoftScreen))
+      let number = display.ask
+      if number == doneTarget: break
+      display.settings.crt.choose(number)
+
+proc choosePhotos(display: Display; store: GameStore) =
+  ## Let the player choose the photos behind the pages, and see them at once.
+  template preferences: untyped = display.settings.preferences
+  display.visit:
+    while true:
+      let photos = store.library.listPhotos
+      let current = store.findPhotos
+      let row = display.pick(photosView(photos.mapIt(it.name),
+                                        photos.filterIt(it.folder == current).mapIt(it.name).join,
+                                        fades = screenFades in preferences))
+      if row.isNone: break
+      if row.get == photos.len: preferences[screenFades] = screenFades notin preferences
+      else:
+        display.settings.photos = photos[row.get].name
+        store.keepSettings(display.settings)
+        display.usePhotos(photos[row.get].folder)
+
+proc change(display: Display; store: GameStore; game: Game; option: GameOption;
+            sounds: set[Preference]) =
+  ## Do what a click on the button of an option does.
+  template settings: untyped = display.settings
+  template switch(all, one: untyped) = all[one] = one notin all
+  case option
+  of payRisesOption: switch(settings.choices, fullBonuses)
+  of playerCountOption: switch(settings.choices, allPlayers)
+  of speedOption: settings.matchSpeed = settings.matchSpeed.next
+  of crowdOption: settings.preferences.change(crowdSounds, sounds)
+  of commentsOption: settings.preferences.change(spokenComments, sounds)
+  of photosOption: display.choosePhotos(store)
+  of crtOption: display.chooseCrtLook(game)
+  of skillsOption: settings.preferences.change(skillColors, sounds)
+
+proc showSection(display: Display; store: GameStore; game: Game; section: OptionsSection;
+                 isInGame: bool) =
+  ## Show the options of a section, and change them, until the player leaves the page.
+  let sounds = store.findSounds
+  while true:
+    let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
+                           choices: if isInGame: game.choices else: display.settings.choices,
+                           canShowCrt: display.canShowCrt)
+    display.show(optionsPage(display.lettering, game, section, view))
+    let number = display.ask
+    if number == doneTarget: return
+    display.change(store, game, GameOption.clicked(number), sounds)
+
+proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
+  ## Let the player decide how the program is to be, and how the next new game is, or see what was
+  ## decided about the `game` that they play.
+  let shown = game.get(Game())
+  display.visit:
+    while true:
+      display.show(menuPage(display.lettering, shown, gameOptionsMenu(isInGame = game.isSome)))
+      let number = display.ask
+      if number == doneTarget: break
+      display.visit:
+        display.showSection(store, shown, OptionsSection.clicked(number), isInGame = game.isSome)
+      store.keepSettings(display.settings)

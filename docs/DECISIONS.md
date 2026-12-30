@@ -170,6 +170,10 @@ routine of our own would be longer.
 them needed a constant, a field and some lines in three routines. A new setting only needs a field in `Settings` now.
 The old files are still read when there is no new one.
 
+**The game options are a menu with a page for each part of the program** (2026-12-30). They were on one page with two
+columns, which was full, and the user also wanted pages about the controls and the imported data. Fewer things on a page
+have room for larger letters, and those who use the directions get to each of them with a few steps.
+
 **Saves of the original can be imported** (decided 2026-12-27), so that nobody has to leave a career behind: those of
 both its programs, for computers with 16 and with 8 MB. The port only reads these formats.
 
