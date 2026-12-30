@@ -19,8 +19,8 @@ type
   SquadButton* = enum
     ## The numbers of the buttons, as targets.
     topicButton = 80, generalButton, relatedButton, tacticsButton, competitionButton,
-    oppositionButton, meetingButton, lastMatchButton, fixturesButton, tablesButton, printButton,
-    applyButton, reservesButton
+    oppositionButton, meetingButton, lastMatchButton, fixturesButton, tablesButton,
+    applyButton = 91, reservesButton
   TopicText = object
     ## How the list speaks of a topic.
     title: Text
@@ -45,7 +45,6 @@ const
   shirtsArea = area(602, 99, 29, 312)
   topBar = area(10, 65, 621, 31)
   lowerBar = area(10, 414, 621, 31)
-  printArea = area(0, 0, 71, 21)
   applyArea = area(570, 40, 70, 21)
   smallStyle = style(tiny, white)
 
@@ -236,7 +235,6 @@ func squadPage*(lettering: Lettering; game: Game; squad: Squad): Page =
   result.addTitle(tr("{club} Squad", club = club.englishLongName),
                   Colors(text: textColor, background: club.homeColors.background))
   result.addToday(game)
-  result.addButton(printArea, [tr"Print"], some(ord(printButton)), smallStyle, box(gray))
   if game.isPlayed(squad.team) and club.manager.isNone and not club.isReserveTeam:
     result.addButton(applyArea, [tr("Apply", context = "for a job")], some(ord(applyButton)),
                      smallStyle, box(gray))

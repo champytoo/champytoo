@@ -1,12 +1,13 @@
 ## Show the port's own pages through the original, as long as it is there.
 
-import std/[options, strutils, times]
+import std/[options, sequtils, strutils, times]
 import addresses, computer, devices, drawing, processor
 import io/[records, texts]
 import original_saves/[game_reader, original_memory]
 import play/menus/menus
 import sim/[games, lists]
-import ui/[display, lettering, letters, notices, page, pictures, typing]
+import ui/[areas, competition_tables, display, fixtures, lettering, letters, notices, page,
+           pictures, squad, typing]
 
 export typing
 
@@ -213,8 +214,24 @@ proc add(computer: Computer; page: Page) =
   for stroke in page.strokes: computer.draw(stroke)
   for target in page.targets: computer.memory.addControl(target)
 
+func withPrintButton*(page: Page): Page =
+  ## The page as the original has it: a squad, the matches of a team and a table can be printed
+  ## there, which the port leaves out.
+  func has(target: int; word: string): bool =
+    ## A button with this number, and one that says this.
+    page.targets.anyIt(it.number == target) and
+      page.strokes.anyIt(it.kind == textStroke and it.text == word)
+  result = page
+  if has(ord(topicButton), "Info"):
+    result.addButton(area(0, 0, 71, 21), ["Print"], some(ord(tablesButton) + 1),
+                     style(tiny, white), box(gray))
+  elif not page.targets.anyIt(it.number == 0) and # as in the menus, which have such words too
+      (has(ord(wholeSeasonButton), "Calendar") or has(nextTableTarget, "Table")):
+    result.addButton(area(0, 57, 71, 21), ["Print"], some(0), style(tiny, white), box(gray))
+
 method show(display: HostDisplay; page: Page) =
   ## A button that is still held from the page before counts no more, or it would click here too.
+  let page = page.withPrintButton
   display.computer.openPage(page.photo)
   display.computer.memory.write(pressedButton, 0'u16)
   display.computer.add(page)
@@ -317,8 +334,7 @@ method address(display: HostDisplay; message: Message; answers: Answers): Letter
   display.computer.memory.address(message, answers)
 
 method isTold(display: HostDisplay; message: Message): bool =
-  message != noPrinter() and
-    (message.heading != "" or display.computer.memory.read(isSilentAt, uint8) == 0)
+  message.heading != "" or display.computer.memory.read(isSilentAt, uint8) == 0
 
 method askForKey(display: HostDisplay; typed: string): TypedKey =
   display.computer.askForKey(typed)

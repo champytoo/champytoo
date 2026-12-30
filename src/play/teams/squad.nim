@@ -154,26 +154,24 @@ proc showRelated(pages: TeamPages; team: ClubId) =
     pages.display.showTeamTransfers(world.game, world.listTransfers, team,
                                     isBySeason = lostTransfers notin pages.kept)
 
-proc follow(pages: TeamPages; squad: Squad; button: SquadButton) =
+proc follow(pages: TeamPages; squad: Squad; number: int) =
   ## Show the page that a button leads to.
   let (doors, team) = (pages.doors, squad.team)
-  case button
-  of generalButton: doors.openClubInfo(team)
-  of relatedButton: pages.showRelated(team)
-  of reservesButton: doors.openSquad(pages.world.game.clubs[team].reserves.get)
-  of tacticsButton: pages.showTactics(TacticsRequest(team: team))
-  of competitionButton: doors.openCompetition(squad.competition.get)
-  of meetingButton:
+  case number
+  of ord(generalButton): doors.openClubInfo(team)
+  of ord(relatedButton): pages.showRelated(team)
+  of ord(reservesButton): doors.openSquad(pages.world.game.clubs[team].reserves.get)
+  of ord(tacticsButton): pages.showTactics(TacticsRequest(team: team))
+  of ord(competitionButton): doors.openCompetition(squad.competition.get)
+  of ord(meetingButton):
     pages.showReport(team, some(squad.nextMatch.get.opponentOf(team)),
                      tr"No stats available for previous meeting")
-  of lastMatchButton:
+  of ord(lastMatchButton):
     pages.showReport(team, none(ClubId), tr"No stats available for previous match")
-  of fixturesButton: doors.openFixtures(team)
-  of tablesButton: pages.showTables(team)
-  of applyButton: pages.applyForJob(team)
-  of oppositionButton: discard # as for names, its page has been shown already
-  of printButton: pages.display.tell(noPrinter())
-  of topicButton: discard # it leads to no other page
+  of ord(fixturesButton): doors.openFixtures(team)
+  of ord(tablesButton): pages.showTables(team)
+  of ord(applyButton): pages.applyForJob(team)
+  else: discard # as for names, the page of the opponent has been shown already
 
 proc choosePhoto(pages: TeamPages; team: ClubId) =
   ## Put one of the team's photos behind the page. During a match there is one already.
@@ -192,5 +190,4 @@ proc showSquad*(pages: TeamPages; team: ClubId) =
     if number == doneTarget: return
     elif number == ord(topicButton):
       topic = topic.turned(if display.wasLeftHalf: -1 else: 1)
-    elif number in ord(generalButton) .. ord(high(SquadButton)):
-      pages.follow(squad, SquadButton.clicked(number))
+    else: pages.follow(squad, number)

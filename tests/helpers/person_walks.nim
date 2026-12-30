@@ -56,7 +56,8 @@ const
 func contains(choices: seq[int]; numbers: seq[int]): bool = numbers.allIt(it in choices)
 
 func isFixturesPage(choices: seq[int]): bool =
-  const always = @[ord(TeamTarget.printButton), ord(playedDaysButton), ord(wholeSeasonButton),
+  const originalPrint = 0
+  const always = @[originalPrint, ord(playedDaysButton), ord(wholeSeasonButton),
                    ord(previousScreen), ord(nextScreen)]
   choices != frontMenu and choices.contains(always) and 8 notin choices and
     firstKindTarget notin choices

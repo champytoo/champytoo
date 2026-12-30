@@ -2,7 +2,7 @@
 
 import std/[math, options, sets]
 import ../../sim/competitions/[competition_ranks, rounds, standings]
-import ../../ui/[display, list_pages, notices, page, page_parts]
+import ../../ui/[display, list_pages, page, page_parts]
 import ../../world/[record_books, worlds]
 import ../doors
 import ../matches/[arranging, fixtures]
@@ -102,7 +102,6 @@ proc showTables*(organizer: Organizer; competition: CompetitionId; club: Option[
     while organizer.turn(parts, number, shown).isNone: number = display.ask
     shown = organizer.turn(parts, number, shown).get
     if number == doneTarget: return
-    elif number == printTarget: display.tell(noPrinter())
     elif number == recordTarget: record = record.next
     elif number in firstPlaceTarget ..< firstPlaceTarget + part.count:
       display.showProgress(game, part.competition, table, part.first + number - firstPlaceTarget)

@@ -14,11 +14,6 @@ func needsManager*(): Message =
   Message(heading: tr"Option Unavailable",
           text: tr"This option is only available when there are participating managers.")
 
-func noPrinter*(): Message =
-  ## What `Print` says, as nobody has a printer like that any more.
-  Message(heading: tr"Option Unavailable",
-          text: tr"ChampyToo cannot print. F12 on the keyboard saves a picture of the page.")
-
 func tellSaving*(name: string): Message =
   ## The game is being saved, which has this name.
   Message(heading: tr"Accessing Hard Disk", isLine: true,

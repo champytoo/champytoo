@@ -285,7 +285,7 @@ proc compareDragged*(twin: Twin) =
          expected.corners)
 
 method show(twin: Twin; page: Page) =
-  twin.showBoth(page.photo, twin.host.show(page), twin.window.show(page))
+  twin.showBoth(page.photo, twin.host.show(page), twin.window.show(page.withPrintButton))
   twin.comparePage("a page")
   inc twin.pageCount
 

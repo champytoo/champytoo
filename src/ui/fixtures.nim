@@ -230,13 +230,12 @@ type
     page*, pageCount*: int
   TeamTarget* = enum
     ## The kinds of targets, with their first number.
-    printButton = 0, homeButton = 1, awayButton = 2, cancelButton = 3, playedDaysButton = 4,
+    homeButton = 1, awayButton = 2, cancelButton = 3, playedDaysButton = 4,
     wholeSeasonButton = 5, previousScreen = 6, nextScreen = 7, opponentName = 10, matchReport = 30,
     offeredMatch = 50
 
 const
   daysPerPage* = 15
-  printArea = area(0, 57, 71, 21)
   friendlyArea = area(430, 57, 210, 21)
   teamArea = area(10, 85, 621, 322)
   viewArea = area(10, 414, 621, 31)
@@ -342,7 +341,6 @@ func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
                   club.homeColors)
   result.addToday(game)
   result.addPageCount(view.page, view.pageCount)
-  result.addBar(printArea, [barButton(some(ord(printButton)), @[tr"Print"], tiny)])
   if view.kind == wholeSeason and view.isManaged:
     let home = tr("Home", context = "where a match is")
     let away = tr("Away", context = "where a match is")

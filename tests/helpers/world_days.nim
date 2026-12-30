@@ -10,7 +10,7 @@ import original_saves/[competition_reader, original_memory]
 import play/doors
 import play/matches/match_host
 import play/teams/[opened_pages, team_pages]
-import ui/[display, letters, notices, page]
+import ui/[display, letters, page]
 import play/days/everybody except Player
 import play/days/football_year except Player
 import sim/games except Player
@@ -146,7 +146,7 @@ method address(display: LuckyDisplay; message: Message; answers: Answers): Lette
   else: display.shown.address(message, answers)
 
 method isTold(display: LuckyDisplay; message: Message): bool =
-  message != noPrinter() and display.noted(display.shown.isTold(message))
+  display.noted(display.shown.isTold(message))
 
 # --- World days ---
 # A step of a day, done by the original alone, or by the hosted game, and by a world in the same

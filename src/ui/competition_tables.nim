@@ -20,7 +20,6 @@ type
 const
   recordNames: array[RecordKind, Text] = [
     english"Overall Record", english"Home Record", english"Away Record"]
-  printArea = area(0, 57, 71, 21)
   (listTop, listTopBelowGroup, listBottom) = (80, 120, 421)
   (listLeft, listWidth) = (20, 601)
   listMargin = 2
@@ -32,8 +31,7 @@ const
   gap = 4 ## between two zones
   (lineStart, lineEnd) = (22, 618)
   bottomWeights = [1, 1, 3, 1]
-  (printTarget*, recordTarget*, previousTableTarget*, nextTableTarget*, otherPartTarget*) =
-    (0, 1, 2, 3, 4)
+  (recordTarget*, previousTableTarget*, nextTableTarget*, otherPartTarget*) = (1, 2, 3, 4)
   firstPlaceTarget* = 10
   firstClubTarget = 30
 
@@ -134,7 +132,6 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
                        else: tr("Group {group} Draw", group = name))
   result.addToday(game)
   result.addPageCount(shown + 1, parts.len)
-  result.addButton(printArea, [tr"Print"], some(printTarget), style(tiny, white), box(gray))
   let top = if isGroup: listTopBelowGroup else: listTop
   let list = area(listLeft, top, listWidth, listBottom - top)
   result.addShade(list)
