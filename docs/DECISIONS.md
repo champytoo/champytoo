@@ -241,6 +241,11 @@ time.
 reports are not in it a second time, because nobody changes their bytes. To make the copy takes no longer than to copy
 the world did: 45 ms in the largest game.
 
+**A thread of its own packs and writes the files**, from such a copy, while the game goes on. In the largest game that
+takes a fifth of a second, for which the game would stand still otherwise. There is one thread, which writes one file at
+a time. So the autosave can say which saved game it belongs to, and the end of the program has only one thing to wait
+for.
+
 **Nim's own allocator stays**, although it never gives memory back to the system. The system's own (`-d:useMalloc`) took
 more memory, and a third more time. So it matters how much is needed at once, and not only what is left in the end. That
 is why files are packed in parts, and why a page never copies the whole game.

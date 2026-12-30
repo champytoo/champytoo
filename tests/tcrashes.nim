@@ -8,7 +8,7 @@ import zippy/ziparchives
 import helpers/[displays, suites]
 import app/[crashes, game_session, playing, problems, sdl, shown_game, window,
             window_display]
-import io/game_files
+import io/[game_files, sealed_files]
 import sim/random
 import ui/[display, lettering, list_pages, menus, page, page_parts]
 from helpers/folders import newFolder
@@ -18,8 +18,8 @@ from helpers/folders import newFolder
 type
   Way = enum
     ## How it fails.
-    readsNothing, readsNothingInWindow, readsNothingInOtherThread, fillsStack, givesUp,
-      wantsTooMuch,
+    readsNothing, readsNothingInWindow, readsNothingInOtherThread, fillsStack,
+      fillsStackInWriter, givesUp, wantsTooMuch,
     raises, raisesInWindow, raisesInOtherThread, neverEnds, isLeft
   TestGame = ref object of ShownGame
   Node = ref object
@@ -28,8 +28,8 @@ type
 
 const
   wayVariable = "CHAMPYTOO_FAILS"
-  elsewhere = {readsNothingInWindow, raisesInWindow, readsNothingInOtherThread, raisesInOtherThread}
-    ## than in the thread of the game
+  elsewhere = {readsNothingInWindow, raisesInWindow, readsNothingInOtherThread, raisesInOtherThread,
+    fillsStackInWriter} ## than in the thread of the game
 
 method typedNames(shown: TestGame): seq[string] = @["Jo Bloggs"]
 
@@ -52,6 +52,10 @@ proc fail(way: Way) {.gcsafe.} =
   case way
   of readsNothing, readsNothingInWindow, readsNothingInOtherThread: echo Node().read
   of fillsStack: echo goDown(0)
+  of fillsStackInWriter:
+    var writer = FileWriter(prepare: coverThread)
+    writer.write("autosave", proc (): seq[string] = @[$goDown(0)])
+    writer.finish
   of givesUp: abort()
   of wantsTooMuch: outOfMemHook()
   of raises, raisesInWindow, raisesInOtherThread:
@@ -80,7 +84,7 @@ proc playUntilFailure(way: Way): Ending =
     display.show(page)
     if way notin elsewhere: fail(way)
     discard display.ask)
-  if way in {readsNothingInWindow, raisesInWindow}: fail(way)
+  if way in {readsNothingInWindow, raisesInWindow, fillsStackInWriter}: fail(way)
   if way in {readsNothingInOtherThread, raisesInOtherThread}:
     var thread: Thread[Way]
     createThread(thread, failInThread, way)
@@ -135,7 +139,7 @@ suite "a program that crashes":
       check remains.report[3].startsWith("Window: ")
       check "software" in remains.report[3]
       check remains.report[6].count(" at ") == 1
-      check remains.report[6].countPlaces > (if way == fillsStack: 30 else: 3)
+      check remains.report[6].countPlaces > (if way in {fillsStack, fillsStackInWriter}: 30 else: 3)
       if way notin elsewhere: # There the page may not be shown yet.
         check remains.report[4] == "Page: The Last Page Of (a manager)"
         check remains.report[5] == "Day in the game: none"

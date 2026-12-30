@@ -2,7 +2,7 @@
 ## program.
 
 import std/options
-import ../app/window_display
+import ../app/[crashes, window_display]
 from ../app/sdl import version
 import ../io/comments_file
 import ../sim/random
@@ -155,6 +155,7 @@ proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck:
                      display: display)
   display.settings = result.store.settings
   display.usePhotos(result.store.findPhotos)
+  result.store.writer.prepare = coverThread
   result.putTogether
 
 proc useFiles(game: WholeGame) =

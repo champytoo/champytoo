@@ -1,6 +1,7 @@
-## Files of the port's own: what kind they are, whether they are whole, and packing them.
+## Files of the port's own: what kind they are, whether they are whole, packing them, and writing
+## them while the game goes on.
 
-import std/[os, strutils]
+import std/[os, strutils, tables, typedthreads]
 import zippy
 import bytes
 
@@ -123,3 +124,46 @@ proc replaceFile*(path: string; parts: varargs[string]) =
     defer: file.close
     for part in parts: file.write part
   moveFile(path & unfinished, path)
+
+# --- Writing beside the game ---
+# To pack a large game and to write its file can take a second. A thread of its own does that, from
+# data that nobody else changes. It writes one file at a time.
+
+type
+  MakeParts* = proc (): seq[string] {.gcsafe.} ## Makes what a file is to have.
+  Prepare* = proc () {.nimcall, gcsafe.}
+  FileTask = ref object
+    prepare: Prepare
+    path: string
+    makeParts: MakeParts
+    problem: string ## why it could not be written, or ""
+  FileWriter* = object
+    prepare*: Prepare ## what each thread has to do first, if anything
+    task: FileTask ## none if nobody waits for its end
+    thread: Thread[FileTask]
+    problems: Table[string, string] ## of the files whose last try went wrong, by their paths
+
+proc work(task: FileTask) {.thread.} =
+  if task.prepare != nil: task.prepare()
+  try: replaceFile(task.path, task.makeParts())
+  except IOError, OSError: task.problem = getCurrentExceptionMsg()
+  task.makeParts = nil # so that nothing keeps the data any longer
+
+proc finish*(writer: var FileWriter) =
+  ## Wait until the last file is written.
+  if writer.task == nil: return
+  joinThread(writer.thread)
+  let task = move writer.task
+  if task.problem == "": writer.problems.del(task.path)
+  else: writer.problems[task.path] = task.problem
+
+proc write*(writer: var FileWriter; path: sink string; makeParts: MakeParts) =
+  ## Begin to write a file, as soon as the last one is written.
+  writer.finish
+  writer.task = FileTask(prepare: writer.prepare, path: path, makeParts: makeParts)
+  createThread(writer.thread, work, writer.task)
+
+proc takeProblem*(writer: var FileWriter; path: sink string): string =
+  ## Why this file could not be written, as far as that is known by now, or "". It is told once.
+  if writer.task != nil and not writer.thread.running: writer.finish
+  discard writer.problems.pop(path, result)

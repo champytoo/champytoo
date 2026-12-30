@@ -23,7 +23,8 @@ type
     date*: Option[Date] ## the day in the game
     leagues*: set[Country] ## that are played
   WorldCopy* = object
-    ## A world as it was at one moment, for a file. It takes far less room than the world.
+    ## A world as it was at one moment, for a file. It takes far less room than the world, and can
+    ## be written while the game goes on.
     title: SaveTitle
     values: StoredData
 
@@ -117,6 +118,7 @@ proc restore*(path: string): World =
 
 type GameStore* = ref object
   folder: string
+  writer*: FileWriter ## for the autosave
   titles: array[SlotNumber, SaveTitle] ## of the games in the slots
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
@@ -235,6 +237,7 @@ proc save*(store: GameStore; world: World) =
   let slot = store.slot.get
   let before = world.lastSave
   world.lastSave = world.game.today
+  store.writer.finish # as it may be reading there
   try: world.save(store.nameOf(slot), store.pathOf(slot))
   except SavedGameError:
     world.lastSave = before

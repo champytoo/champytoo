@@ -15,8 +15,8 @@ export SavedGameError, team_intake, menus
 # The game in progress, kept beside the player's own saves in case it ends without being saved.
 #
 # In a quiet moment, between two steps of a day or before the main menu opens, a copy of the world
-# is taken. A file is written now and then, and when the program ends. Among the saved games it is
-# one more to choose from.
+# is taken. A file is written from it now and then, beside the game, and when the program ends.
+# Among the saved games it is one more to choose from.
 #
 # It belongs to the slot of the game. If that holds another save by now the autosave is not
 # offered, as saving it would replace that.
@@ -54,29 +54,39 @@ func toFile(kept: Kept; world: WorldCopy): seq[string] =
   result.insert(toStored(kept).withLength)
   result = seal(move result, signature, version)
 
-proc write*(autosave: Autosave; store: GameStore) =
-  ## Write the file, if there is a game.
-  if autosave.world.isNone: return
+proc begin(autosave: Autosave; store: GameStore) =
+  ## Begin to write the file, beside the game.
+  var kept = autosave.kept
+  kept.isSaved = store.hasSaved
+  let (world, slotFile) = (autosave.world.get, store.pathOf(store.slot.get))
+  store.writer.write(autosave.path, proc (): seq[string] =
+    kept.saved = markOfFile(slotFile) # which is written by now
+    kept.toFile(world))
   autosave.writtenAt = getMonoTime() # also if it fails: the next try is after the interval
-  autosave.kept.saved = markOfFile(store.pathOf(store.slot.get))
-  autosave.kept.isSaved = store.hasSaved
-  replaceFile(autosave.path, autosave.kept.toFile(autosave.world.get))
   store.hasSaved = false
+
+proc write*(autosave: Autosave; store: GameStore) =
+  ## Write the file, if there is a game. Raises an `IOError` if that is not possible.
+  if autosave.world.isNone: return
+  autosave.begin(store)
+  store.writer.finish
+  let problem = store.writer.takeProblem(autosave.path)
+  if problem != "": raise newException(IOError, problem)
 
 proc isCopyDue*(autosave: Autosave): bool =
   autosave.world.isNone or getMonoTime() - autosave.copiedAt >= autosave.pause
 
 proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
-  ## Remember a quiet moment, and write the file if it is time to or if the player has just saved.
+  ## Remember a quiet moment, and begin to write the file if it is time to, or if the player has
+  ## just saved.
   let slot = store.slot.get
   autosave.world = none(WorldCopy) # so that there are never two of them
   autosave.world = some(world.copy(store.nameOf(slot)))
   autosave.kept = Kept(slot: slot, name: store.nameOf(slot), today: world.game.today.get,
                        step: step)
   autosave.copiedAt = getMonoTime()
-  if not (store.hasSaved or autosave.copiedAt - autosave.writtenAt >= autosave.interval): return
-  try: autosave.write(store)
-  except IOError, OSError: discard
+  let isDue = autosave.copiedAt - autosave.writtenAt >= autosave.interval
+  if isDue or store.hasSaved: autosave.begin(store)
 
 proc open(autosave: Autosave): Opened =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))
