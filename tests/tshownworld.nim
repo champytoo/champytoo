@@ -13,6 +13,7 @@ import sim/[clubs, lists, random, teams]
 import ui/[lettering, letters, names, page_parts, squad]
 import world/player_facts
 from play/days/everybody import newPeople
+from play/teams/squad as squad_play import listMembers
 
 type Window = object
   world: World
@@ -81,7 +82,7 @@ suite "a world on the display":
     window.doors.openSquad(team)
     check window.clicker.numbers.len == 0
     check window.clicker.texts.len == 3
-    let player = window.world.game.players[window.world.game.clubs[team].squad[0].get]
+    let player = window.world.listMembers(team)[0].player
     check window.says(0, window.world.game.clubs[team].longName)
     check window.says(1, player.secondName)
     check window.says(2, window.world.game.clubs[team].longName)

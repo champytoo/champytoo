@@ -27,7 +27,7 @@ proc complete*(memory: OriginalMemory; partial: PartialGame; id: PlayerId) =
   partial.refresh(partial.game.players[id].nation.get)
   partial.refresh(partial.game.players[id].club.get)
   var random = memory.readRandom
-  memory.writePlayer(id, partial.game.complete(id, memory.readOthers, pageBugs, random))
+  memory.writePlayer(id, partial.game.complete(id, memory.readOthers, allBugs, random))
   memory.writeRandom(random)
 
 proc completePlayers*(computer: Computer) =

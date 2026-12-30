@@ -15,11 +15,12 @@ import ../../ui/competition_tables as pages
 # Let the player look at who is best in a competition.
 
 proc showPlayerTable(menus: Menus; competition: CompetitionId; table: PlayerTable) =
-  ## Show one of the tables until the player leaves it. After that nobody is marked any more as one
-  ## of the best of a squad.
+  ## Show one of the tables until the player leaves it. In the original nobody has a star any more
+  ## after that.
   let (world, display) = (menus.world, menus.display)
-  for player in world.game.players.items.mitems: player.isMarked = false
-  let rows = world.readSeasons(competition).rank(table, world.countTooFew(competition))
+  if changedByLooking in menus.kept:
+    for player in world.game.players.items.mitems: player.isMarked = false
+  let rows = world.readSeasons(competition, menus.kept).rank(table, world.countTooFew(competition))
   if rows.len == 0: display.tell(world.game.emptyPlayerTable(competition))
   else:
     display.browse(rows.len.countPages, proc (pages: Pages): Page =
@@ -202,7 +203,7 @@ proc showCompetition(archive: CompetitionArchive; id: CompetitionId) =
 proc connectCompetitions*(doors: Doors; world: World; display: Display; menus: Menus;
                           forgetsDutchDraw = false) =
   ## Let the doors lead to the pages of competitions and to their tables.
-  let organizer = world.newOrganizer(display, doors)
+  let organizer = world.newOrganizer(display, doors, menus.kept)
   let archive = CompetitionArchive(organizer: organizer, menus: menus,
                                    forgetsDutchDraw: forgetsDutchDraw)
   let house {.cursor.} = doors # which owns what follows, not the other way around

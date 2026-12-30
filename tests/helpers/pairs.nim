@@ -187,7 +187,7 @@ proc comparePages*(pair: Pair; where: string) =
 
 const
   originalOnly* = OriginalOptions(takesShortcuts: true, showsOwnPages: false)
-  portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: pageBugs)
+  portToCompare* = OriginalOptions(takesShortcuts: true, showsOwnPages: true, keptBugs: allBugs)
 
 proc noteMemory*(player: Player) =
   ## Note all of its memory, as something that is compared.

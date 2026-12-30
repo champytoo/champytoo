@@ -15,7 +15,7 @@ import sim/players/injuries
 import sim/teams/formations
 import ui/[names, player, wording]
 import world/guests
-from sim/bugs import pageBugs
+from sim/bugs import allBugs
 
 # --- The life of players ---
 # The life of the players of a world, against that in the original.
@@ -27,7 +27,7 @@ const
 proc newPlayerDays(path: string; vary: proc (memory: OriginalMemory)): tuple[days: WorldDays;
                                                                            people: People] =
   let days = newWorldDays(path, vary)
-  (days, newPeople(days.world, days.display, pageBugs))
+  (days, newPeople(days.world, days.display, allBugs))
 
 proc compareDay(days: WorldDays; people: People; day: int): int {.discardable.} =
   ## Returns how many pages there were.
@@ -54,7 +54,7 @@ proc openPlayersFrom(doors: Doors; teamPages: TeamPages) =
 proc compareWishes(days: WorldDays; people: People; day: int) =
   ## A day on which some players ask to leave.
   let doors = newDoors()
-  let teamPages = days.world.newTeamPages(days.display, doors, pageBugs)
+  let teamPages = days.world.newTeamPages(days.display, doors, allBugs)
   doors.openPlayersFrom(teamPages)
   days.openBy(doors)
   days.goTo(day)
@@ -102,7 +102,7 @@ proc compareIll() =
   ## Let a day pass right after the countries have named their squads, of whom all are ill.
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.setToday(beforeQualifiers))
-  let people = newPeople(days.world, days.display, pageBugs)
+  let people = newPeople(days.world, days.display, allBugs)
   days.compareSquads(people)
   days.goTo(dayBeforeMatches)
   days.vary(giveColds)
@@ -124,7 +124,7 @@ proc compareRelease() =
   let days = newWorldDays(mainMenu.makePath, proc (memory: OriginalMemory) =
     memory.leaveFew(arsenal))
   let (world, hosted) = (days.world, days.hosted)
-  let people = newPeople(world, days.display, pageBugs)
+  let people = newPeople(world, days.display, allBugs)
   let id = world.game.clubs[arsenal].squad[0].get
   days.compareStep("the release", proc () =
     hosted.call(fillUpAt, {eax: int(arsenal), edx: all})

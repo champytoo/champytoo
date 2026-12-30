@@ -242,6 +242,6 @@ suite "the course of a match":
     for rule in withShootout: check compareDays("1997-11", 4 .. 4, some(rule)) > 0
 
   test "changes with each mistake that is left out":
-    let asBefore = playFinal(pageBugs)
+    let asBefore = playFinal(allBugs)
     for bug in [wrongFouler, Bug.hushedCrowd]:
-      check findDifference(playFinal(pageBugs - {bug})[], asBefore[]) != ""
+      check findDifference(playFinal(allBugs - {bug})[], asBefore[]) != ""

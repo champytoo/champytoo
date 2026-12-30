@@ -5,6 +5,7 @@ import app/[exchange, photos, player_input, window_display]
 import io/game_files
 import play/whole_game
 import play/matches/[match_host, match_show]
+from play/teams/squad as squad_page import listMembers
 import sim/[bugs, clubs, random]
 import sim/matches/match_plans
 import sim/teams/[availability, squads, team_sheets]
@@ -279,7 +280,7 @@ proc nameTeam(clicker: Clicker; world: World; team: ClubId): bool =
   let able = world.listAble(team)
   let count = min(able.len, usualShirts)
   if world.game.clubs[team].listNamed == able[0 ..< count]: return false
-  let members = world.game.clubs[team].squadPlayers.toSeq
+  let members = world.listMembers(team).mapIt(it.id)
   for shirt in 0 ..< count:
     clicker.drag(squad.shirtTarget + shirt, squad.shirtBoxTarget + members.find(able[shirt]))
   true

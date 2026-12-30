@@ -126,15 +126,16 @@ proc newVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): Visi
   let days = newWorldDays(path, prepare)
   if not isAlone(): days.hosted.wasteNoLuck
   let (world, display, doors) = (days.world, days.display, days.newPhotoDoors)
-  let teamPages = world.newTeamPages(display, doors)
+  let teamPages = world.newTeamPages(display, doors, {changedByLooking})
   doors.openReport = proc (report: MatchReport) = teamPages.showReport(report)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
-  doors.connect(newPeople(world, display))
-  let menus = world.newMenus(newGameStore(newFolder()), display, doors, {wrongPlaceEndings})
+  doors.connect(newPeople(world, display, {changedByLooking}))
+  let menus = world.newMenus(newGameStore(newFolder()), display, doors,
+                             {wrongPlaceEndings, changedByLooking})
   doors.connectCompetitions(world, display, menus, forgetsDutchDraw = true)
   days.openBy(doors)
   Visit(days: days, doors: doors, chance: Random(state: 1998),
-        organizer: world.newOrganizer(display, doors))
+        organizer: world.newOrganizer(display, doors, {changedByLooking}))
 
 template game*(visit: Visit): untyped = visit.days.world.game
 

@@ -9,9 +9,9 @@ import ../transfers/[market, wages, worth]
 type
   Complaint* = enum
     wantsOtherClub, wantsBiggerClub, wantsToPlay, wantsContract, dislikesPrice
-  Thought = object
-    complaint: Option[Complaint]
-    isQuiet: bool ## he does not say so
+  Thought* = object
+    complaint*: Option[Complaint]
+    isQuiet*: bool ## he does not say so
 
 const
   restlessDays = 28 ## without a contract
@@ -81,12 +81,17 @@ func findsPriceTooHigh(market: Market; id: PlayerId; random: var Random): bool =
   let wanted = estimate(asked)
   leastExcess < wanted - estimate(freeOnContractEnd)
 
-func think(market: var Market; id: PlayerId; random: var Random): Thought =
-  ## What a player thinks of his club now. One who plays regularly keeps quiet about his price, but
-  ## it makes him less happy.
+func bearSilently*(market: var Market; id: PlayerId; random: var Random) =
+  ## It makes a player less happy to mind something and not to say so.
+  market.changeMorale(id, -random.below(11), random)
+
+func think*(market: var Market; id: PlayerId; random: var Random): Thought =
+  ## What a player thinks of his club now. One who plays regularly keeps quiet about his price. That
+  ## changes nothing, but with `changedByLooking` it makes him less happy each time.
   const regular = 80
   template player: untyped = market.game.players[id]
   let club = player.club.get
+  result = Thought()
   if player.transferStatus == released or market.isPlayerManager(player, club) or
       player.isMadeUp or market.isNewHere(player):
     return
@@ -98,7 +103,7 @@ func think(market: var Market; id: PlayerId; random: var Random): Thought =
   elif market.findsPriceTooHigh(id, random):
     result.complaint = some(dislikesPrice)
     result.isQuiet = player.settled > regular
-    if result.isQuiet: market.changeMorale(id, -random.below(11), random)
+    if result.isQuiet and changedByLooking in market.kept: market.bearSilently(id, random)
 
 func findComplaint*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
   ## What a player complains about now.
@@ -108,10 +113,6 @@ func findComplaint*(market: var Market; id: PlayerId; random: var Random): Optio
 func findGrief*(market: var Market; id: PlayerId; random: var Random): Option[Complaint] =
   ## What his page says that he minds, even if he keeps quiet about it.
   market.think(id, random).complaint
-
-func isContent*(market: var Market; id: PlayerId; random: var Random): bool =
-  ## Is there nothing at all that he minds?
-  market.think(id, random).complaint.isNone
 
 # --- Reports ---
 # What a person is told about players when a day goes by, and what follows from it.

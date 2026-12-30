@@ -404,9 +404,9 @@ type Looking = object
 
 proc newLooking(path: string; prepare: proc (memory: OriginalMemory) = waitForPlayer): Looking =
   let days = newWorldDays(path, prepare)
-  let (doors, people) = (newDoors(), newPeople(days.world, days.display, pageBugs))
+  let (doors, people) = (newDoors(), newPeople(days.world, days.display, allBugs))
   doors.connect(people)
-  let teamPages = days.world.newTeamPages(days.display, doors)
+  let teamPages = days.world.newTeamPages(days.display, doors, allBugs)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   days.openBy(doors)

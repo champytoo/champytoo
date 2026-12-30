@@ -81,7 +81,7 @@ proc playDay(parts: GameParts; world: World) =
 proc play*(recording: PersonRecording; gameFolder: string) =
   ## Play it all again. Fails on the first day that is not the same.
   let world = create(NewWorld(leagues: recording.marks.leagues, random: recording.marks.luck,
-                              readOfficial: openOfficial(gameFolder), kept: pageBugs))
+                              readOfficial: openOfficial(gameFolder), kept: allBugs))
   world.shareSpellings
   world.offerPlayers
   let log = DisplayLog(events: recording.events)
@@ -90,7 +90,7 @@ proc play*(recording: PersonRecording; gameFolder: string) =
   let doors = newDoors()
   let store = openStore(SlotNumber(1), recording.slotName, gameFolder)
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
-  let parts = world.newGameParts(display, doors, store, lines, kept = pageBugs)
+  let parts = world.newGameParts(display, doors, store, lines, kept = allBugs)
   parts.teamPages.ignoresShirtClicks = true
   parts.menus.hasNewItems = false
   parts.matchHost.useOldSpeeds

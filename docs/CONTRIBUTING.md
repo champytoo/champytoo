@@ -156,7 +156,8 @@ quits. Then all parts of the game are put together anew, and the first menu open
 
 **A page is a loop.** A routine shows the page, waits for a click, does what was clicked, and shows the page again. When
 the player clicks "Done", the routine returns to whoever has called it. While a page is open, its step is not over, and
-the day waits.
+the day waits. A page can ask the rules anything, but only a decision of the player may change the game. A test in
+`tests/tinventedgame.nim` looks at all kinds of pages, and compares the world before and after.
 
 **One part reaches another through a door.** `Doors` in `doors.nim` has a routine for each thing that other parts may
 want, such as `openSquad` or `payPrize`. The part that calls it does not know who does it.

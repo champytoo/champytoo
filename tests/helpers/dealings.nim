@@ -14,7 +14,7 @@ import sim/clubs/finances
 import sim/players/injuries
 import sim/teams/squads
 import sim/transfers/[deals, worth]
-from sim/bugs import pageBugs
+from sim/bugs import allBugs
 
 # --- Dealings ---
 # People who deal with players, on the pages of a world and on the original's.
@@ -34,9 +34,9 @@ proc newDealing*(prepare: proc (memory: OriginalMemory) = nil;
   let days = newWorldDays(path, prepare)
   if not isAlone(): days.hosted.wasteNoLuck
   let (world, doors) = (days.world, newDoors())
-  let people = newPeople(world, days.display, pageBugs)
+  let people = newPeople(world, days.display, allBugs)
   doors.connect(people)
-  let teamPages = world.newTeamPages(days.display, doors, pageBugs)
+  let teamPages = world.newTeamPages(days.display, doors, allBugs)
   doors.openPlayer = proc (player: PlayerId) = teamPages.showPlayer(player)
   days.openBy(doors)
   Dealing(days: days, doors: doors, people: people)

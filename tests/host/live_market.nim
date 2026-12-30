@@ -237,7 +237,7 @@ proc open*(live: LiveMarket) =
     var game: Game
     live.followed.refresh(game)
     live.market = openMarket(game, proc (date: Date; club: Option[ClubId]): seq[Fixture] =
-      memory.readFixtures(date, club), kept = pageBugs)
+      memory.readFixtures(date, club), kept = allBugs)
   elif live.seenAt != turn:
     live.followed.refresh(live.market.game)
     live.market.lookAgain

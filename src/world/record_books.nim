@@ -1,7 +1,7 @@
 ## The books of a season: what clubs and players have done, and how a new season is begun.
 
 import std/sequtils
-import ../sim/[calendar, football_year, teams]
+import ../sim/[bugs, calendar, football_year, teams]
 import ../sim/clubs/club_history
 import ../sim/competitions/[fixtures, standings]
 import ../ui/records
@@ -53,12 +53,21 @@ func storeBest(world: World; id: ClubId; best: SeasonBook) =
   world.clubAnnals[id].leaveToClub
   world.game.clubs[id].transferRecord = best.dearestPurchase.fee
 
+func includeSeason(world: World; id: ClubId; best: var SeasonBook): set[RecordKind] =
+  ## Let this season count for the best of all, and return what is new.
+  best.note(world.readSeason(id), SeasonFacts(isOver: world.isSeasonOver(id),
+                                              matchesPlayed: world.game.clubs[id].matchesPlayed))
+
+func readBestSoFar*(world: World; id: ClubId): SeasonBook =
+  ## The best of all seasons, with what the club has done today and nobody has noted yet.
+  result = world.readBest(id)
+  discard world.includeSeason(id, result)
+
 func noteBest*(world: World; id: ClubId; news: News) =
   ## See what a club has done better in this season than ever, for the person who leads it.
   template game: untyped = world.game
   var best = world.readBest(id)
-  let records = best.note(world.readSeason(id), SeasonFacts(
-    isOver: world.isSeasonOver(id), matchesPlayed: game.clubs[id].matchesPlayed))
+  let records = world.includeSeason(id, best)
   world.storeBest(id, best)
   if not game.isLedByHuman(id) or game.seasonsBegun <= seasonsWithoutNews: return
   for kind in records:
@@ -79,22 +88,24 @@ func closeSeason*(world: World; id: ClubId) =
 # --- Season records ---
 # What players have done this season, looked up in their careers.
 
-func readLeagueSeasons(world: World; league: CompetitionId): seq[PlayerSeason] =
-  ## What everybody has done in a league, for whichever of its clubs. The season of a player at the
-  ## present club is counted anew.
+func readLeagueSeasons(world: World; league: CompetitionId; kept: set[Bug]): seq[PlayerSeason] =
+  ## What everybody has done in a league, for whichever of its clubs. With `changedByLooking` the
+  ## season of each player at his present club is counted anew.
   let teams = world.campaigns[league].entrants
   result = @[]
   for id in world.game.players.ids:
     if world.playerAnnals[id].eligibilities[int(league)] == isFree: continue
     let career = world.careerNow(id)
     result.add (id, career.sumSeason(world.game.season, teams))
-    template player: untyped = world.game.players[id]
-    player.season = career.sumSeason(world.game.season, [player.playsFor])
+    if changedByLooking in kept:
+      template player: untyped = world.game.players[id]
+      player.season = career.sumSeason(world.game.season, [player.playsFor])
 
-func readSeasons*(world: World; competition: CompetitionId): seq[PlayerSeason] =
+func readSeasons*(world: World; competition: CompetitionId;
+                  kept: set[Bug] = {}): seq[PlayerSeason] =
   ## What everybody has done in a competition.
   let kind = world.game.competitions[competition].kind
-  if kind == league: world.readLeagueSeasons(competition)
+  if kind == league: world.readLeagueSeasons(competition, kept)
   else: world.game.listOutsideLeagues(kind)
 
 func countTooFew*(world: World; competition: CompetitionId): int =

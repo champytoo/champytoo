@@ -1,6 +1,6 @@
 # Fixes
 
-**80 issues of the original are fixed so far.**
+**81 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -40,6 +40,14 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
 
 - ●○○ **A career keeps all its seasons.** The original had room for thirty. When somebody played for longer, it
   forgot his first ones, and his total was too low. Ray Wilkins already begins with thirty.
+
+- ●○○ **Nobody gets unhappier because you look at him.** A player can find his price too high and keep quiet about
+  it, because he plays in nearly every match. In the original this made him unhappier each time when somebody
+  asked how he feels. The page of his team asked, his own page did, and so did every club that was interested in
+  him. Now it only happens once a day, by about as much as in the original when nobody looks. A few other things
+  also changed when you opened a page. The matches of a day were played in another order after you had looked at
+  them, and players without a known club had another value each time. Now pages change nothing.
+  `--keep-bug=changed-by-looking` restores all of it.
 
 - ●●○ **Clubs take age into account for players between 27 and 30.** When clubs judge how good a player is, a
   young one gets something extra, because his reputation is likely to grow. An old one loses something. For the

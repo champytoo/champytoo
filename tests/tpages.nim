@@ -21,6 +21,7 @@ import ui/search as search_page
 from sim/transfers/transfers as moves import nil
 from ui/transfers as transfer_pages import TransferView, transferListPage
 from helpers/folders import newFolder
+from play/teams/squad as squad_play import listMembers
 from sim/transfers/player_choices import listForLoan, offerContract
 from ui/tactics as tactics_page import Tactics, tacticsPage
 
@@ -77,13 +78,16 @@ const
   (englishLeague, slot, someClub, first) = (0, 1, 1, 0) ## places in lists
   (one, two, three, four) = (0, 1, 2, 3) ## players in the list
 
-func readNumbers(club: Club): Numbers = club.squadPlayers.toSeq.mapIt(club.findShirt(it))
+proc readNumbers(world: World; team: ClubId): Numbers =
+  world.listMembers(team).mapIt(world.game.clubs[team].findShirt(it.id))
 
-proc giveNumbers(club: var Club; numbers: Numbers) =
+proc giveNumbers(world: World; team: ClubId; numbers: Numbers) =
   ## Let only the first players in the list wear a number.
-  for shirt in club.shirts.mitems: shirt.wearer = none(PlayerId)
+  template shirts: untyped = world.game.clubs[team].shirts
+  for shirt in shirts.mitems: shirt.wearer = none(PlayerId)
+  let members = world.listMembers(team)
   for place, number in numbers:
-    if number.isSome: club.shirts[number.get].wearer = club.squad[place]
+    if number.isSome: shirts[number.get].wearer = some(members[place].id)
 
 proc visitSquad(before: Numbers; act: proc (clicker: Clicker) {.gcsafe.}): Numbers =
   ## The numbers of the first players in the list after somebody has done something on their page.
@@ -95,20 +99,19 @@ proc visitSquad(before: Numbers; act: proc (clicker: Clicker) {.gcsafe.}): Numbe
     (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
     clicker.skipsNews = true
     clicker.decide = proc (clicker: Clicker) =
-      template club: untyped = world.game.clubs[world.findLed.get]
       if clicker.isAtMenu:
         clicker.numbers = [first].toDeque
         clicker.click(ord(squadsItem))
       elif not clicker.has(shirtTarget) and clicker.has(doneTarget): clicker.click(doneTarget)
       elif not hasBegun:
-        club.giveNumbers(before) # as the page has put the list in its order by now
+        world.giveNumbers(world.findLed.get, before)
         hasBegun = true
         clicker.click(doneTarget)
       else:
         let count = clicker.clicked.len
         clicker.act
         if clicker.clicked.len == count:
-          numbers[] = club.readNumbers[0 ..< before.len]
+          numbers[] = world.readNumbers(world.findLed.get)[0 ..< before.len]
           clicker.leave
   discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                           gameFolder = inventedFolder)

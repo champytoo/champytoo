@@ -113,8 +113,12 @@ func shareLeft(market: Market; player: Player; hasPrice: bool): int =
   market.shareLeft(player, if hasPrice: player.ageAtContractEnd else: market.age(player))
 
 func countSettled(market: Market; player: Player; random: var Random): int =
-  ## How much he has played with his team. Of the players of a minor team that is not known.
-  if player.club == market.game.minorTeam: 75 + random.below(26)
+  ## How much he has played with his team. Of the players of a minor team that is not known, and
+  ## another number stands for it each day. With `changedByLooking` it is another each time.
+  const (least, others) = (75, 26)
+  if player.club == market.game.minorTeam:
+    least + (if changedByLooking in market.kept: random.below(others)
+             else: (player.aging + market.game.daysPlayed) mod others)
   elif player.isContractOver: 0
   else: player.settled
 
@@ -129,7 +133,8 @@ func estimate(market: Market; player: Player; club: Option[ClubId]; settled: int
 
 func estimateWorth*(market: Market; id: PlayerId; kind: WorthOf; club: Option[ClubId];
                     random: var Random): float =
-  ## What a player is worth in pounds to a club, or to any. Chance has a say for some.
+  ## What a player is worth in pounds to a club, or to any. With `changedByLooking` chance has a say
+  ## for some.
   template player: untyped = market.game.players[id]
   let settled = market.countSettled(player, random)
   if club.isSome and market.areTied(club.get, player.club.get): return 0

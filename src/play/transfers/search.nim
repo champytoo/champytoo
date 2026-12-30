@@ -116,13 +116,13 @@ proc agrees(scouting: Scouting; id: PlayerId; place: WantedPlace): bool =
   of basedAtHome, fromEuropeanUnion, basedAbroad, homePlayersAbroad, anywhere, homePlayers: true
 
 proc canBeHad(scouting: Scouting; id: PlayerId): bool =
-  ## Would his club let him go? After a no the original asks again. That never changes the answer,
-  ## but it takes more luck, and he may get to know of it.
+  ## Would his club let him go? After a no the original asks again, which matters with its bug.
   result = scouting.isAvailable(id)
-  if not result: discard scouting.isAvailable(id)
+  if not result and changedByLooking in scouting.people.kept: discard scouting.isAvailable(id)
 
 proc fits(search: Search; scouting: Scouting; id: PlayerId): bool =
-  ## Is a player what the search is for? Values are partly chance, so the original's order matters.
+  ## Is a player what the search is for? In the original values are partly chance, so its order of
+  ## the questions matters.
   template game: untyped = scouting.game
   template player: untyped = scouting.game.players[id]
   template criteria: untyped = search.criteria

@@ -1,7 +1,7 @@
 ## Arranging matches: the calendar, a day and a ground for each, and telling the player.
 
 import std/options
-import ../../sim/[games, teams]
+import ../../sim/[bugs, games, teams]
 import ../../sim/clubs/neighbors
 import ../../sim/competitions/[fixtures, match_days]
 import ../../sim/matches/[grounds, matches]
@@ -13,7 +13,7 @@ import ../menus/menus
 import ../teams/team_pages
 
 export worlds, doors, fixtures, games, matches
-export match_days
+export bugs, match_days
 
 # --- Match planner ---
 # The calendar of the season: what is needed to arrange a match, and the pages that this leads to.
@@ -24,10 +24,12 @@ type MatchPlanner* = ref object
   doors*: Doors
   fixturesOn*: FixturesOn ## the matches of a day, with their teams as they are now
   leagueDays*: LeagueDays
+  kept*: set[Bug] ## of the original that stay
 
-proc newMatchPlanner*(world: World; display: Display; doors: Doors): MatchPlanner =
+proc newMatchPlanner*(world: World; display: Display; doors: Doors;
+                      kept: set[Bug] = {}): MatchPlanner =
   MatchPlanner(world: world, display: display, doors: doors, fixturesOn: world.fixturesOn,
-               leagueDays: world.leagueDays)
+               leagueDays: world.leagueDays, kept: kept)
 
 template game*(planner: MatchPlanner): untyped = planner.world.game
 

@@ -63,7 +63,7 @@ proc newTeamVisit*(path: string; prepare: proc (memory: OriginalMemory) = nil): 
     if prepare != nil: prepare(memory))
   if not isAlone(): days.hosted.mendSlips
   let parts = days.world.newGameParts(days.display, days.newPhotoDoors, newGameStore(newFolder()),
-                                      lines = @[], kept = pageBugs)
+                                      lines = @[], kept = allBugs)
   parts.teamPages.ignoresShirtClicks = true
   days.openPages(parts.doors, parts.teamPages)
   days.display.game = parts.shownWorld

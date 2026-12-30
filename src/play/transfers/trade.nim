@@ -93,8 +93,7 @@ proc findHindrance*(trade: Trade; team: ClubId; player: PlayerId; isLoan: bool;
 
 proc askSeller*(trade: Trade; player: PlayerId; buyer: ClubId;
                 isLoan: bool): Option[Refusal] =
-  ## Why his club does not talk to one that would like to have a player, if so. The question can
-  ## make the player unhappy.
+  ## Why his club does not talk to one that would like to have a player, if so.
   trade.people.ask: market.findRefusal(Enquiry(player: player, buyer: buyer, isLoan: isLoan),
                                        random)
 

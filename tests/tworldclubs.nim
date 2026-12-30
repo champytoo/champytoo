@@ -57,7 +57,7 @@ proc compareClubs(path: string; dates: openArray[Date];
   let days = newWorldDays(path, proc (memory: OriginalMemory) =
     memory.unsettle
     if vary != nil: memory.vary)
-  let people = newPeople(days.world, days.display, pageBugs)
+  let people = newPeople(days.world, days.display, allBugs)
   result = 0
   for date in dates:
     days.goTo(date)
@@ -67,7 +67,7 @@ proc compareClubs(path: string; dates: openArray[Date];
 proc compareDeadlines(dates: openArray[Date]): int =
   ## Returns how much news there was.
   let days = newWorldDays(seasonFolder / "1998-03", unsettle)
-  let people = newPeople(days.world, days.display, pageBugs)
+  let people = newPeople(days.world, days.display, allBugs)
   result = 0
   for date in dates:
     days.goTo(date)
@@ -132,7 +132,7 @@ proc open(visit: Visit; club: ClubId; look: proc (pages: Pair; where: string)) =
   ## Look at what a club has done.
   let (days, doors, where) = (visit.days, visit.doors, "club " & $club)
   days.comparePage(where, clubInfoAt,
-                   proc () = days.world.showClubInfo(days.display, doors, club, forgetsJuly = true),
+                   proc () = days.world.showClubInfo(days.display, doors, club, allBugs),
                    @[(eax, int(club))], proc (pages: Pair) = pages.look(where))
 
 proc readFirstGame(): Game =
@@ -181,7 +181,7 @@ suite "the pages of a world about what clubs have done":
       player.close
       proc countPages(club: ClubId): int =
         let before = display.count
-        world.showClubInfo(display, newDoors(), club, forgetsJuly = true)
+        world.showClubInfo(display, newDoors(), club, allBugs)
         display.count - before
       check countPages(brentford) == 1
       check (countPages(arsenalClub) > 1) == tells

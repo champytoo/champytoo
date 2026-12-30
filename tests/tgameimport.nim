@@ -224,8 +224,8 @@ proc perform(days: WorldDays; year: WorldYear; step: DayStep) =
 proc newPlayedYear(days: WorldDays): WorldYear =
   ## With all that the hosted game does by mistake.
   let doors = days.newPhotoDoors
-  let host = days.world.newTeamPages(days.display, doors, pageBugs).newMatchHost
-  newPeople(days.world, days.display, pageBugs).newWorldYear(doors, host)
+  let host = days.world.newTeamPages(days.display, doors, allBugs).newMatchHost
+  newPeople(days.world, days.display, allBugs).newWorldYear(doors, host)
 
 proc playOn(days: WorldDays; lastDay: Date): int =
   ## Let the days go by in both, step by step, and compare the games after each. Returns how many

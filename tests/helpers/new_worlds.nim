@@ -84,7 +84,7 @@ proc makePath*(game: NewGame): string =
 
 proc create*(game: NewGame): World =
   ## The same game without the original, but with its mistakes.
-  let wanted = NewWorld(leagues: game.leagues, random: game.luck, kept: pageBugs,
+  let wanted = NewWorld(leagues: game.leagues, random: game.luck, kept: allBugs,
                         readOfficial: openOfficial(gameFolder))
   result = wanted.setUp
   for step in LoadingStep:

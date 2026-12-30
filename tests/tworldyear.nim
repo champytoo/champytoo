@@ -74,7 +74,7 @@ proc compareShopping(path: string; daysOfMonth: seq[int]) =
   const seed = 11
   let days = newWorldDays(path, appointTwo)
   let own = newPeople(days.world, days.display,
-                      pageBugs).newWorldYear
+                      allBugs).newWorldYear
   for day in daysOfMonth:
     days.goTo(day)
     days.compareStep("the shopping of day " & $day, goShoppingAt,
@@ -140,7 +140,7 @@ proc giveTraces(memory: OriginalMemory) =
 proc beginSeason(days: WorldDays; where: string; hasEnded: bool) =
   ## Compare the steps that only the first day of a season has, or that have most to do then.
   let doors = days.newPhotoDoors
-  let year = newPeople(days.world, days.display, pageBugs).newWorldYear(doors)
+  let year = newPeople(days.world, days.display, allBugs).newWorldYear(doors)
   days.compareStep(where & ", everybody", startSeasonAt,
                    proc () = year.perform(newSeasonBegins))
   if hasEnded: # else clubs still know how far they came in the last one
@@ -310,7 +310,7 @@ proc compareEnd(month: string; prepare: proc (memory: OriginalMemory)): int =
     days.hosted.standInFor(routine, proc (computer: Computer; registers: Registers): int32 = 0)
   days.hosted.onReaching(printRetired, proc (computer: Computer) =
     computer.processor[eip] = isPrinted.listed)
-  let people = newPeople(days.world, days.display, pageBugs)
+  let people = newPeople(days.world, days.display, allBugs)
   result = days.compareStep("the end of the season", endSeasonAt, proc () = people.letYearPass)
   days.close
 

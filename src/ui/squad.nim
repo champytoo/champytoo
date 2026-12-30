@@ -11,7 +11,7 @@ type
     ## What the page shows besides the game itself.
     team*: ClubId
     topic*: SquadTopic
-    members*: seq[SquadMember] ## in their order on the page, which is also that of the club's squad
+    members*: seq[SquadMember] ## in their order on the page
     notices*: seq[Option[Notice]] ## what to know about each of them
     nextMatch*: Option[Fixture]
     competition*: Option[CompetitionId] ## the one that has a button

@@ -125,7 +125,8 @@ proc shrink*(memory: OriginalMemory; team: ClubId; count: int) =
 
 proc openTrade*(memory: OriginalMemory): trade.Market =
   ## The market of today, for a test that needs to know what somebody is worth.
-  trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]): seq[Fixture] = @[])
+  trade.openMarket(memory.readGame, proc (date: Date; club: Option[ClubId]): seq[Fixture] = @[],
+                   kept = allBugs)
 
 proc fillReserves*(memory: OriginalMemory; count: int) =
   ## Let so many of Barcelona's players be in its second team.

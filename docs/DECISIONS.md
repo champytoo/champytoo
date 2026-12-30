@@ -152,6 +152,19 @@ subject share a module, with a heading for each.
 **One place owns the game** (`src/world/`). Everything reads and changes that directly, and no copies have to be kept in
 step.
 
+**The rules of a match and of the market borrow it** (2026-12-30). They get the whole game and give it back, which costs
+nothing. If all of them shared one game by reference, there would be nothing to give back, but a rule could then change
+what nobody has handed to it. `world.game` could also be a routine that complains while the game is lent. That was
+tried, and its name got in the way of the templates called `game` in many modules. So only the routines that lend the
+game check that, and a few others that would do harm: those that save it or bring in guests.
+
+**A page changes nothing** (the user, 2026-12-30), so a question gets the same answer however often it is asked. In the
+original a player who kept quiet about his price got unhappier with each question. Now this happens on his own day, and
+twice, because the original asks him twice there. The questions of other clubs came on top of that, about one or two a
+day. It hardly matters for the balance, as it is one player in 2,500 at a time. We played three seasons for each of
+seven games with the leagues of England, or of Italy, Spain and Germany. The average morale was 11.60 before and 11.71
+now in England, and 11.23 and 11.25 in the others. The number of transfers changed by less than 1%.
+
 **The port has a saved game of its own.** The original's format is a picture of its memory, with its limits. In the
 port's, values have names, so a save can still be opened after fields were added, renamed or removed. A list has their
 former names, and a test tells whoever forgets it (`docs/CONTRIBUTING.md`). The format has a version too, but only so

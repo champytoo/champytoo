@@ -83,11 +83,10 @@ proc showPlayer*(pages: TeamPages; player: PlayerId) =
     else: world.chooseTopic(view, PlayerTopic.clicked(number))
 
 # --- Club info ---
-# The pages about what a club or a country has done. When somebody opens them, the club looks
-# whether it has done better this season than ever before.
+# The pages about what a club or a country has done.
 
 func readHistory(world: World; club: ClubId): ClubHistory =
-  result = ClubHistory(seasons: @[world.readSeason(club)], best: world.readBest(club))
+  result = ClubHistory(seasons: @[world.readSeason(club)], best: world.readBestSoFar(club))
   for page in world.clubAnnals[club].past: result.seasons.add page.toBook
   while result.seasons.len < shownSeasons: # the page has a line for each, if there was one or not
     result.seasons.add emptyPage().toBook
@@ -97,20 +96,21 @@ func readHistory(world: World; club: ClubId): ClubHistory =
     for names in book.holders:
       for number in [names.first, names.second]: result.names[number] = world.nameOf(number)
 
-proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; forgetsJuly: bool) =
-  ## Show the pages until the player leaves them.
+proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; kept: set[Bug]) =
+  ## Show the pages until the player leaves them. With `changedByLooking` the club notes its records
+  ## right now, and does not wait for the end of the day or of the season.
   var topic = recordsAndFinances
   var choice = none(int) # the first one of the topic
   while true:
     doors.showPhoto(@(world.game.clubs[club].groundPhotos))
-    if topic == recordsAndFinances and choice.get(0) == 0:
+    if changedByLooking in kept and topic == recordsAndFinances and choice.get(0) == 0:
       let news = News()
       world.noteBest(club, news)
       news.show(display)
     let history = world.readHistory(club)
     if choice.isNone: choice = world.game.chooseFirst(club, history, topic)
     display.show(clubInfoPage(display.lettering, world.game, club, history, topic, choice,
-                              forgetsJuly))
+                              forgetsJuly = forgottenJuly in kept))
     var number = display.ask
     while number == ord(topic) or choice.isSome and number == firstChoiceTarget + choice.get:
       number = display.ask

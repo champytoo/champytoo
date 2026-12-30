@@ -1,7 +1,7 @@
 ## Show the page of a team until the player leaves it.
 
 import std/[options, sequtils]
-import ../../sim/[games, lists, teams]
+import ../../sim/[bugs, games, lists, teams]
 import ../../sim/matches/matches
 import ../../sim/teams/[availability, lineups, squads]
 import ../../ui/[display, languages, notices, page_parts, pictures, squad]
@@ -17,23 +17,31 @@ const
                               goals: toSeq(shirtBoxTarget ..< nameTarget))
   seasonStart = (month: 7, day: 15) ## no match of the season is before it
 
-proc listMembers(world: World; team: ClubId; topic: SquadTopic): seq[SquadMember] =
+proc listMembers*(world: World; team: ClubId; topic = low(SquadTopic);
+                  kept: set[Bug] = {}): seq[SquadMember] =
   ## The players in the order of what the list tells of them.
   template game: untyped = world.game
   for player in toSeq(game.clubs[team].squadPlayers):
-    var member = world.readMember(team, player, topic)
+    var member = world.readMember(team, player, topic, kept)
     member.measure = member.measureFor(topic, game.isNational(team), game.today.get)
     result.add member
   result.sortMembers
 
-proc markBest(world: World; team: ClubId; members: var seq[SquadMember]) =
-  ## Give the best players of a team a star, and nobody else, so that the player knows whom to look
-  ## out for.
-  let best = if world.game.isLedByHuman(team): @[] else: members.findBest
-  for player in world.game.players.items.mitems: player.isMarked = false
-  for id in best: world.game.players[id].isMarked = true
+func markBest(game: Game; team: ClubId; members: var seq[SquadMember]) =
+  ## Give the best players of a team a star, so that the player knows whom to look out for.
+  let best = if game.isLedByHuman(team): @[] else: members.findBest
   for member in members.mitems:
     if not member.player.isMadeUp: member.player.isMarked = member.id in best
+
+proc remember(world: World; squad: Squad) =
+  ## Leave the squad in the order of the page, and nobody else in the world with a star. This is
+  ## what the original does.
+  template game: untyped = world.game
+  for i, member in squad.members: game.clubs[squad.team].squad[i] = some(member.id)
+  for player in game.players.items.mitems: player.isMarked = false
+  for member in squad.members:
+    if member.player.isMarked and not member.player.isMadeUp:
+      game.players[member.id].isMarked = true
 
 proc findNotice(pages: TeamPages; member: SquadMember; squad: Squad;
                 isCountryPlayingSoon: bool): Option[Notice] =
@@ -48,7 +56,7 @@ proc findNotice(pages: TeamPages; member: SquadMember; squad: Squad;
     result = some(unhappy)
 
 proc prepare(pages: TeamPages; team: ClubId; topic: SquadTopic): Squad =
-  ## All that the page shows. The squad keeps the order that its players have there.
+  ## All that the page shows.
   let world = pages.world
   template game: untyped = world.game
   let today = game.today.get
@@ -56,9 +64,9 @@ proc prepare(pages: TeamPages; team: ClubId; topic: SquadTopic): Squad =
   result = Squad(team: team, topic: topic, nextMatch: world.findNextMatch(team, today),
                  isCompetitionOpening: pages.canOpenCompetition)
   if competitions.len > 0: result.competition = some(competitions[0])
-  result.members = world.listMembers(team, topic)
-  for i, member in result.members: game.clubs[team].squad[i] = some(member.id)
-  world.markBest(team, result.members)
+  result.members = world.listMembers(team, topic, pages.kept)
+  game.markBest(team, result.members)
+  if changedByLooking in pages.kept: world.remember(result)
   let isPlayingSoon = game.isNational(team) and world.isCountryPlayingSoon(team, today)
   for member in result.members:
     result.notices.add pages.findNotice(member, result, isPlayingSoon)

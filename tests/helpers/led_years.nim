@@ -190,7 +190,7 @@ proc openParts*(days: WorldDays): GameParts =
   ## All that the port has for a game, in the world and with the bugs of the original.
   let lines = openOfficial(gameFolder)(commentaryFile).readComments
   result = days.world.newGameParts(days.display, days.newPhotoDoors, days.openStore, lines,
-                                   kept = pageBugs)
+                                   kept = allBugs)
   result.teamPages.ignoresShirtClicks = true
   result.menus.hasNewItems = false
   days.openPages(result.doors, result.teamPages)

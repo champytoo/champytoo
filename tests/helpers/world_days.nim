@@ -416,7 +416,7 @@ proc playDay*(beside: Beside; seesSteps = false;
 # --- Match years ---
 # The year of a world, put together so that its matches can be compared with those of the original.
 
-proc newMatchYear*(world: World; display: Display; doors: Doors; kept = pageBugs;
+proc newMatchYear*(world: World; display: Display; doors: Doors; kept = allBugs;
                    differsWhenWatched = false): WorldYear =
   ## With the comments on matches, and the pages of teams and players. Some bugs of the original can
   ## be `kept` in the matches.
@@ -427,8 +427,8 @@ proc newMatchYear*(world: World; display: Display; doors: Doors; kept = pageBugs
   let host = teamPages.newMatchHost(lines, leavesTraces = differsWhenWatched)
   host.useOldSpeeds
   if differsWhenWatched: host.differWhenWatched
-  newPeople(world, display, pageBugs).newWorldYear(doors, host)
+  newPeople(world, display, allBugs).newWorldYear(doors, host)
 
-proc newMatchYear*(days: WorldDays; kept = pageBugs;
+proc newMatchYear*(days: WorldDays; kept = allBugs;
                    differsWhenWatched = false): WorldYear =
   days.world.newMatchYear(days.display, days.newPhotoDoors, kept, differsWhenWatched)

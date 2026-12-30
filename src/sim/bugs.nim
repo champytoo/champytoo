@@ -71,8 +71,9 @@ type Bug* = enum
   limitOfRelegated = "limit-of-relegated"
   lostTransfers = "lost-transfers"
   forgottenLeagues = "forgotten-leagues"
+  changedByLooking = "changed-by-looking"
 
-const pageBugs* = {keptCancelledOffers .. forgottenLeagues} ## of what the port does itself
+const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 
 # What a number becomes that does not fit where the original keeps it.
 

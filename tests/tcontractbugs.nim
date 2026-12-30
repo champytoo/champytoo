@@ -3,7 +3,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, sequtils]
+import std/[math, options, sequtils]
 import helpers/[displays, invented_worlds, suites]
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, playoffs]
@@ -11,7 +11,8 @@ import play/days/[everybody, football_year]
 import play/transfers/[own_player, trade]
 import sim/[games, players]
 import sim/competitions/group_stages
-import sim/transfers/[contracts, market, player_choices, wages, worth]
+import sim/players/reports
+import sim/transfers/[contracts, joining, market, player_choices, wages, worth]
 import ui/[bids, lettering, page_parts]
 import world/[bookkeeping, creation, worlds]
 
@@ -168,6 +169,54 @@ suite "contracts and prices":
     let market = openMarket(world.game, nil)
     check market.countryOfPlay(world.player) == country
     check market.estimateWorth(someone, untroubled, none(ClubId), random) > 0
+
+# --- Silent anger ---
+# Somebody who plays regularly and finds his price too high keeps quiet, and gets unhappier. In the
+# original that happens whenever anybody asks what he thinks, and here once a day.
+
+const (excessivePrice, playsAlways, inGoodMood) = (5e7, 100, 15)
+
+proc newAngryWorld(): World =
+  ## All players play regularly at clubs that suit them, and cost far too much.
+  result = newWorld(england)
+  let today = result.game.today.get
+  for player in result.game.players.items.mitems:
+    (player.isPriceFixed, player.askingPrice) = (true, excessivePrice)
+    (player.settled, player.morale, player.level) = (playsAlways, inGoodMood, 1)
+    (player.isContractOver, player.transferStatus) = (false, TransferStatus.undecided)
+    player.joined = some(today.daysLater(-3 * 365))
+
+proc listAngry(world: World; kept: set[Bug]): seq[PlayerId] =
+  ## Who keeps quiet about his price. Everybody is asked twice.
+  result = @[]
+  var market = openMarket(world.game, nil, kept)
+  var random = Random(state: 1)
+  for id, player in world.game.players:
+    if player.club.isNone or not market[player.club.get].isReal: continue
+    let isAngry = market.findGrief(id, random) == some(dislikesPrice)
+    check market.findGrief(id, random).isSome == isAngry
+    if isAngry and market.findComplaint(id, random).isNone: result.add id
+  world.game = market.game
+  check (random == Random(state: 1)) == (kept == {})
+
+suite "players who keep quiet about their price":
+  test "do not mind being asked":
+    let world = newAngryWorld()
+    let angry = world.listAngry({})
+    check angry.len > 100
+    check angry.allIt(world.game.players[it].morale == inGoodMood)
+    let before = newAngryWorld()
+    check before.listAngry({changedByLooking}).anyIt(before.game.players[it].morale < inGoodMood)
+
+  test "get unhappier once a day":
+    let world = newAngryWorld()
+    let angry = world.listAngry({})
+    var market = openMarket(world.game, nil)
+    var random = Random(state: 1)
+    for id in angry: discard market.passWishDay(id, random)
+    let moods = angry.mapIt(market.game.players[it].morale)
+    check moods.sum < angry.len * inGoodMood # though some managers can even cheer them up
+    check moods.countIt(it != inGoodMood) > angry.len div 4
 
 # --- Demands ---
 # What the original gets wrong about what players ask for, and the port does not. There is no

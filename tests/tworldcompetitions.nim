@@ -202,7 +202,7 @@ proc arrange(memory: OriginalMemory; computer: Computer; wish: Arrangement) =
 proc arrangeMany(path: string) =
   let days = newWorldDays(path, hearNews)
   let doors = days.newPhotoDoors
-  let organizer = days.world.newOrganizer(days.display, doors, pageBugs)
+  let organizer = days.world.newOrganizer(days.display, doors, allBugs)
   doors.connectPrizes(organizer)
   var chance = Random(state: 2)
   let teams = [chance.pickTeams(days.world.game, false), chance.pickTeams(days.world.game, true)]

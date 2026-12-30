@@ -53,10 +53,10 @@ type GameParts* = ref object
   matchHost*: MatchHost
 
 proc connectClubs(doors: Doors; world: World; display: Display; kept: set[Bug]) =
-  let planner = world.newMatchPlanner(display, doors)
+  let planner = world.newMatchPlanner(display, doors, kept)
   let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.openClubInfo = proc (club: ClubId) =
-    world.showClubInfo(display, house, club, forgetsJuly = forgottenJuly in kept)
+    world.showClubInfo(display, house, club, kept)
   doors.openFixtures = proc (team: ClubId) = planner.showTeamFixtures(team)
 
 proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStore;

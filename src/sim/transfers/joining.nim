@@ -240,14 +240,17 @@ func askToLeave(market: var Market; id: PlayerId; complaint: Complaint;
 
 func passWishDay*(market: var Market; id: PlayerId; random: var Random): Outcome =
   ## Let a player think about his club.
+  const timesUnhappier = 2 ## that he keeps quiet on one day, as in the original
   template player: untyped = market.game.players[id]
   let before = random
-  let complaint = market.findComplaint(id, random)
-  if complaint.isSome and market.canAsk(player):
-    return market.askToLeave(id, complaint.get, random)
-  # Without chance he would only think the same again.
-  let isContent = if random == before: complaint.isNone else: market.isContent(id, random)
-  if not isContent or player.transferStatus != wantsToGo or player.isOnLoan: return
+  var thought = market.think(id, random)
+  if thought.complaint.isSome and not thought.isQuiet and market.canAsk(player):
+    return market.askToLeave(id, thought.complaint.get, random)
+  if changedByLooking in market.kept: # he thinks again, which without chance leads to the same
+    if random != before: thought = market.think(id, random)
+  elif thought.isQuiet:
+    for _ in 1 .. timesUnhappier: market.bearSilently(id, random)
+  if thought.complaint.isSome or player.transferStatus != wantsToGo or player.isOnLoan: return
   player.transferStatus = undecided
   market.changeMorale(id, pleased, random)
   let club = player.club.get

@@ -32,7 +32,7 @@ proc newMadeUpSeason*(path: string; seed: int; hasTies = false;
   ## Go on from a snapshot.
   let days = newWorldDays(path, prepare)
   let doors = days.newPhotoDoors
-  let organizer = days.world.newOrganizer(days.display, doors, pageBugs)
+  let organizer = days.world.newOrganizer(days.display, doors, allBugs)
   organizer.letsBannedHolderPlay = true
   doors.connectPrizes(organizer)
   MadeUpSeason(days: days, organizer: organizer, chance: Random(state: uint32(seed)),

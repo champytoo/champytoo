@@ -68,7 +68,8 @@ template whileOthersAct*(everybody: People; action: untyped) =
   everybody.market.lookAgain
 
 template ask*(everybody: People; question: untyped): untyped =
-  ## The answer of a rule that only looks at the `market`, but may draw from `random`.
+  ## The answer of a rule that only looks at the `market`. It draws nothing from `random` and leaves
+  ## all as it was, unless `changedByLooking` is kept.
   block:
     let people = everybody
     template market: untyped {.inject, used.} = people.market

@@ -60,7 +60,7 @@ suite "the bugs of the original in the port alone":
   test "about a new game stay only if somebody keeps them":
     let world = newSharedWorld()
     const clicks = [startTargets[newGameItem], english, doneTarget, slot, noTarget]
-    let (usual, before) = (world.look(clicks, {}), world.look(clicks, pageBugs))
+    let (usual, before) = (world.look(clicks, {}), world.look(clicks, allBugs))
     check usual.has("English Game") and not usual.has("EnglishGame")
     check before.has("EnglishGame")
     check before.has("Not Enough Space") and not usual.has("Not Enough Space")
@@ -87,7 +87,7 @@ suite "the bugs of the original in the port alone":
     for (name, holder) in {"Alan": firstNames, "Shearer": familyNames}:
       discard world.names.share(name, holder, england) # who is thought to be the dearest instead
     world.game.dearestTransfer.fee = dearest
-    let (usual, before) = (world.reopen({}), world.reopen(pageBugs))
+    let (usual, before) = (world.reopen({}), world.reopen(allBugs))
     check usual.dearestTransfer.fee == dearest and before.dearestTransfer.fee < dearest
     check usual.greatRivals == world.game.greatRivals
     check before.greatRivals != usual.greatRivals

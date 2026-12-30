@@ -37,8 +37,8 @@ func nameOf*(date: Date): string = &"{date.year}-{date.month:02}-{date.day:02}"
 proc newFaithfulYear*(world: World; display: Display; doors: Doors): WorldYear =
   ## A year in which the port makes all mistakes that the original makes.
   doors.enterHallOfFame = proc (people: seq[BestManager]) = discard # nobody plays
-  let host = world.newTeamPages(display, doors, pageBugs).newMatchHost
-  newPeople(world, display, pageBugs).newWorldYear(doors, host)
+  let host = world.newTeamPages(display, doors, allBugs).newMatchHost
+  newPeople(world, display, allBugs).newWorldYear(doors, host)
 
 proc shareNumbers(world: World) =
   ## A name that people of several countries have is in the book for each of them. Which of these a

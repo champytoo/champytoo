@@ -191,8 +191,8 @@ func judgeBid(market: var Market; place: BidPlace; moment: BidMoment;
     return accepted
   let worth = market.estimateWorth(deal.player, asked, some(bid.club), random)
   if worth == 0: return accepted
-  # The original asks this too, but makes nothing of the answer. It can draw a random number.
-  discard market.findRefusal(Enquiry(player: deal.player, buyer: bid.club), random)
+  if changedByLooking in market.kept: # makes nothing of the answer
+    discard market.findRefusal(Enquiry(player: deal.player, buyer: bid.club), random)
   if bid.value < deal.highestBid or bid.value <= player.refusedOffer: return refused
   case moment
   of newBid, changedBid:

@@ -204,7 +204,7 @@ proc newJobs(path: string; prepare: proc (memory: OriginalMemory) = nil): Jobs =
   days.hosted.onReaching(beginsChoice, proc (computer: Computer) =
     computer.memory.write(computer.processor[esp] + luckAt, 0'u16))
   let doors = days.newPhotoDoors
-  let teamPages = days.world.newTeamPages(days.display, doors, pageBugs)
+  let teamPages = days.world.newTeamPages(days.display, doors, allBugs)
   doors.openSquad = proc (team: ClubId) = teamPages.showTeam(team)
   days.openBy(doors)
   Jobs(days: days, people: newPeople(days.world, days.display, slips), doors: doors)

@@ -36,7 +36,7 @@ const
 proc newOrganizer*(world: World; display: Display; doors: Doors;
                    kept: set[Bug] = {}): Organizer =
   Organizer(world: world, display: display, doors: doors, kept: kept,
-            planner: world.newMatchPlanner(display, doors))
+            planner: world.newMatchPlanner(display, doors, kept))
 
 template game*(organizer: Organizer): untyped = organizer.world.game
 

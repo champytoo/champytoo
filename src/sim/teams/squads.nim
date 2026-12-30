@@ -26,7 +26,7 @@ const
   moralePerLevel = 4
 
 iterator squadPlayers*(club: Club): PlayerId =
-  ## Everybody in the squad, in the order last shown.
+  ## Everybody in the squad, in no certain order.
   for i in 0 ..< club.squadSize: yield club.squad[i].get
 
 func findInSquad(club: Club; player: PlayerId): Option[int] =

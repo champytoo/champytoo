@@ -230,7 +230,7 @@ proc performMarket(world: World; rule: InventedRule; part: int) =
   let books = world.openBooks(marksExchanges = true, tell = proc (market: var Market;
     news: MoveNews; random: var Random) = discard)
   world.withMarket(market):
-    market.kept = pageBugs
+    market.kept = allBugs
     for id in market.game.playersIn(part):
       if rule == answers:
         let answers = market.answer(market.game.questionOf(id, part), world.random)
@@ -283,5 +283,5 @@ proc perform*(world: World; rule: InventedRule; part: int) =
       let exchange = game.injure(id, player, accidentOf(id, part), others, world.random)
       game.players[id] = player
       if exchange.isSome: game.players[exchange.get.player].ability = exchange.get.ability
-    of unknownFacts: game.players[id] = game.complete(id, others, pageBugs, world.random)
+    of unknownFacts: game.players[id] = game.complete(id, others, allBugs, world.random)
     of answers, moves, opinions: discard

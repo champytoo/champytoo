@@ -16,14 +16,26 @@ type DayWish* = object
   competition*: Option[CompetitionId] ## or the one with this competition
   canChangeDate*: bool
 
-proc sortDay*(planner: MatchPlanner; date: Date): seq[Fixture] =
-  ## Put the matches of a day in order, and return them.
-  let fixtures = planner.fixturesOn(date, none(ClubId))
+proc sortPlaces(planner: MatchPlanner; date: Date): seq[int] =
+  ## The places of the matches of a day, in the order in which they are shown.
   let findGroup = proc (team: ClubId; competition: CompetitionId): Option[int] {.gcsafe.} =
     let place = planner.findPlace(team, competition)
     if place.isSome: some(place.get.group) else: none(int)
-  planner.world.calendar.order(date, planner.game.sortFixtures(fixtures, findGroup))
+  planner.game.sortFixtures(planner.fixturesOn(date, none(ClubId)), findGroup)
+
+proc sortDay*(planner: MatchPlanner; date: Date): seq[Fixture] =
+  ## Put the matches of a day in order in the calendar, and return them. Do this only when they
+  ## have been played, because they are played in the order of the calendar.
+  planner.world.calendar.order(date, planner.sortPlaces(date))
   planner.fixturesOn(date, none(ClubId))
+
+proc listDay(planner: MatchPlanner; date: Date): seq[Fixture] =
+  ## The matches of a day in the order in which they are shown. With `changedByLooking` they are
+  ## also played in this order.
+  if changedByLooking in planner.kept: return planner.sortDay(date)
+  let fixtures = planner.fixturesOn(date, none(ClubId))
+  result = @[]
+  for place in planner.sortPlaces(date): result.add fixtures[place]
 
 func isWanted(game: Game; fixture: Fixture; wish: DayWish): bool =
   let id = some(fixture.competition)
@@ -97,7 +109,7 @@ proc follow(planner: MatchPlanner; number: int; matches: seq[ListedMatch]) =
 
 proc viewPage(planner: MatchPlanner; wish: DayWish; parts: seq[DayPart]; page: int): DayView =
   ## One of the pages of a day, from 0.
-  let all = planner.fixturesOn(wish.date, none(ClubId))
+  let all = planner.listDay(wish.date)
   let fixtures = all[parts[page]]
   result = DayView(date: wish.date, page: page + 1, pageCount: parts.len,
                    rows: planner.game.countRoom(fixtures, last = all[parts[^1]]),
@@ -107,7 +119,7 @@ proc viewPage(planner: MatchPlanner; wish: DayWish; parts: seq[DayPart]; page: i
 proc browseDay(planner: MatchPlanner; wish: var DayWish; seen: var HashSet[ClubId]): bool =
   ## Show the pages of a day. True if the player wants to see another one, whose date the wish has
   ## then, and false if they leave.
-  let sorted = planner.sortDay(wish.date)
+  let sorted = planner.listDay(wish.date)
   result = false
   if sorted.len == 0: return
   let parts = planner.game.splitDay(sorted)
@@ -136,7 +148,6 @@ proc browseDay(planner: MatchPlanner; wish: var DayWish; seen: var HashSet[ClubI
       else:
         planner.follow(number, view.part)
         break
-    discard planner.sortDay(wish.date)
 
 proc showDay*(planner: MatchPlanner; wish: DayWish; seen: var HashSet[ClubId]) =
   ## Show the matches of a day, and of others if the player goes there. The teams that were on a
