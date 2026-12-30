@@ -1,6 +1,6 @@
 ## Put a page together from boxes, buttons and texts.
 
-import std/[options, strutils]
+import std/[options, strutils, tables]
 import ../sim/[calendar, clubs, lists]
 import areas, colors, controls, languages, lettering, wording
 export areas, colors, lettering
@@ -245,6 +245,15 @@ func letTurnSideways*(page: var Page; previous, next: Option[int]) =
 
 func letTurn*(page: var Page; previous, next: int) = page.letTurn(some(previous), some(next))
   ## The same. A number may belong to no target.
+
+func refuseRepeats*(page: Page) =
+  ## Raise an error if two targets have the same number, as only the last of them could be clicked.
+  ## Tests do that with each page that is shown.
+  var areas: Table[int, Area]
+  for target in page.targets:
+    if areas.hasKeyOrPut(target.number, target.area):
+      raise newException(ValueError, "two targets have the number " & $target.number & ": " &
+        $areas[target.number] & ", " & $target.area)
 
 func isEntry*(target: Target): bool =
   ## Is it an entry of a list? Those have no boxes.

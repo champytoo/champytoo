@@ -209,6 +209,7 @@ proc draw(computer: Computer; stroke: Stroke) =
 
 proc add(computer: Computer; page: Page) =
   ## Draw what is on the page, and let its targets be clicked.
+  page.refuseRepeats
   for stroke in page.strokes: computer.draw(stroke)
   for target in page.targets: computer.memory.addControl(target)
 

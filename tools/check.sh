@@ -70,8 +70,8 @@ mkdir -p work
 join $all > work/all_tests.nim
 join $free > work/free_tests.nim
 name=app compile c src/champytoo.nim &
-name=free_tests compile c -p:tests work/free_tests.nim &
-name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -p:tests work/all_tests.nim
+name=free_tests compile c -d:testing -p:tests work/free_tests.nim &
+name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -d:testing -p:tests work/all_tests.nim
 wait
 if [ ! -e "$results/free_tests.failed" ] && grep -q libunicorn work/bin/free_tests; then
   echo "one of these needs the emulator:" $free > "$results/free_tests.txt"

@@ -15,6 +15,7 @@ func newQuietDisplay*(lettering: Lettering; isRead = false): QuietDisplay =
   QuietDisplay(lettering: lettering, isRead: isRead)
 
 method show(display: QuietDisplay; page: Page) =
+  page.refuseRepeats
   display.numbers = page.targets.mapIt(it.number)
   inc display.count
 
@@ -43,7 +44,9 @@ type ReaderDisplay* = ref object of Display
 proc newReader*(clicks: openArray[int]): ReaderDisplay =
   ReaderDisplay(lettering: readGameFonts().measure, answers: clicks.toDeque)
 
-method show(display: ReaderDisplay; page: Page) = display.seen.add page
+method show(display: ReaderDisplay; page: Page) =
+  page.refuseRepeats
+  display.seen.add page
 
 method change(display: ReaderDisplay; page: Page) = display.seen.add page
 
@@ -84,6 +87,7 @@ proc hasRead*(watcher: QuickWatcher; text: string): bool =
   false
 
 method show(watcher: QuickWatcher; page: Page) =
+  page.refuseRepeats
   watcher.pages.add $page.strokes
   if watcher.atPage != nil: watcher.atPage()
 

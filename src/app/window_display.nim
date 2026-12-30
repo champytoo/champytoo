@@ -74,6 +74,7 @@ proc settle(display: WindowDisplay) =
     crtEffects: display.crt.effects(display.isSoftScreen)))
 
 proc add(display: WindowDisplay; page: Page) =
+  when defined(testing): page.refuseRepeats
   display.board.add(page.strokes)
   if page.isOnlyWatched:
     display.clickables = Clickables()

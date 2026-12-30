@@ -382,6 +382,8 @@ a moment before it goes on. Keep as many parts as the English comment has, becau
   `## Needs nothing of the original.` in its first comment, which counts for the whole file. The checks run these tests
   without the game and the emulator, on GitHub too. `tests/helpers/invented_worlds.nim` has files for them, and makes a
   world to begin with: a new game, one that persons play, or one on a later day.
+- When a test shows a page on which two buttons have the same number, it stops with an error, because only the last one
+  could be clicked. If you want a button in two places, give each a number of its own, and do the same for both.
 - When you change `tests/invented/`, you have to record again what the original does in that game, and you need the
   original for that. `tests/tinventedseason.nim` and `tests/rules_beside.nim` tell how. Never commit the folder where
   the original's program plays it.

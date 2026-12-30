@@ -70,6 +70,16 @@ suite "the port's display":
     check not studio.display.wasLeftHalf
     check studio.script.isOver
 
+  test "refuses two buttons with the same number, but not one that takes the place of another":
+    let studio = newStudio()
+    expect ValueError: studio.show(button(4, one), button(4, other))
+    studio.show(button(4, one))
+    var page = newPage(studio.display.lettering)
+    page.targets.add button(4, other)
+    studio.display.change(page)
+    studio.script.click(other)
+    check studio.display.ask == 4
+
   test "lets a button look pressed until it is let go":
     let studio = newStudio()
     studio.show(button(4, one))
