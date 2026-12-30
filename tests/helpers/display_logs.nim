@@ -3,7 +3,7 @@
 import std/[options, strutils, times]
 import app/shown_game
 import play/doors
-import ui/[display, lettering, letters, page]
+import ui/[display, lettering, letters, notices, page]
 import world/worlds
 
 # --- Display logs ---
@@ -149,7 +149,9 @@ method wasLeftHalf(display: ReplayDisplay): bool = display.takeAnswer
 
 method isPressed(display: ReplayDisplay): bool = display.takeAnswer
 
-method isTold(display: ReplayDisplay; message: Message): bool = display.takeAnswer
+method isTold(display: ReplayDisplay; message: Message): bool =
+  # The original's `Print` says nothing, so that nobody had to answer.
+  message != noPrinter() and display.takeAnswer
 
 method pressedKey(display: ReplayDisplay): Option[char] =
   let click = display.takeClick

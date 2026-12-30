@@ -10,7 +10,7 @@ import app/[crashes, game_session, playing, problems, sdl, shown_game, window,
             window_display]
 import io/[game_files, sealed_files]
 import sim/random
-import ui/[display, lettering, list_pages, menus, page, page_parts]
+import ui/[display, lettering, list_pages, menus, notices, page, page_parts]
 from helpers/folders import newFolder
 
 # --- The program that fails ---
@@ -214,6 +214,11 @@ suite "the start after a program that failed":
 
   test "says nothing when all was well":
     check startAgain(newFolder()).len == 0
+
+  test "says how to reach a folder that the device hides":
+    for (folder, isHidden) in {"Android/data/champytoo/files": true, "/home/me/champytoo": false}:
+      let text = tellReport("problem.zip", folder, wasStuck = false, needsComputer = isHidden).text
+      check ("to a computer" in text) == isHidden
 
   test "keeps the last few reports":
     let folder = newFolder()

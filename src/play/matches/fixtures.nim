@@ -3,7 +3,7 @@
 import std/[options, sets]
 import ../../sim/[calendar, teams]
 import ../../sim/competitions/[competition_ranks, friendlies, match_days]
-import ../../ui/[display, fixtures, languages, list_pages, names, page_parts, wording]
+import ../../ui/[display, fixtures, languages, list_pages, names, notices, page_parts, wording]
 import ../../world/bookkeeping
 import arranging
 
@@ -292,7 +292,9 @@ proc followDay(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep
 proc follow(page: var TeamPage; planner: MatchPlanner; number: int): TeamStep =
   case number
   of doneTarget: leave
-  of ord(printButton): wait
+  of ord(printButton):
+    planner.display.tell(noPrinter())
+    showAgain
   of ord(homeButton), ord(awayButton):
     page.chooseOpponent(planner, isHome = number == ord(homeButton))
   of ord(cancelButton): page.switchCancelling(planner)

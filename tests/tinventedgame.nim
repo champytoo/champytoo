@@ -23,7 +23,8 @@ const
   days = 60
   first = 0 ## places in lists
   visits = @[ord(squadsItem), first, nameTarget, doneTarget, ord(generalButton), doneTarget,
-             ord(fixturesButton), doneTarget, doneTarget, doneTarget]
+             ord(SquadButton.printButton), doneTarget, ord(fixturesButton),
+             ord(TeamTarget.printButton), doneTarget, doneTarget, doneTarget, doneTarget]
   matches = 3
   leastSeats = 50000 ## of the ground of a final
   clicksOfWalk = 30
@@ -67,7 +68,8 @@ suite "an invented game":
     let game = newFolder().playLeading(newGameNames, newGameClicks, hasPlayed, visits,
                                        inventedFolder)
     let club = game.world.game.clubs[game.world.findLed.get].longName
-    for page in [club & " Squad", club & " Info", club & " Fixtures", "Full Time"]:
+    for page in [club & " Squad", club & " Info", club & " Fixtures", "Full Time",
+                 "ChampyToo cannot print."]:
       check game.clicker.findPages(page).len > 0
     check game.world.findFault == ""
 

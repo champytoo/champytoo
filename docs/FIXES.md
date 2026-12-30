@@ -17,7 +17,7 @@ The dots show how much a mistake of the original mattered:
 - ●○○ It was rare, or only a wrong or missing text.
 
 If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out what is new, such as
-the controller and the options. [PLAYING.md](PLAYING.md) describes that.
+the controller and the options.
 
 ## Players
 

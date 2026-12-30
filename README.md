@@ -27,10 +27,11 @@ Download the file for your computer from the [latest release](https://github.com
 
 ChampyToo starts without the files of the original, but you need them to begin a new game. Choose `Import Game Data` on
 the first menu and go to their folder. ChampyToo copies what it needs, and never changes the files. The best database is
-that of the official patch v2.93, but the one from the CD works too, and so do
-[other databases](docs/PLAYING.md#other-databases), such as one for 2026/27.
+that of the official patch v2.93, but the one from the CD works too, and so do other databases, such as one for
+2026/27.
 
-[Playing ChampyToo](docs/PLAYING.md) has the keys, the controller, the options, and how to import a saved game.
+`Controls` in the game options lists the keys, the buttons of your controller, and the gestures on a touch screen. With
+`Import Saved Game` on the first menu you can go on with a saved game of the original.
 
 We have played it on Macs with Apple's own processors, on a Steam Deck, and on a Retroid Pocket Nova with Linux. On
 other computers it is new, so please [tell us](https://github.com/champytoo/champytoo/issues/new/choose) what does not
@@ -38,7 +39,7 @@ work.
 
 ChampyToo does not look for new versions. If you want to hear of them, press "Watch" at the top of
 [this page](https://github.com/champytoo/champytoo), then "Custom", and choose "Releases". You need an account on GitHub
-for that. [Changes](docs/CHANGES.md) says what is new in each. Your saved games stay when you replace the program.
+for that. [Changes](CHANGES.md) says what is new in each. Your saved games stay when you replace the program.
 
 ## Build it yourself
 
@@ -60,12 +61,10 @@ clubs and people.
 You are welcome to do that. You do not need to know Nim or own the original to begin. ChampyToo is written with the
 help of an AI, Claude, as its commits say.
 
-- [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change, and has the guidelines and commands.
+- [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change. It also has the guidelines and commands,
+  how to look up what the original does, and how to make a release.
 - [The plan](docs/PLAN.md) has what comes next, and what is wanted.
 - [Decisions](docs/DECISIONS.md) says why it is made this way.
-- [Releasing](docs/RELEASING.md) is about the packages for each system.
-- [Security](docs/SECURITY.md) says how to report a danger to players in private.
-- [Working with the original](docs/ORIGINAL.md) is for looking up what the original does, and comparing with it.
 
 ## License
 

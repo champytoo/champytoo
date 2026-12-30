@@ -3,7 +3,7 @@
 #     sh tools/packages/macos.sh
 #
 # It is signed for this computer only ("ad hoc"), unless SIGN_AS names a certificate "Developer ID
-# Application". `docs/RELEASING.md` says what players see, and what is needed for more.
+# Application". `docs/CONTRIBUTING.md` says what players see, and what is needed for more.
 set -e
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' champytoo.nimble)

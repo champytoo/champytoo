@@ -118,7 +118,7 @@ proc restore*(path: string): World =
 # prefers.
 
 type GameStore* = ref object
-  folder: string
+  folder*: string
   writer*: FileWriter ## for the slots and the autosave
   waiting: Option[WorldCopy] ## what is still to be written into the slot of the game
   titles: array[SlotNumber, SaveTitle] ## of the games in the slots

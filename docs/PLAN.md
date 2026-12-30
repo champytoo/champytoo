@@ -19,7 +19,7 @@ The tag `with-original` is the last version that could still run the original's 
 The first release is 0.9. An audit on 2026-12-30 looked for what stands in its way, and the user wants all of this
 done. This is left:
 
-**Before the release:** a saved game of 0.9 for the tests, as [RELEASING.md](RELEASING.md) says.
+**Before the release:** a saved game of 0.9 for the tests, as [CONTRIBUTING.md](CONTRIBUTING.md#step-by-step) says.
 
 **Last, before the repository becomes public:** the history of `main` is rewritten once, on the user's wish. Neighboring
 commits about the same thing become one, and the links to sessions with Claude go. The user keeps the email address.
@@ -92,18 +92,17 @@ match go from 2.6 to 2.4. The wages in Italy and Spain sink by about a third, as
 
 ## Other systems
 
-`tools/packages/` makes packages for Macs, Windows, Linux and Android, and `docs/RELEASING.md` says how to release them.
-Still open:
+`tools/packages/` makes packages for Macs, Windows, Linux and Android, and `docs/CONTRIBUTING.md` says how to release
+them. Still open:
 
 - The user has played on a Steam Deck, and on a Retroid Pocket Nova with its own Android 13 and with Pocknix, which is a
   Linux. Nobody has played on a PC with Windows or Linux, or on a Mac with an Intel processor. The packages for PCs were
   only started with Wine and in containers, where no sound can be heard and no controller is connected.
-- Releases for Android need a key that the user keeps. `docs/RELEASING.md` says how to make it. The workflow for
-  releases makes that package as soon as it has the key. Then `README.md` has to say how to install it, and
-  `docs/CHANGES.md` no longer that there is none.
+- Releases for Android need a key that the user keeps. `docs/CONTRIBUTING.md` says how to make it. The workflow
+  for releases makes that package as soon as it has the key. Then `README.md` has to say how to install it.
 - The workflow for releases has never run on GitHub.
 - Nobody has seen a report of a crash from a real PC with Windows, or from an Android device. The program was only
   made to crash in every way on a Mac and in containers with Linux.
 - The user decides when the repository becomes public, and about a tap for Homebrew.
 - Parked by the user until the project has more players: Flathub, and everything that needs an account with Apple.
-  `docs/RELEASING.md` keeps what was found out.
+  `docs/CONTRIBUTING.md` keeps what was found out.

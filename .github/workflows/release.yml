@@ -2,7 +2,7 @@
 # of a release, which nobody sees until somebody publishes it by hand. When this is started by hand on
 # a branch, they are only made and tried.
 #
-# Never on each push: minutes on a Mac are dear. See `docs/RELEASING.md`.
+# Never on each push: minutes on a Mac are dear. See `docs/CONTRIBUTING.md`.
 name: Release
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
           if [ -n "$KEY" ]; then echo "has-key=yes" >> "$GITHUB_OUTPUT"
           else
             echo "::notice title=No package for Android::There is no secret ANDROID_KEY to sign it" \
-              "with. docs/RELEASING.md says how to make one."
+              "with. docs/CONTRIBUTING.md says how to make one."
           fi
         env:
           KEY: ${{ secrets.ANDROID_KEY }}

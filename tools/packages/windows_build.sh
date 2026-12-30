@@ -28,7 +28,7 @@ folder=work/release/$name
 rm -rf "$folder"
 mkdir -p "$folder"
 compile -d:packaged --app:gui --passL:"$PWD/work/windows.o" -o:"$folder/ChampyToo.exe" src/champytoo.nim
-$compiler-strip --strip-debug "$folder/ChampyToo.exe" # the names of routines stay, see `docs/RELEASING.md`
+$compiler-strip --strip-debug "$folder/ChampyToo.exe" # the names of routines stay, see `docs/CONTRIBUTING.md`
 sh tools/packages/licenses.sh "$folder/Licenses" work/sdl/windows
 cp /opt/windows/$compiler/share/mingw32/COPYING.MinGW-w64-runtime.txt "$folder/Licenses/MinGW-w64.txt"
 # The editor of Windows wants these ends of lines.

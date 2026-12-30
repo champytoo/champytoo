@@ -39,4 +39,4 @@ body:
     attributes:
       label: Saved game
       description: |
-        A game from shortly before helps a lot. The page for saved games in [Playing ChampyToo](https://github.com/champytoo/champytoo/blob/main/docs/PLAYING.md#saved-games) says where they are. Compress it to a `.zip` and drag that into this box.
+        A game from shortly before helps a lot. `Restore Game` on the first menu says in which folder it is. Compress it to a `.zip` and drag that into this box.

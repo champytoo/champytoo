@@ -317,7 +317,8 @@ method address(display: HostDisplay; message: Message; answers: Answers): Letter
   display.computer.memory.address(message, answers)
 
 method isTold(display: HostDisplay; message: Message): bool =
-  message.heading != "" or display.computer.memory.read(isSilentAt, uint8) == 0
+  message != noPrinter() and
+    (message.heading != "" or display.computer.memory.read(isSilentAt, uint8) == 0)
 
 method askForKey(display: HostDisplay; typed: string): TypedKey =
   display.computer.askForKey(typed)

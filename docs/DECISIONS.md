@@ -321,7 +321,7 @@ second way to read files. Google's store would not allow that, but the package i
 after ten seconds, has made its folder and has written no report, it could open a window and show the first menu. The
 folder is made after the window is open. Nobody sees whether the page looks right, so a person still has to play.
 
-**What is new stands in `docs/CHANGES.md` only.** The format for programs on Linux has a place for it too, but no way to
+**What is new stands in `CHANGES.md` only.** The format for programs on Linux has a place for it too, but no way to
 link to other documents, and few would find it there. So that file only has the address of the release.
 
 **The same rules on each system.** Compilers may round differently when they join a multiplication and an addition, so

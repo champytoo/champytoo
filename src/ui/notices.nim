@@ -14,6 +14,11 @@ func needsManager*(): Message =
   Message(heading: tr"Option Unavailable",
           text: tr"This option is only available when there are participating managers.")
 
+func noPrinter*(): Message =
+  ## What `Print` says, as nobody has a printer like that any more.
+  Message(heading: tr"Option Unavailable",
+          text: tr"ChampyToo cannot print. F12 on the keyboard saves a picture of the page.")
+
 func tellSaving*(name: string): Message =
   ## The game is being saved, which has this name.
   Message(heading: tr"Accessing Hard Disk", isLine: true,
@@ -21,17 +26,19 @@ func tellSaving*(name: string): Message =
 
 const reportsPage = "https://github.com/champytoo/champytoo/issues"
 
-func tellReport*(file, folder: string; wasStuck: bool): Message =
-  ## Something went wrong the last time, and there is a file about it.
+func tellReport*(file, folder: string; wasStuck, needsComputer: bool): Message =
+  ## Something went wrong the last time, and there is a file about it. Some devices hide its folder,
+  ## so that the player `needsComputer` to get there.
   let start =
     if wasStuck: tr("ChampyToo was still busy when you closed it the last time. If it was stuck, " &
                     "please report that.")
     else: tr("ChampyToo stopped because of an error. Please report it, so that it can be repaired.")
-  let advice = tr("Go to {page}, say what you did last, and send along the file {file}. It says " &
+  var advice = tr("Go to {page}, say what you did last, and send along the file {file}. It says " &
                   "where in the program that was. It also has your autosave, which often leads " &
                   "back to the error. Everybody can see what you send, also the names of your " &
                   "managers. >It is in this folder: >{folder}",
                   page = reportsPage, file = file, folder = folder)
+  if needsComputer: advice.add " >" & tr"Connect this device to a computer to get there."
   Message(heading: gameName, title: tr"Something Went Wrong", text: start & " >" & advice)
 
 # --- Senders ---

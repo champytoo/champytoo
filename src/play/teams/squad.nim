@@ -107,7 +107,7 @@ proc waitForClick(pages: TeamPages; squad: Squad): int =
           club.clickShirt(squad.findMember(result).get, display.wasRightButton)
         else: club.moveShirt(squad, result, target)
       if hasChanged: display.change(shirtsPage(display.lettering, world.game, squad))
-    elif result != ord(printButton): return # nobody has a printer like that any more
+    else: return
 
 func findReport(world: World; team: ClubId; opponent: Option[ClubId]): Option[int] =
   ## The report of the last match of a team this season, if wanted against one opponent.
@@ -172,7 +172,8 @@ proc follow(pages: TeamPages; squad: Squad; button: SquadButton) =
   of tablesButton: pages.showTables(team)
   of applyButton: pages.applyForJob(team)
   of oppositionButton: discard # as for names, its page has been shown already
-  of topicButton, printButton: discard # they lead to no other page
+  of printButton: pages.display.tell(noPrinter())
+  of topicButton: discard # it leads to no other page
 
 proc choosePhoto(pages: TeamPages; team: ClubId) =
   ## Put one of the team's photos behind the page. During a match there is one already.

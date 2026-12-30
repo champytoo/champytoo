@@ -4,7 +4,7 @@
     python3 tools/read_report.py REPORT PROGRAM [SAVE]
 
 REPORT is the .zip file that a player has sent, or a report out of it. PROGRAM has to be the one with exactly the
-version and the build that the report names: `docs/RELEASING.md` says how to get it out of its package. It can be one
+version and the build that the report names: `docs/CONTRIBUTING.md` says how to get it out of its package. It can be one
 for another system than this. `nm` lists its routines, which is there with a compiler or with `binutils`.
 
 SAVE is a new file for the autosave that came along, as a saved game that ChampyToo can restore.

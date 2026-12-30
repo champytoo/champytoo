@@ -258,7 +258,7 @@ proc mayReplaceAutosave*(display: Display; shelf: GameShelf; heading: string;
   display.confirm(warnOfLoss(heading, Slot(name: name)))
 
 proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
-         autosave = none(Slot)): Option[int] =
+         autosave = none(Slot); folder = ""): Option[int] =
   ## The target of what the player chooses, if they do. If there is only one it is taken without
   ## asking.
   let choices = slots.listChoices(onlyUsed)
@@ -271,7 +271,8 @@ proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
     pages.shown = countPages(choices.findIt(not slots[SlotNumber(it)].isUsed) + 1, slotsPerPage)
   var number = doneTarget
   while true:
-    display.show(slotsPage(display.lettering, title, slots, choices, pages, autosave))
+    display.show(slotsPage(display.lettering, title, slots, choices, pages, autosave,
+                           folder))
     number = display.ask
     if number notin [previousSlots, nextSlots]: break
     pages.shown = display.turnPage(pages.shown, pages.count, if number == nextSlots: 1 else: -1)
@@ -282,10 +283,10 @@ proc chooseSlot*(display: Display; slots: Slots; title: string;
   ## A slot, or none.
   display.ask(slots, title, onlyUsed).map(number => SlotNumber(number))
 
-proc chooseGame*(display: Display; slots: Slots; title: string;
-                 autosave: Option[Slot]): Option[SavedGame] =
+proc chooseGame*(display: Display; slots: Slots; title: string; autosave: Option[Slot];
+                 folder: string): Option[SavedGame] =
   ## A game to go on with, or none.
-  let number = display.ask(slots, title, onlyUsed = true, autosave)
+  let number = display.ask(slots, title, onlyUsed = true, autosave, folder)
   if number.isNone: none(SavedGame)
   elif number == some(autosaveTarget): some(SavedGame())
   else: some(SavedGame(slot: some(SlotNumber(number.get))))

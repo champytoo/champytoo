@@ -83,7 +83,8 @@ const
   leaguesArea = area(156, 160, 327, 221)
   leaguesMargin = 2
   leaguesNoteArea = area(20, 390, 601, 20)
-  autosaveNoteArea = area(20, 400, 601, 20)
+  (autosaveNoteArea, savedGamesArea) = (area(20, 398, 601, 20), area(20, 418, 601, 20))
+  mostOfSavedGames = 440 ## of the path of their folder
   leaguesInOrder* = [england, italy, spain, germany, france, scotland, netherlands, portugal,
                      belgium].complete ## of their buttons
   titleOrder = [england, scotland, italy, germany, france, spain, netherlands, belgium,
@@ -186,9 +187,10 @@ func listChoices*(slots: Slots; onlyUsed: bool): seq[int] =
   result = toSeq(1 .. countPages(last, slotsPerPage) * slotsPerPage)
 
 func slotsPage*(lettering: Lettering; title: string; slots: Slots; choices: seq[int];
-                pages: Pages; autosave = none(Slot)): Page =
+                pages: Pages; autosave = none(Slot); folder = ""): Page =
   ## One of the pages of these places for saved games. The first one has the autosave too, if there
-  ## is one. The target of each place is its number.
+  ## is one. The target of each place is its number. The page also tells the `folder` with the files
+  ## if it has one.
   var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
   func add(slot: Slot; number: int; notes: seq[string]) =
     let day = if slot.date.isSome: @[slot.date.get.shortDate] else: @[]
@@ -201,8 +203,14 @@ func slotsPage*(lettering: Lettering; title: string; slots: Slots; choices: seq[
                               else: none((int, int)))
   if autosave.isSome:
     result.writeCentered(autosaveNoteArea,
-                         [tr"The autosave is kept every five minutes, and when you quit."],
+                         [tr("The autosave is kept when you quit and every five minutes, but " &
+                             "not during a match.")],
                          style(small, white))
+  if folder != "":
+    result.writeCentered(savedGamesArea,
+                         [tr("The saved games are in {folder}",
+                             folder = lettering.endOf(folder, small, mostOfSavedGames))],
+                         style(small, silver))
   result.back = some(doneTarget)
 
 # --- Picking ---

@@ -2,8 +2,9 @@
 ## on where it is.
 ##
 ## A report says where in the program it happened, as numbers. To keep the names of all routines at
-## hand would make the game three times slower. `docs/RELEASING.md` says how to get names from them.
-## It says nothing about the player. So it never has a path, as folders are often named after them.
+## hand would make the game three times slower. `docs/CONTRIBUTING.md` says how to get names from
+## them. It says nothing about the player. So it never has a path, as folders are often named after
+## them.
 
 import std/[algorithm, monotimes, options, os, strutils, sugar, tables, times]
 import system/stacktraces
@@ -224,7 +225,8 @@ func toMessage(pack: ReportPack): Message =
   ## What the player should know about it.
   let (folder, file) = pack.path.splitPath
   const device = "/storage/emulated/0/" ## A computer that is connected does not show this part.
-  tellReport(file, folder.dup(removePrefix(device)), pack.wasStuck)
+  tellReport(file, folder.dup(removePrefix(device)), pack.wasStuck,
+             needsComputer = folder.startsWith(device))
 
 proc tellProblem*(problem: string; pack = none(ReportPack)) =
   ## Tell the player what is wrong when there is no window to do it in.
