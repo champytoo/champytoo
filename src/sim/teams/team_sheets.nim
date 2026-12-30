@@ -175,17 +175,26 @@ func drawLevel(contest: var Contest; side: MatchSide; player: Player; leader: in
   result -= (if player.isMadeUp: contest.random.below(50) else: player.findStrangeness(club))
   result = min(result, player.potential)
 
+func findLeader(contest: Contest; side: MatchSide): int =
+  ## How much the most influential of those who begin the match steadies the others.
+  result = 0
+  for shirt in 1 .. lineupSize:
+    if contest.clubOf(side).shirts[shirt].wearer.isNone: continue
+    result = max(result, contest.wearerOf(side, shirt).attributes[influence] - leadingInfluence)
+
 func findDayLevels(contest: var Contest; side: MatchSide) =
-  ## Work it out for everybody in the team, and see whether somebody is in goal. A leader steadies
-  ## himself and those whose shirts have higher numbers.
+  ## Work it out for everybody in the team, and see whether somebody is in goal. A leader among
+  ## those who begin steadies everybody, and one among the substitutes himself.
+  let isByNumber = leaderByNumber in contest.mistakes
   contest.team(side).hasGoalkeeper = false
-  var leader = 0
+  var leader = if isByNumber: 0 else: contest.findLeader(side)
   for shirt in 1 .. contest.lastShirt:
     if contest.isInGoal(side, shirt): contest.team(side).hasGoalkeeper = true
     if contest.clubOf(side).shirts[shirt].wearer.isNone: continue
     template player: untyped = contest.wearerOf(side, shirt)
-    leader = max(leader, player.attributes[influence] - leadingInfluence)
-    contest.team(side).appearances[shirt].ownLevel = contest.drawLevel(side, player, leader)
+    let steadier = max(leader, player.attributes[influence] - leadingInfluence)
+    if isByNumber: leader = steadier
+    contest.team(side).appearances[shirt].ownLevel = contest.drawLevel(side, player, steadier)
 
 proc prepare*(contest: var Contest; side: MatchSide) =
   ## Hand out the shirts, and work out how good the team is today with those who were named.

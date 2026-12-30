@@ -107,6 +107,7 @@ type
     oneSidedFreeKicks ## nobody shoots with a free kick from the right in front of the goal
     strangersAtHome ## only Asians feel at home in the team of their country
     penaltiesByDuel ## a penalty is harder or easier by what came before the foul
+    leaderByNumber ## a leader only steadies those whose shirts have higher numbers
   Contest* = object
     game*: Game
     match*: Match

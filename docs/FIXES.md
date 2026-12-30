@@ -1,6 +1,6 @@
 # Fixes
 
-**90 issues of the original are fixed so far.**
+**91 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -189,6 +189,11 @@ the controller and the options.
   original used the limit for things that come with experience. So a teenager got tired soon, and a man of 38
   lasted as long as ever. Now players of 34 or older end a match with about 75% of their condition, not 78%.
   `--keep-bug=stamina-by-experience` restores it.
+
+- ●●○ **A leader steadies the whole team.** When a player has much influence, the others are less likely to have a bad
+  day. The original went through the team from number 1 on, and only knew of him when it came to him. So a leader with
+  number 9 did nothing for the defenders and the goalkeeper. Now it does not matter which number he has.
+  `--keep-bug=leader-by-number` restores it.
 
 - ●●○ **Goalkeepers are marked down when a weak shot goes in.** That was the plan in the original too, but it compared
   the shot with a number that was ten times too large. So no shot was ever weak. A goalkeeper even got better

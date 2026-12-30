@@ -7,7 +7,7 @@ import helpers/[invented_worlds, suites]
 import sim/[players, teams]
 import sim/matches/[deliveries, fouls, pitch, shots]
 import sim/players/skills
-import sim/teams/formations
+import sim/teams/[formations, team_sheets]
 import sim/matches/contests
 
 # --- Balance ---
@@ -56,6 +56,23 @@ proc countPenaltyGoals(resistance: int; mistakes: set[OldMistake]): int =
   for _ in 1 .. tries: discard contest.takePenalty(homeSide, duel)
   contest.team(homeSide).goals
 
+proc steadyEveryone(contest: var Contest; leader: int) =
+  ## Make everybody at home so unsteady that only a leader helps, who wears this shirt.
+  for shirt in 1 .. lineupSize:
+    template player: untyped = contest.wearerOf(homeSide, shirt)
+    (player.attributes[consistency], player.attributes[influence]) = (1, 1)
+    (player.ability, player.potential) = (100, 200)
+  contest.wearerOf(homeSide, leader).attributes[influence] = mostSkill
+
+proc measureTeam(leader: int; mistakes: set[OldMistake]): int =
+  ## How good the first shirts are on many days, with a leader who wears this one.
+  var contest = newContest(mistakes)
+  contest.steadyEveryone(leader)
+  result = 0
+  for _ in 1 .. tries div 4:
+    contest.prepare(homeSide)
+    for shirt in 1 .. 5: result += contest.team(homeSide).appearances[shirt].ownLevel
+
 func countStrangers(game: Game; strangersAtHome: bool): int =
   ## How many first teams of countries think that their own players are from elsewhere?
   result = 0
@@ -85,6 +102,12 @@ suite "the balance of matches":
     let goals = [even, hopeless, wrapped].mapIt(
       countPenaltyGoals(it, {OldMistake.penaltiesByDuel}))
     check goals[0] > goals[1] and goals[2] > goals[1]
+
+  test "lets a leader steady everybody, whatever number he has":
+    const (first, last) = (1, lineupSize)
+    let all = {OldMistake.leaderByNumber}
+    check measureTeam(last, {}) > measureTeam(last, all)
+    check measureTeam(first, {}) == measureTeam(first, all)
 
   test "lets players feel at home in the team of their country":
     let contest = newContest({})

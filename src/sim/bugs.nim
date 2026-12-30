@@ -77,6 +77,7 @@ type Bug* = enum
   noNewYearsDay = "no-new-years-day"
   mixedUpPhotos = "mixed-up-photos"
   portugueseTitleCup = "portuguese-title-cup"
+  leaderByNumber = "leader-by-number"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 
