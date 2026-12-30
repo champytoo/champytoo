@@ -84,9 +84,9 @@ const
   clubs = 22 ## of the second division of France
   (win, draw) = (3, 1)
 
-proc beginSeason(kept: set[Bug]): World =
-  ## The first day of a season in France.
-  result = newInventedWorld({france})
+proc beginSeason(kept: set[Bug]; country = france): World =
+  ## The first day of a season in a country.
+  result = newInventedWorld({country})
   let organizer = result.newOrganizer(newQuietDisplay(readGameFonts().measure), newDoors(),
                                       kept)
   organizer.playToday
@@ -108,6 +108,16 @@ suite "the plans for a season":
       check world.countMatches(today, today.daysLater(365)) == clubs * (clubs - 1)
     check now.countMatches(pauseBegins, pauseEnds) == 0
     check before.countMatches(pauseBegins, pauseEnds) > 0
+
+  test "send four clubs down from the second divisions of Germany and Spain":
+    for (country, division) in {germany: germanSecond, spain: spanishSecond}:
+      for (kept, clubsDown) in {set[Bug]({}): 4, {fewRelegated}: 1}:
+        let world = beginSeason(kept, country)
+        let id = world.game.famous[division]
+        check world.campaigns[id].tables[0].goDown == clubsDown
+        let below = world.game.competitions[id].divisionBelow
+        check toSeq(world.game.clubs.ids).countIt(
+          world.game.clubs[it].division == some(below)) >= clubsDown # who take their places
 
   test "begin with the points that the Czech Republic has won":
     for (kept, points) in {set[Bug]({}): win + draw, {extraCzechPoints}: 2 * win + draw}:

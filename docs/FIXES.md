@@ -1,6 +1,6 @@
 # Fixes
 
-**85 issues of the original are fixed so far.**
+**86 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -351,6 +351,10 @@ the controller and the options.
 - ●●○ **The Czech Republic begins with four points.** The game starts in the middle of the qualifiers for the
   World Cup of 1998. The Czech Republic had won one match and drawn one by then, but the original gave them 7
   points. You only see this in a new game. `--keep-bug=extra-czech-points` restores it.
+
+- ●●○ **Four clubs go down from the second divisions of Germany and Spain.** That is how it was in 1997/98. In the
+  original only the last one went down, although four went down from the second divisions of France and Italy.
+  `--keep-bug=few-relegated` restores it.
 
 - ●●○ **France's second division has a break in winter.** Nobody should play there from 20 December to 8
   January. The original kept these days free for the first division twice, so the second one played on. In a

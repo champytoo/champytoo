@@ -73,6 +73,7 @@ type Bug* = enum
   forgottenLeagues = "forgotten-leagues"
   changedByLooking = "changed-by-looking"
   penaltiesByDuel = "penalties-by-duel"
+  fewRelegated = "few-relegated"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

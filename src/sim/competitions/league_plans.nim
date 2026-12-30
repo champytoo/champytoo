@@ -66,7 +66,7 @@ const
                goDown: 3, pause: some(germanPause), pausing: @[germanFirst],
                dayChoice: offSaturdays),
     LeaguePlan(division: germanSecond, country: germany, first: on(12, 8), last: on(18, 5),
-               goUp: 3, goDown: 1, pause: some(germanPause), pausing: @[germanSecond]),
+               goUp: 3, goDown: 4, pause: some(germanPause), pausing: @[germanSecond]),
     LeaguePlan(division: frenchFirst, country: france, first: on(10, 8), last: on(1, 6),
                goDown: 3, pause: some(frenchPause), pausing: @[frenchFirst],
                dayChoice: offSaturdays),
@@ -81,7 +81,7 @@ const
                goDown: 4, pause: some(spanishPause), pausing: @[spanishFirst, spanishSecond],
                leftForLater: {relegations, closing}),
     LeaguePlan(division: spanishSecond, country: spain, first: on(17, 8), last: on(24, 5),
-               goUp: 4, goDown: 1, leftForLater: {promotions, lostHopes, closing}),
+               goUp: 4, goDown: 4, leftForLater: {promotions, lostHopes, closing}),
     LeaguePlan(division: dutchFirst, country: netherlands, first: on(20, 8), last: on(5, 5),
                playToStay: 2, goDown: 1, pause: some(lowlandPause), pausing: @[dutchFirst]),
     LeaguePlan(division: dutchSecond, country: netherlands, first: on(20, 8), last: on(5, 5),
@@ -107,7 +107,8 @@ func hasPlan*(division: FamousCompetition): bool = plans.anyIt(it.division == di
 
 func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeaguePlan =
   ## How a league is played in the season that begins in a year. With `noFrenchBreak` the second
-  ## division of France only keeps the first one from playing in winter.
+  ## division of France only keeps the first one from playing in winter. With `fewRelegated` only
+  ## one club goes down from the second divisions of Germany and Spain.
   let known = plans.filterIt(it.division == division)
   if known.len == 0: raise newException(KeyError, $division & " is no league")
   result = known[0]
@@ -120,6 +121,8 @@ func planFor*(division: FamousCompetition; season: int; kept: set[Bug]): LeagueP
       result.last = if division == italianFirst: on(7, 6) else: on(14, 6)
   of frenchSecond:
     if noFrenchBreak in kept: result.pausing = @[frenchFirst]
+  of germanSecond, spanishSecond:
+    if fewRelegated in kept: result.goDown = 1
   else: discard
 
 # --- League rounds ---
