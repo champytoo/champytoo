@@ -79,6 +79,23 @@ proc newShader(device: GPUDevice; program: CompiledProgram): GPUShader =
     num_samplers: 1, num_uniform_buffers: uint32(program.hasSettings))
   createGPUShader(device, addr description)
 
+proc canDraw(renderer: Renderer; state: GPURenderState): bool =
+  ## Does the graphics card take a program together with SDL's own? That only shows when something
+  ## is drawn. If it does not, SDL leaves an error but goes on, and the window would stay black.
+  let (picture, target) = (newTexture(renderer, 1, 1),
+                           newTexture(renderer, 1, 1, TEXTUREACCESS_TARGET))
+  let before = getRenderTarget(renderer)
+  ensure setRenderTarget(renderer, target)
+  ensure setGPURenderState(renderer, state)
+  ensure renderTexture(renderer, picture, nil, nil)
+  ensure setGPURenderState(renderer, nil)
+  discard clearError()
+  ensure flushRenderer(renderer)
+  result = $getError() == ""
+  ensure setRenderTarget(renderer, before)
+  destroyTexture(target)
+  destroyTexture(picture)
+
 proc newGraphicsProgram*(renderer: Renderer; program: CompiledProgram): GraphicsProgram =
   ## It does nothing if the graphics card does not take it.
   result = GraphicsProgram(renderer: renderer)
@@ -88,6 +105,9 @@ proc newGraphicsProgram*(renderer: Renderer; program: CompiledProgram): Graphics
   if result.shader == nil: return
   var description = GPURenderStateCreateInfo(fragment_shader: result.shader)
   result.state = createGPURenderState(renderer, addr description)
+  if result.state != nil and not renderer.canDraw(result.state):
+    destroyGPURenderState(result.state)
+    result.state = nil
 
 func works*(program: GraphicsProgram): bool = program.state != nil
 

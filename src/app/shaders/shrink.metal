@@ -10,7 +10,7 @@ struct main0_out
 
 struct main0_in
 {
-    float2 in_var_TEXCOORD0 [[user(locn1)]];
+    float2 in_var_TEXCOORD1 [[user(locn1)]];
 };
 
 fragment main0_out main0(main0_in in [[stage_in]], texture2d<float> picture [[texture(0)]])
@@ -18,9 +18,9 @@ fragment main0_out main0(main0_in in [[stage_in]], texture2d<float> picture [[te
     main0_out out = {};
     uint2 _54 = uint2(picture.get_width(), picture.get_height());
     float2 _59 = float2(float(_54.x), float(_54.y));
-    float2 _60 = fwidth(in.in_var_TEXCOORD0);
+    float2 _60 = fwidth(in.in_var_TEXCOORD1);
     float2 _62 = precise::max(_60 * _59, float2(9.9999997473787516355514526367188e-05));
-    float2 _65 = (in.in_var_TEXCOORD0 * _59) - (_62 * float2(0.5));
+    float2 _65 = (in.in_var_TEXCOORD1 * _59) - (_62 * float2(0.5));
     float2 _66 = _65 + _62;
     float _71;
     float3 _74;

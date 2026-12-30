@@ -21,7 +21,7 @@ struct main0_out
 
 struct main0_in
 {
-    float2 in_var_TEXCOORD0 [[user(locn1)]];
+    float2 in_var_TEXCOORD1 [[user(locn1)]];
 };
 
 fragment main0_out main0(main0_in in [[stage_in]], constant type_Settings& Settings [[buffer(0)]], texture2d<float> picture [[texture(0)]])
@@ -29,7 +29,7 @@ fragment main0_out main0(main0_in in [[stage_in]], constant type_Settings& Setti
     main0_out out = {};
     uint2 _100 = uint2(picture.get_width(), picture.get_height());
     float2 _105 = float2(float(_100.x), float(_100.y));
-    int2 _107 = int2(in.in_var_TEXCOORD0 * _105);
+    int2 _107 = int2(in.in_var_TEXCOORD1 * _105);
     float _113 = 1.0 - smoothstep(Settings.edge * (-0.5), Settings.edge * 0.5, 0.5);
     float3 _115;
     _115 = float3(0.0);

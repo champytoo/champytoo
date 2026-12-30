@@ -1,9 +1,11 @@
 // What the programs here have in common: how much light a stored number stands for, and what SDL's
 // "gpu" renderer gives to a program that draws a picture.
 
+// Direct3D goes by the names behind the colons, and draws nothing if they are not the same as in SDL's
+// own compiled program. SDL's source has others, `COLOR0` and `TEXCOORD0`, as its tool renames them.
 struct Place {
-  [[vk::location(0)]] float4 color : COLOR0;
-  [[vk::location(1)]] float2 inPicture : TEXCOORD0; // from 0 to 1, across and down
+  [[vk::location(0)]] float4 color : TEXCOORD0;
+  [[vk::location(1)]] float2 inPicture : TEXCOORD1; // from 0 to 1, across and down
 };
 
 Texture2D picture : register(t0, space2);

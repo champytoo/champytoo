@@ -67,6 +67,10 @@ suite "a picture that is shown smaller":
   let isPossible = renderer != nil and renderer.canMixLight
   let painted = light(letters.red) / 4
 
+  test "is made by the graphics card wherever SDL can use one":
+    if renderer == nil: skip()
+    else: check isPossible
+
   test "keeps the light of thin lines":
     if not isPossible: skip()
     else: check abs(renderer.shrink.light - painted) < 0.002
@@ -201,6 +205,10 @@ suite "the picture on a CRT monitor":
       for x in 0 ..< across: sum += light(surface.greenAt(area.left + 200 + x, area.top + 180 + y))
     destroySurface(surface)
     sum / float(across * down) / light(shade)
+
+  test "is made by the graphics card wherever SDL can use one":
+    if renderer == nil: skip()
+    else: check screen.works
 
   test "is scaled as without effects":
     if not screen.works: skip()
