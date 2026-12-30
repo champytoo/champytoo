@@ -4,7 +4,7 @@ import std/[options, sequtils, strutils, times]
 import ../../io/[comments_file, game_files]
 import ../../sim/matches/[contests, course, matches]
 import ../../ui/[comments, display, languages, page_parts, running_match]
-import ../../world/worlds
+import ../../world/[guests, worlds]
 import ../teams/team_pages
 import match_report, match_sounds, tactics
 
@@ -79,16 +79,18 @@ const
 
 proc drawAll(show: MatchShow; isKickOff = false) =
   ## Show the page as the match stands now.
-  let game = show.pages.readGame(show.pages.world.current.match.teams[homeSide].club.get)
+  let world = show.pages.world
   show.pages.ratePlayers
   let report = show.pages.readReport
+  let home = report.match.teams[homeSide].club.get
   template lettering: untyped = show.display.lettering
-  let page = runningPage(lettering, game, report, show.pressure, isKickOff, show.leavesTraces)
+  let page = world.withTeam(home, runningPage(lettering, world.game, report, show.pressure,
+                                              isKickOff, show.leavesTraces))
   show.display.show(page)
   show.noteEnds = none(Duration)
   if isKickOff:
     while show.display.ask != doneTarget: show.display.show(page) # after the page of a player
-    show.display.change(playPage(lettering, game, report.match))
+    show.display.change(world.withTeam(home, playPage(lettering, world.game, report.match)))
   show.display.finish
 
 proc speedUp(show: MatchShow): int =

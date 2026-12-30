@@ -4,6 +4,7 @@ import std/options
 import ../../sim/[games, teams]
 import ../../sim/matches/matches
 import ../../ui/[display, languages, match_report, names, page_parts, pictures]
+import ../../world/guests
 import ../teams/team_pages
 import ../doors
 import tactics
@@ -35,30 +36,30 @@ proc waitForChoice(display: Display; view: ReportView): int =
       chosen = target
   chosen.get
 
-proc openTactics(pages: TeamPages; game: Game; match: Match; side: MatchSide) =
+proc openTactics(pages: TeamPages; match: Match; side: MatchSide) =
   ## Show the tactics of a team during the match. Only a person may change them.
   let team = match.teams[side].club.get
-  if game.isLedByHuman(team):
+  if pages.world.game.isLedByHuman(team):
     pages.changeTeam(side)
     pages.ratePlayers
   else: pages.showTactics(TacticsRequest(team: team, side: side))
 
 proc showReport(pages: TeamPages; title: string) =
   ## Show the match that is remembered now. The title says which part of it is over.
-  let display = pages.display
+  let (world, display) = (pages.world, pages.display)
   var view = ratingsView
   while true:
     let report = pages.readReport
-    let game = pages.readGame(report.match.teams[homeSide].club.get)
-    display.show(reportPage(display.lettering, game, report, view, title))
-    if game.isRunning(report.match): display.waitForRelease
+    display.show(world.withTeam(report.match.teams[homeSide].club.get,
+                                reportPage(display.lettering, world.game, report, view, title)))
+    if world.game.isRunning(report.match): display.waitForRelease
     let choice = display.waitForChoice(view)
     if choice == doneTarget: return
     elif choice in 0 .. ord(high(ReportView)): view = ReportView.clicked(choice)
     else:
       for side, target in tacticsTargets:
         if choice == target:
-          display.visit: pages.openTactics(game, report.match, side)
+          display.visit: pages.openTactics(report.match, side)
 
 proc showMatch*(pages: TeamPages; title: string) =
   ## The same with the ground behind it.

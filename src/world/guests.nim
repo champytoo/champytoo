@@ -38,6 +38,23 @@ func seatTeam*(world: World; game: var Game; team: ClubId) =
   for shirt in game.clubs[team].shirts:
     if shirt.wearer.isSome: world.seatPlayer(game, shirt.wearer.get)
 
+template withSeats(world: World; seat, action: untyped): untyped =
+  world.needGame
+  let count = world.game.players.len
+  try:
+    seat
+    action
+  finally: world.game.players.items.setLen(count)
+
+template withPlayer*(world: World; player: PlayerId; action: untyped): untyped =
+  ## Do something with a player who may be made up, for which he has to be in the list. Nobody may
+  ## be asked anything meanwhile. A copy of the game would do too, but all players take much room.
+  world.withSeats(world.seatPlayer(world.game, player), action)
+
+template withTeam*(world: World; team: ClubId; action: untyped): untyped =
+  ## The same with all who wear the shirts of a team.
+  world.withSeats(world.seatTeam(world.game, team), action)
+
 func toKnownName*(name: SharedName): KnownName =
   ## A name of the book, as the rules for new names want it.
   let kind = case name.holder

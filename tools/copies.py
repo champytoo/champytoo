@@ -14,12 +14,7 @@ from pathlib import Path
 
 CACHE = Path(__file__).resolve().parent.parent / 'work/nimcache'
 BIG = {'Game', 'Market', 'World'}
-ALLOWED = {
-    # It reads a game to keep it.
-    'src/play/teams/team_pages.nim: readGame',
-    # Only for a player who is in no list yet: he gets a place in the copy.
-    'src/play/teams/opened_pages.nim: draw',
-}
+ALLOWED = set()
 ADVICE = """
 Such a copy takes long. If a routine within the one named here uses the game, make it a template, or a
 routine of its own that the game is given to. If it is `let game = ...`, write `template game: untyped`.
@@ -96,14 +91,14 @@ def main():
     program = sys.argv[1] if len(sys.argv) > 1 else 'all_tests'
     calls, copied, holders = read_calls(program)
     big = {copier for copier, kind in copied.items() if kind in BIG}
-    if not big:
-        sys.exit(f'{program} has nothing that copies a game: does this script still know the C code?')
+    if not copied:
+        sys.exit(f'{program} has nothing that copies: does this script still know the C code?')
     while more := {copier for copier in copied if calls[copier] & big} - big:
         big |= more   # what has a game in it
     found = {readable(routine) for routine, used in calls.items()
              if used & big and routine not in copied}
     found = {routine for routine in found if routine.startswith('src/')}
-    if not found:
+    if not any(readable(routine).startswith('src/') for routine in calls):
         sys.exit(f'{program} has no routine of src/: is it compiled from a folder beside that?')
     held = {readable(routine) for routine in holders}
     held = {routine for routine in held if routine.startswith(RULES)}

@@ -5,7 +5,7 @@ import ../../sim/[games, teams]
 import ../../sim/matches/[match_plans, matches]
 import ../../sim/teams/lineups
 import ../../ui/[display, languages, names, page_parts, tactics, wording]
-import ../../world/[player_facts, worlds]
+import ../../world/[guests, player_facts, worlds]
 import ../teams/team_pages
 
 type
@@ -28,8 +28,9 @@ func shirtRange(first: int): Slice[int] = first .. first + shirtCount - 1
 
 func placeRange(): Slice[int] = placeTarget .. placeTarget + lastPlace
 
-proc prepare(pages: TeamPages; game: Game; session: Session): Tactics =
+proc prepare(pages: TeamPages; session: Session): Tactics =
   ## All that the page shows.
+  template game: untyped = pages.world.game
   let (request, match) = (session.request, pages.world.current.match)
   let substitutes =
     if match.competition.isSome: game.competitions[match.competition.get].substitutes else: 0
@@ -76,11 +77,13 @@ proc movePlayer(display: Display; tactics: var Tactics; session: var Session; pi
     tactics.lineup.movePlayer(number, place)
     session.formation = none(int)
 
-func describePlayer(game: Game; lineup: Lineup; number: int): string =
+func describePlayer(world: World; tactics: Tactics; number: int): string =
   ## The number and name of a player, as a message names him.
-  $number & " " & describeWearer(lineup.club, game.players, number, lineup.shirtsInUse)
+  let lineup = tactics.lineup
+  world.withTeam(tactics.team):
+    $number & " " & describeWearer(lineup.club, world.game.players, number, lineup.shirtsInUse)
 
-proc bringOn(display: Display; game: Game; tactics: var Tactics; session: var Session;
+proc bringOn(display: Display; world: World; tactics: var Tactics; session: var Session;
              picked: int): bool =
   ## Bring on the player whose shirt is dragged onto that of another, or the other way round. True
   ## if the page has to be shown again.
@@ -94,11 +97,11 @@ proc bringOn(display: Display; game: Game; tactics: var Tactics; session: var Se
   let players = target.get.sortOut
   if players.isNone: return false
   let (coming, leaving) = players.get
-  template competition: untyped = game.competitions[tactics.match.competition.get]
+  template competition: untyped = world.game.competitions[tactics.match.competition.get]
   if tactics.match.teams[tactics.side].canSubstitute(competition):
     tactics.match.substitute(tactics.side, tactics.lineup.club, coming, leaving)
-    session.comingOn.add game.describePlayer(tactics.lineup, coming)
-    session.goingOff.add game.describePlayer(tactics.lineup, leaving)
+    session.comingOn.add world.describePlayer(tactics, coming)
+    session.goingOff.add world.describePlayer(tactics, leaving)
   else:
     display.tell(Message(team: tactics.team, title: tr"Maximum Subs",
       text: trCount(competition.mostSubstitutions,
@@ -107,7 +110,7 @@ proc bringOn(display: Display; game: Game; tactics: var Tactics; session: var Se
         number = numberWord(competition.mostSubstitutions), competition = competition.name)))
   true
 
-proc drag(display: Display; game: Game; tactics: var Tactics; session: var Session;
+proc drag(display: Display; world: World; tactics: var Tactics; session: var Session;
           picked: int): bool =
   ## Do what dragging this target means. True if the page has to be shown again.
   for duty, first in dutyTargets:
@@ -117,7 +120,7 @@ proc drag(display: Display; game: Game; tactics: var Tactics; session: var Sessi
   if picked in shirtRange(playerTarget):
     display.movePlayer(tactics, session, picked)
     true
-  else: display.bringOn(game, tactics, session, picked)
+  else: display.bringOn(world, tactics, session, picked)
 
 proc undo(pages: TeamPages; session: var Session) =
   ## Bring back what the page began with.
@@ -137,14 +140,14 @@ proc showRules(pages: TeamPages; fixture: Fixture) =
   pages.display.tell(Message(competition: some(fixture.competition), title: tr"Match Rules",
                              text: rules))
 
-proc useButton(pages: TeamPages; game: Game; tactics: var Tactics; session: var Session;
-               number: int): bool =
+proc useButton(pages: TeamPages; tactics: var Tactics; session: var Session; number: int): bool =
   ## Do what a click on one of the buttons means. True if that changes something to store.
   template club: untyped = tactics.lineup.club
   case number
   of formationTarget:
     let formation = pages.display.turn(tactics.formation.get(-1), allFormations.len)
-    tactics.lineup.useFormation(formation, game.players)
+    pages.world.withTeam(tactics.team):
+      tactics.lineup.useFormation(formation, pages.world.game.players)
     session.formation = some(formation)
     return true
   of styleTarget:
@@ -155,16 +158,15 @@ proc useButton(pages: TeamPages; game: Game; tactics: var Tactics; session: var 
   else: discard # the button to leave, or a name, whose page has been shown already
   false
 
-proc waitForChange(pages: TeamPages; game: Game; tactics: var Tactics; session: var Session):
-    int =
+proc waitForChange(pages: TeamPages; tactics: var Tactics; session: var Session): int =
   ## Wait until something was clicked or dragged so that the page has to be shown again. Returns the
   ## number of the target.
   let display = pages.display
   while true:
     result = display.ask
     let isDragged = display.isDraggable(result)
-    let hasChanged = if isDragged: display.drag(game, tactics, session, result)
-                     else: pages.useButton(game, tactics, session, result)
+    let hasChanged = if isDragged: display.drag(pages.world, tactics, session, result)
+                     else: pages.useButton(tactics, session, result)
     if hasChanged:
       pages.world.game.clubs[tactics.team] = tactics.lineup.club
       if tactics.lineup.appearances.isSome: pages.world.current.match = tactics.match
@@ -187,9 +189,8 @@ proc showTactics*(pages: TeamPages; request: TacticsRequest) =
   if world.game.isLedByHuman(team): world.game.clubs[team].nameTakers(request.isShootout)
   var number = -1
   while number != doneTarget:
-    let now = pages.readGame(team)
-    var tactics = pages.prepare(now, session)
+    var tactics = pages.prepare(session)
     session.formation = tactics.formation
-    display.show(tacticsPage(display.lettering, now, tactics))
-    number = pages.waitForChange(now, tactics, session)
+    display.show(world.withTeam(team, tacticsPage(display.lettering, world.game, tactics)))
+    number = pages.waitForChange(tactics, session)
   pages.confirmSubstitutions(session)

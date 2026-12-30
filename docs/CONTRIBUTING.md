@@ -348,7 +348,8 @@ Nim copies data where other languages share it. That prevents many mistakes, but
 `tools/copies.py` and `tools/lent.py` find the following cases. If one of them names your code, this is what to do.
 
 - **Do not copy the whole game.** If a routine within another routine uses the game, it takes a copy along each time.
-  Make the inner one a template, or give it only what it needs.
+  Make the inner one a template, or give it only what it needs. If a page is about players who are made up for a match,
+  use `withTeam` or `withPlayer` of `src/world/guests.nim`: they are in the list of players for that moment.
 - **Do not copy a player or a club only to read it,** in `src/sim/` and `src/world/`. `let player = game.players[id]`
   makes a copy, even with `{.cursor.}`. `for id, player in` a plain `seq` makes one too. Write
   `template player: untyped = game.players[id]` instead. A copy is right if you change it, or if it has to stay as it

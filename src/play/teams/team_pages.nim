@@ -36,11 +36,6 @@ func mistakes*(pages: TeamPages): set[OldMistake] =
   for mistake, bug in bugsInMatches:
     if bug in pages.kept: result.incl mistake
 
-proc readGame*(pages: TeamPages; team: ClubId): Game =
-  ## The game as it is now, with the players who are made up for this team.
-  result = pages.world.game
-  pages.world.seatTeam(result, team)
-
 proc readReport*(pages: TeamPages): MatchReport =
   ## The match that is played, with all that is said about it. Those who have left the game since
   ## then have no page any more.

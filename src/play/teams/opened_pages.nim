@@ -56,10 +56,7 @@ proc start(pages: TeamPages; action: PlayerAction; player: PlayerId) =
 
 proc draw(world: World; lettering: Lettering; view: PlayerView): Page =
   ## His page, even if he is only made up and in no list.
-  if not world.isGuest(view.player): return playerPage(lettering, world.game, view)
-  var game = world.game
-  world.seatPlayer(game, view.player)
-  playerPage(lettering, game, view)
+  world.withPlayer(view.player): playerPage(lettering, world.game, view)
 
 proc showPlayer*(pages: TeamPages; player: PlayerId) =
   ## Show his page. With the bugs of the original a mood can lack its name, and a career that fills

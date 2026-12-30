@@ -110,12 +110,10 @@ func findGrief(world: World; id: PlayerId; kept: set[Bug]): Option[Complaint] =
 
 func estimateValue*(world: World; id: PlayerId; kept: set[Bug]): float =
   ## What a player is worth, in pounds.
-  let count = world.game.players.len
-  if world.isGuest(id): world.game.seat(world.findGuest(id))
-  world.withMarket(market):
-    market.kept = kept
-    result = market.estimateWorth(id, asked, none(ClubId), world.random)
-  world.game.players.items.setLen(count)
+  world.withPlayer(id):
+    world.withMarket(market):
+      market.kept = kept
+      result = market.estimateWorth(id, asked, none(ClubId), world.random)
 
 func readTransferNews*(world: World; id: PlayerId; kept: set[Bug]): TransferNews =
   ## Who wants a player, and whether he wants to stay.
