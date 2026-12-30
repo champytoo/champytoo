@@ -14,7 +14,7 @@ import team_pages
 
 const
   duringDragging = DragRanges(stopped: shirtTarget .. doneTarget, # nothing is dropped there
-                              goals: toSeq(shirtBoxTarget ..< nameTarget))
+                              goals: listShirtBoxes())
   seasonStart = (month: 7, day: 15) ## no match of the season is before it
 
 proc listMembers*(world: World; team: ClubId; topic = low(SquadTopic);
@@ -71,11 +71,6 @@ proc prepare(pages: TeamPages; team: ClubId; topic: SquadTopic): Squad =
   for member in result.members:
     result.notices.add pages.findNotice(member, result, isPlayingSoon)
 
-func findMember(squad: Squad; target: int): Option[PlayerId] =
-  ## The player whose number or name has this target.
-  let place = target - (if target >= nameTarget: nameTarget else: shirtBoxTarget)
-  if place < squad.members.len: some(squad.members[place].id) else: none(PlayerId)
-
 func clickShirt(club: var Club; player: PlayerId; isRight: bool): bool =
   ## Give a player without a number the lowest free one, with the right button that of a substitute.
   ## That button also takes a number away. True if that changed anything.
@@ -90,13 +85,12 @@ func clickShirt(club: var Club; player: PlayerId; isRight: bool): bool =
 func moveShirt(club: var Club; squad: Squad; picked: int; target: Option[int]): bool =
   ## Do what dragging one target onto another means. True if that changed anything. A number that is
   ## dragged away from its player is free again.
-  let isFromList = picked < shirtTarget
-  let number = if isFromList: club.findShirt(squad.findMember(picked).get)
-               else: some(picked - shirtTarget + 1)
+  let owner = squad.findMember(picked) # none if it is one of the numbers at the right
+  let number = if owner.isSome: club.findShirt(owner.get) else: some(picked - shirtTarget + 1)
   let player = if target.isSome: squad.findMember(target.get) else: none(PlayerId)
   if number.isNone: return false
   if player.isSome: club.giveShirt(number.get, player.get)
-  elif isFromList and target.isNone: club.shirts[number.get].wearer = none(PlayerId)
+  elif owner.isSome and target.isNone: club.shirts[number.get].wearer = none(PlayerId)
   else: return false
   true
 
@@ -198,4 +192,5 @@ proc showSquad*(pages: TeamPages; team: ClubId) =
     if number == doneTarget: return
     elif number == ord(topicButton):
       topic = topic.turned(if display.wasLeftHalf: -1 else: 1)
-    elif number > ord(topicButton): pages.follow(squad, SquadButton.clicked(number))
+    elif number in ord(generalButton) .. ord(high(SquadButton)):
+      pages.follow(squad, SquadButton.clicked(number))

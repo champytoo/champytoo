@@ -1,7 +1,7 @@
 ## The page of a team: its players, their shirts, and the ways to its other pages.
 
-import std/options
-import ../sim/[games, teams]
+import std/[options, sequtils]
+import ../sim/[clubs, games, teams]
 import ../sim/matches/matches
 import ../sim/teams/[availability, lineups, squads]
 import languages, names, page, page_parts, wording
@@ -35,7 +35,10 @@ const
   nameTarget* = 32
   shirtTarget* = 64
 
-  rows = 16
+  usualRows = 16
+  usualMembers = 2 * usualRows ## The original has room and targets for no more, though a squad can
+                               ## have some.
+  (lateShirtBoxTarget, lateNameTarget) = (110, 120) ## of those after them
   listArea = area(10, 99, 589, 312)
   listMargin = 2
   rowWeights = [10, 7, 48, 24] ## of the parts of a row
@@ -88,11 +91,28 @@ func noticeColors(notice: Notice): Colors =
   of bidMade, wanted, listed, askedToLeave, offeredForLoan, contractEnding, unhappy:
     Colors(text: softYellow, background: darkGray)
 
+func shirtBoxOf(place: int): int =
+  ## The target of the shirt number beside a player of the list, whose places count from 0.
+  place + (if place < usualMembers: shirtBoxTarget else: lateShirtBoxTarget - usualMembers)
+
+func nameOf(place: int): int =
+  ## The target of his name.
+  place + (if place < usualMembers: nameTarget else: lateNameTarget - usualMembers)
+
+func listShirtBoxes*(): seq[int] = toSeq(0 ..< mostSquadPlayers).map(shirtBoxOf)
+  ## All targets that a shirt number can be dropped on.
+
+func findMember*(squad: Squad; target: int): Option[PlayerId] =
+  ## The player whose shirt number or name has this target.
+  for place, member in squad.members:
+    if target in [place.shirtBoxOf, place.nameOf]: return some(member.id)
+  none(PlayerId)
+
 func memberRows(count: int): seq[MemberRow] =
   ## Where each of so many players is in the list: half of them at the left, half at the right.
   let across = listArea.inside(listMargin).across.split(@rowWeights & @rowWeights)
-  let down = listArea.inside(listMargin).down.split(rows)
   let leftCount = (count + 1) div 2
+  let down = listArea.inside(listMargin).down.split(max(usualRows, leftCount))
   result = @[]
   for i in 0 ..< count:
     let (first, row) = if i < leftCount: (0, down[i])
@@ -117,7 +137,7 @@ func addShirts(page: var Page; game: Game; squad: Squad) =
     let shirt = club.findShirt(squad.members[i].id)
     let color = if shirt.isNone: black elif shirt.get <= lineupSize: white else: gold
     page.addShirtBox(row.shirt, (if shirt.isSome: $shirt.get else: "---"), style(small, color),
-                     box(darkBlue), target(shirtBoxTarget + i))
+                     box(darkBlue), target(i.shirtBoxOf))
   for i, area in shirtsArea.rows(shirtCount):
     let number = i + 1
     let color = if club.shirts[number].wearer.isSome: darkCyan else: cyan
@@ -161,7 +181,7 @@ func addMembers(page: var Page; game: Game; squad: Squad) =
       let notice = squad.notices[i].get
       page.addTextBox(row.notice, notice.mark,
                       style(tiny, notice.noticeColors.text), box(notice.noticeColors.background))
-    page.addTarget(nameTarget + i, row.name, player = some(member.id))
+    page.addTarget(i.nameOf, row.name, player = some(member.id))
     page.writeLeft(row.name, " " & (if member.player.isMarked: "*" else: "") &
                    member.player.shortName, style(large, game.nameColor(squad.team, member)))
     page.writeLeft(row.fact, member.describeFact(squad.topic), style(small, gold))

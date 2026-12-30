@@ -11,7 +11,7 @@ import play/transfers/[search, transfers]
 import sim/[clubs, games, players, random]
 import sim/players/careers
 import sim/matches/matches
-import sim/teams/[lineups, squads]
+import sim/teams/[availability, lineups, squads]
 import sim/transfers/[deals, transfers]
 import ui/[controls, display, game_options, lettering, letters, list_pages, menus, page,
            page_parts, player, squad]
@@ -134,6 +134,24 @@ proc findGoals(picked: int): seq[int] =
       clicker.clicked.add picked
       clicker.pickUp(picked))
   goals[]
+
+suite "the page of a squad":
+  test "has room for as many as a squad can hold":
+    let world = newWorld()
+    let team = world.clubsOf(englishPremier)[0]
+    world.letJoin(team)
+    for id in world.game.players.ids:
+      if world.game.players[id].isMadeUp: continue
+      world.game.enterSquad(team, id)
+    let members = world.listMembers(team)
+    let squad = Squad(team: team, members: members,
+                      notices: newSeq[Option[Notice]](members.len))
+    let page = squadPage(readGameFonts().measure, world.game, squad)
+    let numbers = page.targets.mapIt(it.number)
+    check members.len == mostSquadPlayers
+    check numbers.deduplicate.len == numbers.len
+    for member in members: # his number, and his name
+      check numbers.countIt(squad.findMember(it) == some(member.id)) == 2
 
 proc findStart(page: Page): int =
   ## What is selected on a new page for whoever plays without a mouse.
