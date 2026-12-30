@@ -143,17 +143,24 @@ type
     thread: Thread[FileTask]
     problems: Table[string, string] ## of the files whose last try went wrong, by their paths
 
+proc tryToWrite(task: FileTask) =
+  task.problem = ""
+  try:
+    replaceFile(task.path, task.makeParts())
+    task.makeParts = nil # so that nothing keeps the data any longer
+  except IOError, OSError: task.problem = getCurrentExceptionMsg()
+
 proc work(task: FileTask) {.thread.} =
   if task.prepare != nil: task.prepare()
-  try: replaceFile(task.path, task.makeParts())
-  except IOError, OSError: task.problem = getCurrentExceptionMsg()
-  task.makeParts = nil # so that nothing keeps the data any longer
+  task.tryToWrite
 
 proc finish*(writer: var FileWriter) =
-  ## Wait until the last file is written.
+  ## Wait until the last file is written. If that went wrong, try it once more, as the reason may be
+  ## gone by now: another program may have used the file.
   if writer.task == nil: return
   joinThread(writer.thread)
   let task = move writer.task
+  if task.problem != "": task.tryToWrite
   if task.problem == "": writer.problems.del(task.path)
   else: writer.problems[task.path] = task.problem
 

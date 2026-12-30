@@ -88,14 +88,16 @@ jobs:
           name: tests-for-windows
           path: work
       - name: The tests that need nothing of the original
-        shell: bash
-        # They look for their recordings where they were compiled, which was in /build.
+        shell: pwsh
+        # They look for their recordings where they were compiled, which was in /build. They do not run in Bash, because
+        # it lets its programs see folders that are hidden from them.
         run: |
-          mkdir /c/build
-          cp -r tests /c/build/
-          cp work/free_tests.exe /c/build/
-          cd /c/build
-          ./free_tests.exe
+          mkdir C:/build
+          cp -Recurse tests C:/build/
+          cp work/free_tests.exe C:/build/
+          cd C:/build
+          # PowerShell does not wait for a program with windows by itself.
+          exit (Start-Process ./free_tests.exe -NoNewWindow -Wait -PassThru).ExitCode
         env:
           CM9798: no-game
           SDL_VIDEO_DRIVER: dummy

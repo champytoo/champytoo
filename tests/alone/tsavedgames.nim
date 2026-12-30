@@ -3,6 +3,7 @@
 import std/[deques, options, os, sequtils, strutils, times]
 import helpers/[differences, invented_worlds, own_games, suites]
 import app/exchange
+import io/sealed_files
 import play/menus/game_shelf
 import sim/[calendar, football_year, lists, random]
 import sim/managers/manager_tables
@@ -121,6 +122,17 @@ proc checkSamePage(again, first: Played; earlier = 0) =
   ## Before the page there is another now, which says that a game is restored. The first time so
   ## many texts were from earlier.
   check again.clicker.texts[^1].endsWith(first.clicker.texts[^1][earlier .. ^1])
+
+proc writeTwice(): tuple[problem, contents: string] =
+  ## Write a file beside the game that is in use when that is tried for the first time.
+  let (path, tries) = (newFolder() / "autosave", new int)
+  var writer = FileWriter()
+  writer.write(path, proc (): seq[string] =
+    inc tries[]
+    if tries[] == 1: raise newException(IOError, "in use")
+    @["all", " of it"])
+  writer.finish
+  (writer.takeProblem(path), readFile(path))
 
 suite "the autosave of ChampyToo alone":
   test "goes on in the main menu as it was left there":
@@ -247,6 +259,9 @@ suite "the autosave of ChampyToo alone":
         gameFolder = inventedFolder)
     except ValueError as problem: said = problem.msg
     check said.startsWith("broken\n\nThe autosave could not be written")
+
+  test "is written the second time if something was in the way at first":
+    check writeTwice() == ("", "all of it")
 
 # --- Quitting ---
 # Going back to the first menu, and from there on with any game.
