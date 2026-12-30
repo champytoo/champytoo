@@ -2,14 +2,14 @@
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os, sequtils]
+import std/[deques, options, os, sequtils, strutils]
 import helpers/[invented_worlds, own_games, suites]
 import app/exchange
 import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
-import ui/[areas, controls, display, game_options, languages, lettering, letters, menus, page,
-           page_parts]
+import ui/[areas, controls, display, game_options, input_help, languages, lettering, letters, menus,
+           page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
 
@@ -289,3 +289,36 @@ suite "the pages of the options":
     let clicker = newFolder().playWith(newAutosave(""), luck.Random(state: 1997), prepare,
                                        gameFolder = inventedFolder).clicker
     check clicker.texts[^1].count("On") > clicker.texts[^2].count("On")
+
+suite "the page about the controls":
+  let lettering = readGameFonts().measure
+  func says(page: Page; text: string): bool =
+    page.strokes.anyIt(it.kind == textStroke and it.text == text)
+
+  test "has all of its texts as a whole for every device":
+    for device in InputDevice:
+      for controller in ControllerKind:
+        let page = lettering.inputHelpPage(InputHelp(device: device, controller: controller))
+        for stroke in page.strokes: # A text without room ends with a dot, and no row has one.
+          if stroke.kind == textStroke and stroke.size == medium:
+            check not stroke.text.endsWith(".")
+        check page.targets.len == 4 # three devices, and Done
+
+  test "calls the buttons of a controller what they are called there":
+    for (controller, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
+                                       (playStationController, "Cross", "Circle"),
+                                       (otherController, "Lower button", "Right button")]:
+      let page = lettering.inputHelpPage(InputHelp(device: controllerDevice,
+                                                   controller: controller))
+      check page.says(action) and page.says(back)
+
+  test "begins with what the player uses":
+    let folder = newFolder()
+    proc prepare(clicker: Clicker; world: World) =
+      clicker.exchange.tell(WindowState(device: controllerDevice, controller: nintendoController))
+      clicker.numbers = [toOptions, ord(controlsSection), ord(keyboardDevice)].toDeque
+      clicker.leaves = true
+    let clicker = folder.playWith(newAutosave(""), luck.Random(state: 1997), prepare,
+                                  gameFolder = inventedFolder).clicker
+    check clicker.findPages("Minus and Plus").len == 1
+    check clicker.findPages("Pictures are saved in").len > 0

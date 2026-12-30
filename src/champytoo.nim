@@ -7,7 +7,7 @@
 ## between whole steps. The names of bugs are in `sim/bugs.nim`. With `--translation` the game
 ## speaks the language of a file that somebody is working on, see `tools/texts.nim`.
 
-import std/[options, sugar, times]
+import std/[options, os, sugar, times]
 import app/[arguments, folders, game_session, playing, problems, sdl, window, window_display]
 import io/[game_files, translations]
 import play/whole_game
@@ -37,6 +37,7 @@ proc play(window: ref GameWindow; gameFolder, folder: string; arguments: Argumen
     display.canShowCrt = canShowCrt
     display.isSoftScreen = isSoftScreen
     display.canLeaveScreen = canLeaveScreen()
+    display.pictureFolder = saveFolder().normalizedPath
     let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosavePath()), places,
                                     arguments.keptBugs)
     display.tellReports
@@ -85,5 +86,4 @@ when defined(android):
     beginModules()
     cint(run(@[]))
 elif isMainModule:
-  from std/os import commandLineParams
   quit(run(commandLineParams())) # at once: the game may be in the middle of a long computation

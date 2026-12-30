@@ -5,10 +5,13 @@ import ../sim/games
 import controls, languages, menus, page, page_parts, preferences
 
 # --- Sections ---
-# What the player can decide has a page for each part of the program. A menu leads to them.
+# What the player can decide has a page for each part of the program, and so have the controls.
+# A menu leads to them.
 
-type OptionsSection* = enum
-  newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
+type
+  OptionsSection* = enum
+    newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
+    controlsSection = "Controls"
 
 func nameOf(section: OptionsSection; isInGame: bool): string =
   ## What was decided about a game can only be read in it.
@@ -44,7 +47,8 @@ const
   optionsOf: array[OptionsSection, set[GameOption]] = [
     newGamesSection: {payRisesOption, playerCountOption},
     matchesSection: {speedOption, crowdOption, commentsOption},
-    displaySection: {screenOption, photosOption, crtOption, skillsOption}]
+    displaySection: {screenOption, photosOption, crtOption, skillsOption},
+    controlsSection: {}]
   optionsArea = area(32, 60, 576, 378)
   optionsGap = 6
   mostHeight = 120 ## of an option

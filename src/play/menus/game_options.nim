@@ -1,8 +1,10 @@
-## The game options: what the player can decide about games and about the program.
+## The game options: what the player can decide about games and about the program, and how the game
+## is controlled.
 
 import std/[options, sequtils, setutils, strutils, times]
+import ../../io/texts
 import ../../sim/games
-import ../../ui/[controls, display, page_parts]
+import ../../ui/[controls, display, input_help, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
 import menus
@@ -68,6 +70,16 @@ proc showSection(display: Display; store: GameStore; game: Game; section: Option
     if number == some(doneTarget): return
     if number.isSome: display.change(store, game, GameOption.clicked(number.get), sounds)
 
+proc showControls(display: Display) =
+  ## Tell how the game is controlled, first with what the player holds in their hands.
+  var help = InputHelp(device: display.window.device, controller: display.window.controller,
+                       isMac: defined(macosx), pictureFolder: display.pictureFolder.readable)
+  while true:
+    display.show(inputHelpPage(display.lettering, help))
+    let number = display.ask
+    if number == doneTarget: return
+    help.device = InputDevice.clicked(number)
+
 proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
   ## Let the player decide how the program is to be, and how the next new game is, or see what was
   ## decided about the `game` that they play.
@@ -77,6 +89,10 @@ proc showGameOptions*(display: Display; store: GameStore; game = none(Game)) =
       display.show(menuPage(display.lettering, shown, gameOptionsMenu(isInGame = game.isSome)))
       let number = display.ask
       if number == doneTarget: break
+      let section = OptionsSection.clicked(number)
       display.visit:
-        display.showSection(store, shown, OptionsSection.clicked(number), isInGame = game.isSome)
+        case section
+        of newGamesSection, matchesSection, displaySection:
+          display.showSection(store, shown, section, isInGame = game.isSome)
+        of controlsSection: display.showControls
       store.keepSettings(display.settings)

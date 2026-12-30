@@ -1,6 +1,6 @@
 ## The mouse, the keyboard and the controller: what their events mean for the game.
 
-import std/[math, options, unicode]
+import std/[math, options, os, unicode]
 import ../ui/[controls, pictures]
 import player_input, sdl
 
@@ -16,7 +16,8 @@ type
     trust: MouseTrust
     restsAt: tuple[x, y: float] ## the place in case it may be knocked
     isAway: bool ## Does the player use another window?
-    usesGamepad*: bool ## and not the mouse, a touch screen or the keyboard
+    device*: InputDevice ## which the player has used last; a touch screen counts as a mouse
+    controller*: ControllerKind ## that is connected, or was used last
     stick: StickPosition
     holdsSelect, holdsStart: bool
     isSelectAlone: bool ## Has Start not been held since Select went down?
@@ -171,13 +172,29 @@ func moveAxis(devices: var InputDevices; event: GamepadAxisEvent): Option[Player
 func toSeq(event: Option[PlayerEvent]): seq[PlayerEvent] =
   if event.isSome: @[event.get] else: @[]
 
+proc findKind(gamepad: Gamepad): ControllerKind =
+  case getGamepadType(gamepad)
+  of GAMEPAD_TYPE_XBOX360, GAMEPAD_TYPE_XBOXONE:
+    # Steam says that of the buttons of its own handheld, and lets every game know where it is.
+    if getEnv("SteamDeck") == "1": steamController else: xboxController
+  of GAMEPAD_TYPE_STEAM: steamController
+  of GAMEPAD_TYPE_PS3, GAMEPAD_TYPE_PS4, GAMEPAD_TYPE_PS5: playStationController
+  of GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT,
+     GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT, GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+    nintendoController
+  else: otherController
+
 proc noteDevice(devices: var InputDevices; event: Event) =
   ## Remember what the player uses. A stick does not count, as it often trembles.
   case event.`type`
-  of EVENT_GAMEPAD_BUTTON_DOWN: devices.usesGamepad = true
-  of EVENT_GAMEPAD_REMOVED, EVENT_KEY_DOWN, EVENT_TEXT_INPUT, EVENT_MOUSE_BUTTON_DOWN:
-    devices.usesGamepad = false
+  of EVENT_GAMEPAD_BUTTON_DOWN:
+    devices.device = controllerDevice
+    devices.controller = getGamepadFromID(event.gbutton.which).findKind
+  of EVENT_KEY_DOWN, EVENT_TEXT_INPUT: devices.device = keyboardDevice
+  of EVENT_GAMEPAD_REMOVED, EVENT_MOUSE_BUTTON_DOWN: devices.device = mouseDevice
   else: discard
+
+func usesGamepad*(devices: InputDevices): bool = devices.device == controllerDevice
 
 proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false): seq[PlayerEvent] =
   ## What the player asks for with an event, whose places are those on the picture. `keysWrite`
@@ -202,7 +219,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
   of EVENT_GAMEPAD_ADDED:
-    discard openGamepad(event.gdevice.which) # or it reports nothing
+    devices.controller = openGamepad(event.gdevice.which).findKind # opened, or it reports nothing
     inc devices.gamepads
   of EVENT_GAMEPAD_REMOVED:
     closeGamepad(getGamepadFromID(event.gdevice.which))

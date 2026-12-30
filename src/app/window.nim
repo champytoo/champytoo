@@ -374,7 +374,9 @@ func settings*(window: GameWindow): WindowSettings =
   ## What to open it with the next time.
   WindowSettings(place: window.place, fillsScreen: window.fillsScreen)
 
-func state*(window: GameWindow): WindowState = WindowState(fillsScreen: window.fillsScreen)
+func state*(window: GameWindow): WindowState =
+  WindowState(fillsScreen: window.fillsScreen, device: window.devices.device,
+              controller: window.devices.controller)
 
 proc letDim*(window: GameWindow; mayDim: bool) =
   ## Let the system dim the screen and switch it off, as it does when nobody uses the computer.

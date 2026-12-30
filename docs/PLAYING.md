@@ -4,6 +4,11 @@ The [README](../README.md) says how to start the game. This page has what the ma
 
 ## Controls
 
+`Controls` in the [game options](#game-options) shows all of this too. It begins with what you are using, and calls the
+buttons of a controller what they are called on yours. Here they have the names of an Xbox controller, but `L1` stands
+for `LB`, `Select` for `View` and `Start` for `Menu`. What counts is the place of a button: **Action** is always the
+lowest of the four, also on a controller from Nintendo, where that is `B`.
+
 | Command | Keyboard | Controller |
 |---|---|---|
 | **Move**: jump from button to button | arrows | directions |
@@ -226,7 +231,7 @@ nine leagues, between two and three times as long as with three.
 ## Game options
 
 `Game Options` is on the first menu, and in a game in `Save Game & Options`. ChampyToo remembers what you choose there.
-The options are on three pages.
+`Controls` tells how to [play with each device](#controls). The options are on three pages.
 
 `New Games`, which is called `This Game` in a game:
 

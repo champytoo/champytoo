@@ -264,6 +264,17 @@ suite "the window":
     window[].fillScreen(false)
     check not window[].state.fillsScreen
 
+  test "knows what the player has used last":
+    for device in InputDevice:
+      case device
+      of mouseDevice:
+        for change in [EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP]:
+          pushButton(change, BUTTON_RIGHT, 5, 5)
+      of keyboardDevice: pushKey(SDLK_UP)
+      of controllerDevice: pushGamepadButton(GAMEPAD_BUTTON_DPAD_UP, isDown = true)
+      discard window[].nextEvents
+      check window[].state.device == device
+
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)
     pushKey(SDLK_UP, isRepeated = true)

@@ -58,6 +58,7 @@ type
     canShowCrt*: bool = true ## Does the graphics card support these effects?
     isSoftScreen*: bool ## Is the picture soft on it, even without them?
     canLeaveScreen*: bool = true ## Can the game have a window that does not fill the screen?
+    pictureFolder*: string ## where a picture of the game is saved when the player takes one
     isVisiting*: bool ## The player has opened what is shown, so that `Done` leads back from it.
   DragRanges* = object
     ## Which targets change their part while something is dragged.

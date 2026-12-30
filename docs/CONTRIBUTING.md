@@ -245,9 +245,9 @@ player sees now, what the original did, why it changed, and the setting that bri
 in front of it show how much the bug mattered. What they mean is at the top of that page, and so is the number of fixes:
 raise it by one.
 
-When you add a key or an option, describe it in [PLAYING.md](PLAYING.md). An option also belongs into the lists in
-`src/ui/game_options.nim`. If its page has no room for it, the page says so with an error, and then the option needs
-another page.
+When you add a key or an option, describe it in [PLAYING.md](PLAYING.md). A key also belongs on the page `Controls`
+(`src/ui/input_help.nim`), and an option into the lists in `src/ui/game_options.nim`. If its page has no room for it,
+the page says so with an error, and then the option needs another page.
 
 ## Guidelines
 

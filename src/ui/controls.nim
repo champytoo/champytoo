@@ -59,7 +59,15 @@ func restingMouse*(): MouseState = MouseState(x: 320, y: 240)
   ## Where the mouse is before anybody moves it.
 
 # --- Window ---
-# What pages tell about the window.
+# What pages tell about the window, and about what the player holds in their hands.
 
-type WindowState* = object
-  fillsScreen*: bool
+type
+  InputDevice* = enum
+    mouseDevice, keyboardDevice, controllerDevice
+  ControllerKind* = enum
+    ## The buttons of controllers have different names in the same places.
+    otherController, xboxController, playStationController, nintendoController, steamController
+  WindowState* = object
+    fillsScreen*: bool
+    device*: InputDevice ## which the player has used last
+    controller*: ControllerKind ## that is connected
