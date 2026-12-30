@@ -34,6 +34,7 @@ type
     mouse*: MouseState ## as it was at the last step
     held*: set[MouseButton] ## and have not done yet what they were pressed for
     pressedLast*: MouseButton
+    device*: InputDevice ## which the player uses
     moves: Deque[MouseState] ## the steps to come
     keys: Deque[KeyCode]
     hasQuit, hasLeft: bool
@@ -60,6 +61,7 @@ proc remember(hands: var Hands; input: PlayerInput) =
   case input.kind
   of mouseInput: hands.moves.addLast input.mouse
   of keyInput: hands.keys.addLast input.code
+  of deviceInput: hands.device = input.device
   of quitInput: hands.hasQuit = true
   of leaveInput: hands.hasLeft = true
 

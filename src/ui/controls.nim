@@ -29,11 +29,12 @@ type
     hasTwoWays*: bool ## A click on its left half goes back, and one on its right half forward.
     landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
   Opening* = object
-    ## Where somebody without a mouse begins on a page.
+    ## What a page has for somebody without a mouse, such as where they begin.
     screen*: string ## Pages with the same one are one screen, on which the selection stays where it
                     ## is. A page without one is like no other.
     start*: Option[int] ## the number of what is selected first, if it is not `Done`
     isHome*: bool ## Whoever comes here begins anew on all other screens.
+    takesPath*: bool ## What is typed here is a folder, whose path has signs that names do not have.
   ShownPage* = object
     number*: int ## counts all pages, so that a new one is noticed
     controls*: seq[Control]

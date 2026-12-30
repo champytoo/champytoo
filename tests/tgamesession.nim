@@ -31,7 +31,7 @@ proc playMenu(display: WindowDisplay) {.gcsafe.} =
     page.targets.add Target(number: doneTarget, area: bottomBar)
     display.show(page)
     case display.ask
-    of askButton: discard display.letType(TextRequest(title: "Title", mostLetters: 9))
+    of askButton: discard display.askForText(TextRequest(title: "Title", mostLetters: 9))
     of workButton: sleep(longWork)
     of failButton: raise newException(ValueError, "it is broken")
     else: return

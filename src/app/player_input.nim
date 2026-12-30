@@ -116,12 +116,14 @@ func toKey*(letter: char): PlayerEvent = toKey(letter.code)
 type
   PlayerInputKind* = enum
     mouseInput, keyInput
+    deviceInput ## the player uses another device from now on
     quitInput ## the player wants to go to the first menu, or from there out of the program
     leaveInput ## the player closes the window
   PlayerInput* = object
     case kind*: PlayerInputKind
     of mouseInput: mouse*: MouseState
     of keyInput: code*: KeyCode
+    of deviceInput: device*: InputDevice
     of quitInput, leaveInput: discard
   InputSource* = ref object of RootObj
     ## Where the game gets them from: the window with a clock, or a script with its own time.

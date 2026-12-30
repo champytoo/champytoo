@@ -9,7 +9,7 @@ type
     isMac*: bool ## Its keyboard has no Delete key, and the system uses Ctrl with the arrows.
     pictureFolder*: string
   HelpRow = tuple[input, result: string]
-  NamedButton = enum
+  NamedButton* = enum
     lowerButton, rightHandButton, leftHandButton, upperButton, leftShoulder, rightShoulder,
     leftTrigger, rightTrigger, selectButton, startButton
 
@@ -35,6 +35,9 @@ const
                          english"ZL", english"ZR", english"Minus", english"Plus"],
     steamController: [english"A", english"B", english"X", english"Y", english"L1", english"R1",
                       english"L2", english"R2", english"View", english"Menu"]]
+
+func nameOf*(kind: ControllerKind; button: NamedButton): string = buttonNames[kind][button].tr
+  ## What is printed on a button.
 
 func listMouseRows(): seq[HelpRow] =
   @[(tr"Click a name", tr"See the page of a player or a team"),
@@ -66,7 +69,7 @@ func listKeyboardRows(isMac: bool): seq[HelpRow] =
     (tr"F12", tr"Save a picture of the game")]
 
 func listControllerRows(kind: ControllerKind): seq[HelpRow] =
-  func name(button: NamedButton): string = buttonNames[kind][button].tr
+  func name(button: NamedButton): string = kind.nameOf(button)
   func both(one, other: NamedButton): string = one.name & ", " & other.name
   @[(tr"Directions", tr"Go from button to button"),
     (tr"Left stick", tr"Move the pointer"),

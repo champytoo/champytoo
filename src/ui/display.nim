@@ -44,13 +44,20 @@ type
     title*, prompt*: string
     mostLetters*: int
     text*: string ## that is there already
+    needsText*: bool ## Nothing, or nothing but spaces, is no answer.
+    isPath*: bool ## It is a folder, whose path has signs that names do not have.
+  TypingHelp* = object
+    ## What the page for a text says about how to type it.
+    device*: Option[InputDevice] ## with which the player types
+    controller*: ControllerKind ## if it is one
   TypedKeyKind* = enum
     addsLetter, takesLetter, accepts, givesUp
+    needsOtherHelp ## The player has begun to use another device.
   TypedKey* = object
     ## What the player presses while typing.
     case kind*: TypedKeyKind
     of addsLetter: letter*: string
-    of takesLetter, accepts, givesUp: discard
+    of takesLetter, accepts, givesUp, needsOtherHelp: discard
   KeyWait* = tuple[key: Option[char], passed: Duration]
   Display* = ref object of RootObj
     lettering*: Lettering
@@ -246,6 +253,16 @@ proc showBusy*(display: Display; message: Message; leastTime = DurationZero) =
 
 proc confirm*(display: Display; message: Message): bool = display.open(message, yesOrNo).isYes
   ## Ask a question that is answered with yes or no.
+
+const
+  noHelp* = TypingHelp() ## The page has no buttons and no cursor either, as in the original.
+  keyboardHelp* = TypingHelp(device: some(keyboardDevice))
+
+func controllerHelp*(kind: ControllerKind): TypingHelp =
+  TypingHelp(device: some(controllerDevice), controller: kind)
+
+method typingHelp*(display: Display): TypingHelp {.base, gcsafe.} = noHelp
+  ## What the page for a text says, for the device that the player uses now.
 
 method askForKey*(display: Display; typed: string): TypedKey {.base, gcsafe.} =
   ## Wait for the next key for a text of which so much is typed.

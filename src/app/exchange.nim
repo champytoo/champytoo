@@ -131,9 +131,12 @@ proc takeScreenWish*(exchange: Exchange): Option[bool] =
 
 proc tell*(exchange: Exchange; window: WindowState) =
   ## What the window is like now. A wish that it has not heard of yet is as good as fulfilled.
+  var isOtherDevice = false
   withLock exchange.turn:
+    isOtherDevice = window.device != exchange.window.device
     exchange.window = window
     if exchange.screenWish.isSome: exchange.window.fillsScreen = exchange.screenWish.get
+  if isOtherDevice: exchange.send PlayerInput(kind: deviceInput, device: window.device)
 
 proc silence*(exchange: Exchange): Duration =
   ## For how long the game has been computing.

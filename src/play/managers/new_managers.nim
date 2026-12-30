@@ -1,6 +1,6 @@
 ## Let people join the game: each chooses a team and gives a name.
 
-import std/options
+import std/[options, strutils]
 import ../../sim/teams
 import ../../sim/managers/manager_years
 import ../../ui/[display, languages, notices, wording]
@@ -24,12 +24,13 @@ func tooManyPeople(): Message =
                    number = numberWord(mostHumans)))
 
 proc askForName(display: Display; game: Game; number: int): Option[array[2, string]] =
-  ## The first and the second name of a new person.
+  ## The first and the second name of a new person. One of them is enough.
   var names: array[2, string]
   for i, prompt in [tr"Please enter your first name", tr"Please enter your second name"]:
     let name = display.askForText(TextRequest(title: tr("Player #{number} Name", number = number),
-                                              prompt: prompt,
-                                              mostLetters: mostNameLetters), game)
+                                              prompt: prompt, mostLetters: mostNameLetters,
+                                              needsText: i == 1 and names[0].isEmptyOrWhitespace),
+                                  game)
     if name.isNone: return
     names[i] = name.get
   some(names)

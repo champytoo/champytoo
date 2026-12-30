@@ -156,6 +156,7 @@ proc goOn(playing: var Playing; dimsAfter: Duration): Ending =
     let now = getMonoTime()
     playing.letPass((now - lastTime).inMicroseconds.float / 1_000_000)
     lastTime = now
+    playing.session.tell(playing.window[].state) # The device comes before what it is used for.
     let events = playing.interpret(news)
     playing.act(events)
     if events.anyIt(it.kind == windowClosed):

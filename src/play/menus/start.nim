@@ -57,7 +57,7 @@ proc askForSlot(display: Display; shelf: GameShelf; leagues: set[Country];
 proc askForName(display: Display; slot: SlotNumber): Option[string] =
   ## What the player calls the new game.
   display.askForText(TextRequest(title: title(), prompt: tr"Please enter a name for this game",
-                                 mostLetters: mostNameLetters,
+                                 mostLetters: mostNameLetters, needsText: true,
                                  text: tr("Saved Game #{number}", number = slot)))
 
 proc load(display: Display; shelf: GameShelf; name: string) =

@@ -56,6 +56,11 @@ While you type a text:
 | change the last letter | | up, down |
 | add a space | space bar | Select |
 
+The page says how to type with what you have used last, the keyboard or the controller. You can also click `Done` and
+`Cancel` there, or point at them with the left stick and press **Action**. `Done` is gray while a name is needed and
+there is none yet. When you type the path of a folder with a controller, up and down also lead to capitals and to
+`_`, `~`, `:`, `\` and `/`. Down from an `a` leads to `/` at once.
+
 You can type the letters of all languages that the fonts have, such as `ð`, `ł`, `ő`, `ω` or `ж`. Names in a database
 can only have those of Western Europe, as the files have no room for others.
 

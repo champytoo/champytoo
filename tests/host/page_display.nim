@@ -378,6 +378,6 @@ proc showTyping*(computer: Computer; display: Display) =
                               prompt: memory.readText(registers[edx]).decode,
                               mostLetters: int(registers[ebx] and 0xFF),
                               text: memory.readText(given).decode)
-    let text = display.letType(request, memory.readGame)
+    let text = display.typeText(request, memory.readGame).text
     memory.writeBytes(messagePlace, text.encode & "\0")
     int32(messagePlace))

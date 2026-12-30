@@ -179,6 +179,37 @@ suite "what a controller has selected":
     check Controller().findSelected(screen).isNone
     check Controller().restAt(screen).len == 0
 
+  test "is a button of that page only for who points at it with the stick":
+    let cancel = Control(number: 1, x: 480, y: 445, width: 150, height: 30)
+    var screen = Screen(page: ShownPage(controls: @[cancel]), mouse: MouseState(x: 500, y: 450),
+                        typing: Typing(isTyping: true))
+    var controller = Controller()
+    check controller.press(screen, actionCommand).mapIt(it.kind) == [keyEvent] # accepts the text
+    check controller.press(screen, alternateCommand).len == 0
+    controller.moveStick((0.5, 0.0))
+    check controller.findSelected(screen) == some(cancel)
+    check controller.press(screen, actionCommand)[^1].mouse.buttons == {leftButton}
+    discard controller.press(screen, upCommand) # types again
+    check controller.findSelected(screen).isNone
+
+suite "a path":
+  test "can have more signs than a name, and capitals beside small letters":
+    func change(letter: char; takesPath: bool; command: Command): string =
+      var controller = Controller()
+      let screen = Screen(typing: Typing(isTyping: true, lastLetter: some(letter)),
+                          page: ShownPage(opening: Opening(takesPath: takesPath)))
+      result = ""
+      for event in controller.press(screen, command):
+        if event.code != backspaceKey.code: result.add event.code.character
+    check change('a', takesPath = true, downCommand) == "/"
+    check change('a', takesPath = false, downCommand) == "9"
+    check change('z', takesPath = true, upCommand) == "A"
+    var (letter, seen) = ('a', "")
+    for _ in 1 .. 80:
+      letter = change(letter, takesPath = true, upCommand)[0]
+      seen.add letter
+    for sign in "/\\~_:.": check sign in seen
+
 suite "where a controller begins on a new page":
   # A list of three, and the button to leave.
   let controls = @[Control(number: 1, x: 0, y: 100, width: 90, height: 20),

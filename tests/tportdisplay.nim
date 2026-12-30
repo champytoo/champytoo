@@ -7,8 +7,8 @@ import std/[options, sequtils, strutils, times]
 import helpers/[invented_worlds, port_display, suites]
 import app/[photos, player_input, shown_game, window_display]
 import play/menus/menus
-import sim/[calendar, lists]
-import ui/[areas, controls, display, page, page_parts, pictures]
+import sim/[calendar, games, lists]
+import ui/[areas, controls, display, lettering, page, page_parts, pictures, typing]
 
 type CountingGame = ref object of ShownGame
   ## Notes which pages the display opens.
@@ -217,9 +217,56 @@ suite "the port's display":
     let studio = newStudio()
     for letter in "Goalx": studio.script.press(letter.code)
     for key in [backspaceKey, enterKey]: studio.script.press(key.code)
-    check studio.display.letType(TextRequest(title: "Title", mostLetters: 8)) == "Goal"
+    check studio.display.askForText(TextRequest(title: "Title", mostLetters: 8)) == some("Goal")
     studio.script.press(escapeKey.code)
     check studio.display.askForText(TextRequest(title: "Title", mostLetters: 8)).isNone
+
+  test "shows where the text ends, and two buttons that do the same as keys":
+    let studio = newStudio()
+    let request = TextRequest(title: "Title", prompt: "Name", mostLetters: 8, needsText: true)
+    let shown = readGameFonts().measure.typingPage(Game(), request, keyboardHelp)
+    check shown.back == some(giveUpTarget)
+    check shown.strokes.anyIt(it.kind == lineStroke and it.color == softYellow)
+    let original = readGameFonts().measure.typingPage(Game(), request, noHelp)
+    check original.targets.len == 0
+    check not original.strokes.anyIt(it.kind == lineStroke and it.color == softYellow)
+    proc find(number: int): Area = shown.targets.filterIt(it.number == number)[0].area
+    studio.script.click(find(doneTarget)) # not enough yet
+    for letter in "Ada": studio.script.press(letter.code, pause = second)
+    studio.script.click(find(doneTarget), pause = second)
+    check studio.display.askForText(request) == some("Ada")
+    studio.script.press('A'.code, pause = second)
+    studio.script.click(find(giveUpTarget), pause = second)
+    check studio.display.askForText(request).isNone
+    check studio.script.isOver
+
+  test "takes no empty text where one is needed":
+    let studio = newStudio()
+    for code in [enterKey.code, ' '.code, enterKey.code, 'x'.code, enterKey.code]:
+      studio.script.press(code)
+    let request = TextRequest(title: "Title", mostLetters: 8, needsText: true)
+    check studio.display.askForText(request) == some(" x")
+    studio.script.press(enterKey.code)
+    check studio.display.askForText(TextRequest(title: "Title", mostLetters: 8)) == some("")
+
+  test "says how to type with the device that was used last":
+    let studio = newStudio()
+    var looks: seq[ref pictures.Picture] = @[]
+    for device in [keyboardDevice, controllerDevice, keyboardDevice]:
+      studio.script.add PlayerInput(kind: deviceInput, device: device)
+      studio.script.press('a'.code)
+      expect ScriptOver:
+        discard studio.display.askForText(TextRequest(title: "Title", mostLetters: 8))
+      let help = if device == controllerDevice: controllerHelp(otherController) else: keyboardHelp
+      check studio.display.typingHelp == help
+      looks.add studio.paint
+    check looks[0][] == looks[2][]
+    check looks[0][] != looks[1][]
+
+  test "calls the buttons of a controller what is printed on them":
+    for (kind, name) in [(xboxController, "<A>"), (playStationController, "<Cross>")]:
+      let page = readGameFonts().measure.typingPage(Game(), TextRequest(), controllerHelp(kind))
+      check page.strokes.anyIt(it.kind == textStroke and name & " is Done" in it.text)
 
   test "asks questions":
     let studio = newStudio()

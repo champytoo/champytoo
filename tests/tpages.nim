@@ -275,13 +275,15 @@ method ask(visitor: Visitor; ignored: Option[int]): int =
   let scouting = visitor.scoutFor(visitor.world)
   scouting.takeOffShortlist(visitor.world.game.clubs[visitor.world.ownTeam].shortlist[0].player.get)
 
-proc visitClub(): seq[int] =
-  ## How many players are listed before and after the page of a club.
+method askForKey(visitor: Visitor; typed: string): TypedKey = TypedKey(kind: givesUp)
+
+proc visit(target: int): seq[Page] =
+  ## The pages that somebody sees who clicks this on the shortlist, and then leaves it.
   let world = newListWorld()
   let visitor = Visitor(lettering: newReader([]).lettering, world: world,
-                        answers: [firstClubTarget, doneTarget].toDeque)
+                        answers: [target, doneTarget].toDeque)
   visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true)
-  visitor.seen.map(countListed)
+  visitor.seen
 
 suite "the search for players":
   test "asks about removing after another page too":
@@ -293,8 +295,16 @@ suite "the search for players":
     check display.seen.anyIt(it.targets.mapIt(it.number) == @[yesTarget, noTarget])
 
   test "looks at the shortlist again after the page of a club":
-    let counts = visitClub()
+    let counts = visit(firstClubTarget).map(countListed)
     check counts.len == 2 and counts[1] == counts[0] - 1
+
+  test "stays as it was if the player gives up the text to look for":
+    func texts(page: Page): seq[string] =
+      page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
+    let pages = visit(firstQuestionTarget + ord(wordsQuestion))
+    check pages.len == 3
+    check "Text Search" in pages[1].texts
+    check pages[2].texts == pages[0].texts
 
   test "finds the ages on the button":
     # The original's are wrong for most of them.

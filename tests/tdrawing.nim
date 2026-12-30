@@ -419,7 +419,7 @@ proc finishMatches(player: Player) =
   raise newException(CatchableError, "the matches do not end")
 
 proc typeSomething(player: Player) =
-  player.perform(proc () = discard player.computer.newHostDisplay.letType(request))
+  player.perform(proc () = discard player.computer.newHostDisplay.typeText(request))
   for letter in "Goal": player.computer.input.pressKey(uint16(letter))
   player.computer.input.pressKey(backspaceKey.toBios)
   player.typeText("x")

@@ -199,7 +199,7 @@ proc askForName*(display: Display; library: Library; title, suggested: string;
   ## have had a name `before`, nothing is lost when that is only written in another way.
   const mostLetters = 30
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
-    prompt: tr"Please enter a name for it", text: suggested))
+    prompt: tr"Please enter a name for it", text: suggested, needsText: true))
   let name = typed.get("").toFolderName
   if name == "": none(string)
   elif cmpIgnoreCase(name, before) == 0 or display.mayReplace(library, title, name, kinds):

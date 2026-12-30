@@ -225,20 +225,25 @@ proc drop(display: WindowDisplay): Option[int] =
   display.wasLeft = target.get.area.isOnLeft(x)
   some(target.get.number)
 
+proc findClicked(display: WindowDisplay): Option[int] =
+  ## What the mouse clicks where it is now, or points at if that is enough.
+  let mouse = display.hands.mouse
+  let target = display.clickables.findAt(mouse.x, mouse.y, display.openPages,
+                                         onlyHints = display.hands.held == {})
+  if target.isNone: return none(int)
+  let isLeft = target.get.area.isOnLeft(mouse.x)
+  display.click(target.get)
+  display.wasLeft = isLeft
+  some(target.get.number)
+
 proc findAnswer(display: WindowDisplay): Option[int] =
   ## What the mouse asks for where it is now. On a page with nothing but `Done` a click anywhere is
   ## enough.
   if display.grip.isSome: return display.drop
-  let (isHeld, mouse) = (display.hands.held != {}, display.hands.mouse)
-  let target = display.clickables.findAt(mouse.x, mouse.y, display.openPages,
-                                         onlyHints = not isHeld)
-  if target.isSome:
-    let isLeft = target.get.area.isOnLeft(mouse.x)
-    display.click(target.get)
-    display.wasLeft = isLeft
-    return some(target.get.number)
+  let clicked = display.findClicked
+  if clicked.isSome: return clicked
   let only = display.clickables.onlyTarget(display.openPages)
-  if isHeld and only.isSome and only.get.number == doneTarget:
+  if display.hands.held != {} and only.isSome and only.get.number == doneTarget:
     display.hands.letGo
     return some(doneTarget)
   none(int)
@@ -313,15 +318,39 @@ method turning(display: WindowDisplay): Option[Turning] =
 method address(display: WindowDisplay; message: Message; answers: Answers): Letter =
   display.game.address(message, answers)
 
-method askForKey(display: WindowDisplay; typed: string): TypedKey =
-  display.exchange.tellTyping(typingOf(typed))
-  defer: display.exchange.tellTyping(Typing())
-  var meaning = none(TypedKey)
-  while true:
+method typingHelp(display: WindowDisplay): TypingHelp =
+  if display.hands.device != controllerDevice: keyboardHelp
+  else: controllerHelp(display.window.controller)
+
+proc findPressed(display: WindowDisplay): Option[TypedKey] =
+  ## The key that a click on a button of the page stands for.
+  let clicked = display.findClicked
+  if clicked == some(doneTarget): some(TypedKey(kind: accepts))
+  elif clicked == some(giveUpTarget): some(TypedKey(kind: givesUp))
+  else: none(TypedKey)
+
+proc findKey(display: WindowDisplay): TypedKey =
+  ## The next key that means something for a text.
+  let help = display.typingHelp
+  var found = none(TypedKey)
+  while found.isNone:
     let key = display.hands.takeKey
     display.ways.jump(key)
-    if key.isSome: meaning = key.get.toTypedKey
-    if meaning.isSome: break
-    while display.hands.hasMoved: display.hands.moveOn
-    if key.isNone: display.wait
-  meaning.get
+    if key.isSome: found = key.get.toTypedKey
+    elif display.typingHelp != help: found = some(TypedKey(kind: needsOtherHelp))
+    else:
+      display.hands.moveOn
+      found = display.findPressed
+      if found.isNone and display.hands.isIdle: display.wait
+  found.get
+
+method askForKey(display: WindowDisplay; typed: string): TypedKey =
+  ## The window hears that a text is typed until it is finished, and not only while we wait here:
+  ## else a key that comes in between would mean something else.
+  display.exchange.tellTyping(typingOf(typed))
+  var goesOn = false
+  defer:
+    if not goesOn: display.exchange.tellTyping(Typing())
+  let key = display.findKey
+  goesOn = key.kind notin {accepts, givesUp}
+  key

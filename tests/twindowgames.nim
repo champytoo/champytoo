@@ -1,0 +1,129 @@
+## The window while a game runs beside it. Needs nothing of the original.
+
+import std/[atomics, options, os, times]
+import helpers/[suites, windows]
+import app/[game_session, playing, sdl, window, window_display]
+import io/game_files
+import play/menus/menus as text_typing
+import sim/random
+import ui/[areas, controls, display, lettering, page, pictures]
+from helpers/folders import newFolder
+
+var wasKept: Atomic[bool]
+
+proc playOnePage(display: WindowDisplay) {.gcsafe.} =
+  ## A game that is kept when the player leaves.
+  display.show(newPage(display.lettering))
+  try: discard display.ask
+  except PlayerLeft:
+    wasKept.store(true)
+    raise
+
+proc playUntilQuit(display: WindowDisplay) {.gcsafe.} =
+  display.show(newPage(display.lettering))
+  try: discard display.ask
+  except PlayerQuit: discard
+
+proc rest(display: WindowDisplay) {.gcsafe.} =
+  ## A game that shows a page, and then waits longer than the screen stays on.
+  display.show(newPage(display.lettering))
+  discard display.askFor(some(initDuration(milliseconds = 600)))
+
+proc keepMoving(display: WindowDisplay) {.gcsafe.} =
+  ## A game that takes as long, but always shows something else.
+  for number in 1 .. 12:
+    var page = newPage(display.lettering)
+    page.addTextBox(area(0, 0, 100, 20), $number, style(small, silver), box(darkBlue))
+    display.show(page)
+    discard display.askFor(some(initDuration(milliseconds = 50)))
+
+var hasSeenWindow: Atomic[bool]
+
+proc fillTheScreen(display: WindowDisplay) {.gcsafe.} =
+  ## A game with a switch for that.
+  display.show(newPage(display.lettering))
+  let before = display.window.fillsScreen
+  display.fillScreen(true)
+  let after = display.window.fillsScreen # at once, for the next page
+  discard display.askFor(some(initDuration(milliseconds = 200)))
+  hasSeenWindow.store(not before and after and display.window.fillsScreen)
+
+const someButton = area(100, 200, 200, 40)
+
+proc computeAfterClick(display: WindowDisplay) {.gcsafe.} =
+  ## A game that is busy after a click, and ends without another page.
+  var page = newPage(display.lettering)
+  page.addTextBox(someButton, "", style(small, silver), box(darkBlue))
+  page.targets.add Target(number: 1, area: someButton, box: some(box(darkBlue)))
+  display.show(page)
+  discard display.ask
+  sleep(600)
+
+var helpSeen: Atomic[TypingHelp]
+
+proc typeOneText(display: WindowDisplay) {.gcsafe.} =
+  discard display.askForText(TextRequest(title: "Title", mostLetters: 9))
+  helpSeen.store(display.typingHelp)
+
+suite "a window with a game":
+  test "fills the screen when the game asks for it":
+    let window = new GameWindow
+    window.openUsual
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), fillTheScreen)
+    check window.play(session).reason == exited
+    check window[].state.fillsScreen and hasSeenWindow.load
+    window[].close
+
+  test "shows a football at the end of what was selected with the keyboard, while it computes":
+    let window = new GameWindow
+    window.openUsual
+    for key in [SCANCODE_DOWN, SCANCODE_RETURN]: pushLetter(key)
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), computeAfterClick)
+    check window.play(session).reason == exited
+    window[].select(none(Area)) # nothing glows any more
+    check window[].colorAt((435, 323)).red > 200 # its upper edge, which is white
+    check window[].colorAt((300, 323)).red < 50
+    window[].close
+
+  test "tells it whether the player uses a controller, so that it can say how to type":
+    let window = new GameWindow
+    window.openUsual
+    for help in [controllerHelp(otherController), keyboardHelp]:
+      if help != keyboardHelp: pushGamepadButton(GAMEPAD_BUTTON_START, isDown = true)
+      else: pushKey(SDLK_RETURN)
+      let session = startSession(openGameFiles(newFolder()), Random(state: 1), typeOneText)
+      check window.play(session).reason == exited
+      check helpSeen.load == help
+    window[].close
+
+  test "lets the screen go dark while nothing happens, but not while the game goes on":
+    let window = new GameWindow
+    window.openUsual
+    for (game, mayDim) in [(Game(rest), true), (Game(keepMoving), false)]:
+      let session = startSession(openGameFiles(newFolder()), Random(state: 1), game)
+      check window.play(session, dimsAfter = initDuration(milliseconds = 200)).reason == exited
+      check screenSaverEnabled() == mayDim
+    window[].close
+
+  test "lets the game go on after somebody quits, but not after they close the window":
+    let window = new GameWindow
+    window.openUsual
+    for reason in [exited, left]:
+      if reason == exited: pushText("*") else: pushChange(EVENT_QUIT)
+      let session = startSession(openGameFiles(newFolder()), Random(state: 1), playUntilQuit)
+      check window.play(session).reason == reason
+    window[].close
+
+suite "a window that fails":
+  test "ends the program only after the game is kept":
+    let window = new GameWindow
+    window.openUsual
+    let session = startSession(openGameFiles(newFolder()), Random(state: 1), playOnePage)
+    var count: cint
+    let windows = getWindows(count)
+    destroyRenderer(getRenderer(windows[0])) # as if the graphics card was gone
+    sdlFree(windows)
+    expect SdlError: discard window.play(session)
+    check wasKept.load
+    check session.ending.isSome and session.ending.get.reason == left
+    window[].close

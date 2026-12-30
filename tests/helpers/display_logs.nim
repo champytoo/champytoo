@@ -39,6 +39,7 @@ proc note*(log: DisplayLog; key: TypedKey) =
   of takesLetter: log.note(letterTaken)
   of accepts: log.note(textAccepted)
   of givesUp: log.note(textGivenUp)
+  of needsOtherHelp: discard # no key
 
 proc noteTime*(log: DisplayLog; time: Duration) =
   if log == nil: return

@@ -32,7 +32,7 @@ type
 proc typeFolder(display: Display; search: FolderSearch): Option[string] =
   ## Let the player type a folder; none if they give up, or if there is no such folder.
   let typed = display.askForText(TextRequest(title: search.title, prompt: search.prompt,
-    mostLetters: mostFolderLetters)).get("")
+    mostLetters: mostFolderLetters, needsText: true, isPath: true)).get("")
   if typed == "": return none(string)
   result = findFolder(typed)
   if result.isNone:

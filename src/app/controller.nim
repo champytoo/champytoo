@@ -7,17 +7,26 @@ import navigation, player_input
 # --- Letters ---
 # They are chosen one after another, for typing without a keyboard.
 
-const alphabet = "abcdefghijklmnopqrstuvwxyz '-.0123456789"
+type Alphabet = object
+  letters: string ## in their order
+  hasBothCases: bool ## Do they have capitals too, or does each stand for both?
 
-func nextLetter(letter: char; step: int; capital: bool): char =
+const
+  names = Alphabet(letters: "abcdefghijklmnopqrstuvwxyz '-.0123456789")
+  paths = Alphabet(letters: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ '-.0123456789" &
+                            "_~:\\/", hasBothCases: true)
+    ## for a folder, where a capital can be another letter, and the last one is needed most
+
+func nextLetter(alphabet: Alphabet; letter: char; step: int; capital: bool): char =
   ## The letter `step` places after this one, and around at the end.
-  let next = alphabet[euclMod(alphabet.find(letter.toLowerAscii) + step, alphabet.len)]
-  if capital: next.toUpperAscii else: next
+  let place = alphabet.letters.find(if alphabet.hasBothCases: letter else: letter.toLowerAscii)
+  let next = alphabet.letters[euclMod(place + step, alphabet.letters.len)]
+  if capital and not alphabet.hasBothCases: next.toUpperAscii else: next
 
-func firstLetter(step: int; capital: bool): char =
+func firstLetter(alphabet: Alphabet; step: int; capital: bool): char =
   ## The letter to begin with when going forwards, or backwards with a negative `step`.
-  let letter = if step > 0: alphabet[0] else: alphabet[^1]
-  if capital: letter.toUpperAscii else: letter
+  let letter = if step > 0: alphabet.letters[0] else: alphabet.letters[^1]
+  if capital and not alphabet.hasBothCases: letter.toUpperAscii else: letter
 
 # --- Visits ---
 # The screens that the player has been on since the main menu, for who goes from button to button.
@@ -94,7 +103,8 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # never jumps for a player who has moved it with the stick last.
 #
 # While a text is typed, up and down change its last letter, right adds one, left takes one away,
-# the action command and Done accept the text and to go back gives up.
+# the action command and Done accept the text and to go back gives up. Only who points with the stick
+# can press the buttons of that page.
 
 type
   Screen* = object
@@ -137,6 +147,8 @@ const
 
 func controls(screen: Screen): seq[Control] = screen.page.controls
 
+func alphabet(screen: Screen): Alphabet = (if screen.page.opening.takesPath: paths else: names)
+
 func pointAt(screen: Screen; control: Control): MouseState =
   let (x, y) = control.middle
   MouseState(x: x, y: y, buttons: screen.mouse.buttons)
@@ -147,10 +159,10 @@ func click(mouse: MouseState; button: MouseButton): seq[PlayerEvent] =
     toMouse(MouseState(x: mouse.x, y: mouse.y, buttons: mouse.buttons - {button}))]
 
 func findSelected*(controller: Controller; screen: Screen): Option[Control] =
-  ## What a press of A counts for. While a text is typed that is no control.
+  ## What a press of A counts for. While a text is typed that is only what the stick points at.
   let (x, y) = (screen.mouse.x, screen.mouse.y)
-  if screen.typing.isTyping: none(Control)
-  elif controller.movesFreely: screen.controls.findAt(x, y)
+  if controller.movesFreely: screen.controls.findAt(x, y)
+  elif screen.typing.isTyping: none(Control)
   else: screen.controls.findNearest(x, y)
 
 func settle(controller: Controller; screen: Screen): seq[PlayerEvent] =
@@ -191,19 +203,21 @@ func choose(controller: Controller; screen: Screen; button: MouseButton): seq[Pl
   let x = if button == leftButton: control.x + control.width - quarter else: control.x + quarter
   result.add clickBeside(MouseState(x: x, y: y), rest)
 
-func replaceLetter(controller: var Controller; last: Option[char]; step: int): seq[PlayerEvent] =
+func replaceLetter(controller: var Controller; screen: Screen; step: int): seq[PlayerEvent] =
   ## Put another letter in the place of the last one, with the same case.
+  let last = screen.typing.lastLetter
   if last.isNone:
     controller.typesCapitals = true
-    return @[toKey(firstLetter(step, capital = true))]
+    return @[toKey(screen.alphabet.firstLetter(step, capital = true))]
   if last.get.isAlphaAscii: controller.typesCapitals = last.get.isUpperAscii
-  let next = nextLetter(last.get, step, controller.typesCapitals)
+  let next = screen.alphabet.nextLetter(last.get, step, controller.typesCapitals)
   @[toKey(backspaceKey), toKey(next)]
 
-func addLetter(controller: var Controller; last: Option[char]): seq[PlayerEvent] =
+func addLetter(controller: var Controller; screen: Screen): seq[PlayerEvent] =
   ## Add a letter, a capital at the start of a word.
+  let last = screen.typing.lastLetter
   controller.typesCapitals = last.isNone or last.get == ' '
-  @[toKey(firstLetter(1, controller.typesCapitals))]
+  @[toKey(screen.alphabet.firstLetter(1, controller.typesCapitals))]
 
 func findNext(screen: Screen; direction: Direction; lean: Lean; column: Control;
               isHeld: bool): Option[Control] =
@@ -241,12 +255,11 @@ func go(controller: var Controller; screen: Screen; direction: Direction;
         isHeld = false): seq[PlayerEvent] =
   ## Do what a direction means now.
   if screen.typing.isTyping:
-    let last = screen.typing.lastLetter
     return case direction
-      of up: controller.replaceLetter(last, 1)
-      of down: controller.replaceLetter(last, -1)
+      of up: controller.replaceLetter(screen, 1)
+      of down: controller.replaceLetter(screen, -1)
       of toLeft: @[toKey(backspaceKey)]
-      of toRight: controller.addLetter(last)
+      of toRight: controller.addLetter(screen)
   let isAside = direction in {toLeft, toRight}
   let lean = if isAside: controller.wentAlong else: controller.wentAside
   if isAside: controller.wentAside = some(direction) else: controller.wentAlong = some(direction)
@@ -291,6 +304,7 @@ func toDirection(command: Command): Option[Direction] =
 func press*(controller: var Controller; screen: Screen; command: Command): seq[PlayerEvent] =
   ## What a command does when it begins.
   let isTyping = screen.typing.isTyping
+  let onlyTypes = isTyping and controller.findSelected(screen).isNone
   controller.turned.isLeft = false
   case command
   of leftCommand, rightCommand, upCommand, downCommand:
@@ -298,8 +312,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
     controller.movesFreely = false
     controller.repeatIn = firstRepeat
     controller.go(screen, controller.held.get)
-  of actionCommand: (if isTyping: @[toKey(enterKey)] else: controller.choose(screen, leftButton))
-  of alternateCommand: controller.choose(screen, rightButton)
+  of actionCommand: (if onlyTypes: @[toKey(enterKey)] else: controller.choose(screen, leftButton))
+  of alternateCommand: (if onlyTypes: @[] else: controller.choose(screen, rightButton))
   of doneCommand: @[toKey(enterKey)]
   of speedCommand: @[toKey(' ')]
   of previousPageCommand: controller.turnPage(screen, toPreviousPage)

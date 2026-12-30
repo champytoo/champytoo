@@ -80,34 +80,32 @@ const
   mostNameLetters* = 20 ## in the name of a person or a game
   mostFolderLetters* = 1000 ## where the original had room for 40
 
-type TypedText = object
-  text: string
-  isGivenUp: bool ## with the Escape key
+type TypedText* = object
+  text*: string
+  isGivenUp: bool
 
-proc typeText(display: Display; request: TextRequest; game: Game): TypedText =
-  ## Draw the text anew with each key that changes it, until it is done.
-  display.show(typingPage(display.lettering, game, request))
-  result.text = request.text
-  var isDone = false
-  while not isDone:
+proc typeText*(display: Display; request: TextRequest; game = Game()): TypedText =
+  ## Let the player type a text, or change one. It is drawn anew with each key that changes it. When
+  ## they give up, the text is what they had typed.
+  var help = display.typingHelp
+  display.show(typingPage(display.lettering, game, request, help))
+  result = TypedText(text: request.text)
+  while true:
     let key = display.askForKey(result.text)
-    case key.kind
-    of accepts, givesUp:
+    if key.ends(result.text, request):
       result.isGivenUp = key.kind == givesUp
-      isDone = true
-    of addsLetter, takesLetter:
-      let text = result.text.press(key, request.mostLetters)
-      if text != result.text:
-        result.text = text
-        display.change(typedText(display.lettering, text))
-  display.forget(emptyField)
-
-proc letType*(display: Display; request: TextRequest; game = Game()): string =
-  ## Let the player type a text, or change one. When they press Escape it is what they had typed.
-  display.typeText(request, game).text
+      break
+    if display.typingHelp != help:
+      help = display.typingHelp
+      display.change(changedHelp(display.lettering, help))
+    let text = result.text.press(key, request.mostLetters)
+    if text != result.text:
+      result.text = text
+      display.change(typedText(display.lettering, request, text, help))
+  for part in [emptyField, emptyHelp]: display.forget(part)
 
 proc askForText*(display: Display; request: TextRequest; game = Game()): Option[string] =
-  ## The same, but none if they press Escape.
+  ## The text that the player types, or none if they give up.
   let typed = display.typeText(request, game)
   if typed.isGivenUp: none(string) else: some(typed.text)
 

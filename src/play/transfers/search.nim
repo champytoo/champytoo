@@ -221,10 +221,14 @@ proc reset(page: var SearchPage): Step =
   page.showAnswers(changed)
   wait
 
-proc letTypeWords(page: var SearchPage): Step =
-  ## Look for a name among all players.
-  page.search.words = page.display.letType(TextRequest(title: tr"Text Search",
+proc letTypeWords(page: var SearchPage; before: Criteria): Step =
+  ## Look for a name among all players. If the player gives up, all is as before.
+  let words = page.display.askForText(TextRequest(title: tr"Text Search",
     prompt: tr"Please enter text to search for", mostLetters: mostLetters), page.game)
+  if words.isNone:
+    page.search.criteria = before
+    return showAgain
+  page.search.words = words.get
   page.search.criteria = usualCriteria(page.search.criteria.usualPlace)
   page.search.criteria.place = anywhere
   page.search.criteria.hasWords = true
@@ -232,8 +236,9 @@ proc letTypeWords(page: var SearchPage): Step =
 
 proc choose(page: var SearchPage; question: Question): Step =
   ## Change the answer to a question. It counts from the next search on, but words do at once.
+  let before = page.search.criteria
   page.search.criteria.turn(question, if page.display.wasLeftHalf: -1 else: 1)
-  if question == wordsQuestion and page.search.criteria.hasWords: return page.letTypeWords
+  if question == wordsQuestion and page.search.criteria.hasWords: return page.letTypeWords(before)
   page.showAnswers({question})
   wait
 
