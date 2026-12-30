@@ -8,7 +8,8 @@ import helpers/[invented_worlds, port_display, suites]
 import app/[photos, player_input, shown_game, window_display]
 import play/menus/menus
 import sim/[calendar, games, lists]
-import ui/[areas, controls, display, lettering, page, page_parts, pictures, typing]
+import sim/transfers/deals
+import ui/[areas, bids, controls, display, lettering, letters, page, page_parts, pictures, typing]
 
 type CountingGame = ref object of ShownGame
   ## Notes which pages the display opens.
@@ -142,6 +143,36 @@ suite "the port's display":
     studio.show(button(doneTarget, other))
     studio.script.click(area(500, 400, 10, 10))
     check studio.display.ask == doneTarget
+
+  test "lets the Enter key decide nothing":
+    # Whoever lets the days go by with it can suddenly be asked something.
+    let measure = readGameFonts().measure
+    let question = measure.messagePage(Photo(), Letter(title: "A Job", answers: yesOrNo))
+    let studio = newStudio()
+    var cancelling = newPage(measure)
+    cancelling.addBar(bottomBar, [barButton(some(4), @["Offer"], tiny), cancelButton])
+    cancelling.back = some(doneTarget)
+    for (page, back) in [(question, noTarget), (cancelling, doneTarget)]:
+      studio.display.show(page)
+      for _ in 1 .. 3: studio.script.press(enterKey.code, pause = second)
+      studio.script.press(backKey.code, pause = second)
+      check studio.display.ask == back
+      check studio.script.isOver
+
+  test "does not sell a player with the Enter key":
+    let world = newInventedWorld()
+    template game: untyped = world.game
+    let players = toSeq(game.players.items.pairs)
+    let (id, player) = players.filterIt(it[1].club.isSome and not it[1].isContractOver)[0]
+    for moment in BidMoment:
+      let page = readGameFonts().measure.approachPage(game, ApproachView(
+        player: PlayerId(id), team: player.club.get, moment: moment,
+        bid: Bid(club: someClub, value: 1_000_000)))
+      let studio = newStudio()
+      studio.display.show(page)
+      for _ in 1 .. 3: studio.script.press(enterKey.code, pause = second)
+      studio.script.click(page.targets.filterIt(it.number == refuseTarget)[0].area, pause = second)
+      check studio.display.ask == refuseTarget
 
   test "leaves a page by itself if nobody leads a team":
     let shown = CountingGame(isEmpty: true)

@@ -257,7 +257,7 @@ proc step(display: WindowDisplay): Option[int] =
     if display.isHeldFor(button, nextRepeat): return some(button.number)
     display.letGo(button)
   let key = display.hands.takeKey
-  if display.ways.pressesDone(key): return some(doneTarget)
+  if display.ways.pressesDone(key, display.clickables, display.openPages): return some(doneTarget)
   display.ways.jump(key)
   if display.grip.isNone:
     let step = display.ways.findStep(key, display.clickables, display.openPages, display.isVisiting)

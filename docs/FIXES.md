@@ -1,6 +1,6 @@
 # Fixes
 
-**89 issues of the original are fixed so far.**
+**90 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -99,6 +99,11 @@ the controller and the options.
 - ●●● **`Cancel` leaves an offer as it was.** When you adjusted a bid and then cancelled, the original changed
   the money and the exchange players all the same, and did not ask the other club.
   `--keep-bug=kept-cancelled-offers` restores it.
+
+- ●●● **Enter does not sell a player.** You can let the days go by when you press Enter again and again. If another
+  club made an offer for one of your players meanwhile, the next press accepted it in the original, without another
+  question. It also ended questions that ask for `Yes` or `No`. Now Enter does nothing where you have to decide, and
+  the same goes for Y on a controller.
 
 - ●●○ **When a club offers its players in exchange for yours, the page names that club.** The original wrote the
   name of your club above the list, such as `Arsenal will exchange any of the following`. So it looked as if you

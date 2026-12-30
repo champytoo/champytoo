@@ -54,7 +54,7 @@ proc computeAfterClick(display: WindowDisplay) {.gcsafe.} =
   ## A game that is busy after a click, and ends without another page.
   var page = newPage(display.lettering)
   page.addTextBox(someButton, "", style(small, silver), box(darkBlue))
-  page.targets.add Target(number: 1, area: someButton, box: some(box(darkBlue)))
+  page.targets.add Target(number: doneTarget, area: someButton, box: some(box(darkBlue)))
   display.show(page)
   discard display.ask
   sleep(600)

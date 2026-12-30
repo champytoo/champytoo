@@ -117,9 +117,13 @@ type
 func findWays*(page: Page; canJump: bool): WaysBack =
   WaysBack(button: page.back, canJump: canJump, endsProgram: page.endsProgram)
 
-func pressesDone*(ways: WaysBack; key: Option[KeyCode]): bool =
-  ## The Enter key is the same as `Done`, but nobody should end the program with it by accident.
-  key == some(enterKey.code) and not ways.endsProgram
+func pressesDone*(ways: WaysBack; key: Option[KeyCode]; clickables: Clickables;
+                  open: OpenPages): bool =
+  ## The Enter key is the same as `Done`. Whoever presses it again and again, so that the days go
+  ## by, should not decide anything by accident. So it does nothing where the player has to choose,
+  ## and where `Cancel` or the end of the program has that place.
+  key == some(enterKey.code) and not ways.endsProgram and ways.button != some(doneTarget) and
+    clickables.find(doneTarget, open).isSome
 
 proc jump*(ways: WaysBack; key: Option[KeyCode]) =
   ## Leave all pages above the front menu, if that is what a key means.
