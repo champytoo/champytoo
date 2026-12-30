@@ -20,6 +20,7 @@ type
 
 const
   nextCountryTarget* = 8
+  (laterSeasons*, earlierSeasons*) = (9, 10) ## turn the pages about the past
   awardsPhoto = Photo(file: "trophy2.pcx")
   viewButtons: array[AwardsView, Text] = [
     english"This Year's Awards", english"Past European Awards",
@@ -29,6 +30,7 @@ const
   buttonBars = [(area: area(10, 65, 621, 31), views: thisSeason .. pastByPlayers),
                 (area: area(10, 414, 621, 31), views: pastToYoungPlayers .. pastFairPlay)]
   bottomWeights = [4, 1]
+  bottomWithPages = [1, 3, 1, 1]
   listArea = area(20, 99, 601, 312)
   listMargin = 2
   thisSeasonWeights = [2, 1, 1]
@@ -37,6 +39,7 @@ const
   yearWeight = 4 ## of the seasons, next to
   divisionWeight = 9
   indent = "  "
+  seasonsPerPage* = 15 ## of the pages about the past
   playerAwards: array[PlayerAward, Text] = [
     english"Football Writers' Footballer Of The Year", english"PFA Player Of The Year",
     english"PFA Young Player Of The Year"]
@@ -67,7 +70,6 @@ func addViewButtons(page: var Page; shown: AwardsView) =
     var tabs: seq[Tab]
     for view in bar.views: tabs.add (ord(view), viewButtons[view].tr.inRows)
     page.addTabs(bar.area, tabs, ord(shown))
-  page.letTurnTabs(AwardsView.mapIt(ord(it)), ord(shown))
 
 func describe(game: Game; award: string; winner: Winner): AwardRow =
   AwardRow(award: award, winner: winner.fullName,
@@ -102,27 +104,36 @@ func addThisSeason(page: var Page; game: Game; awards: AnnualAwards; country: Co
         page.writeLeft(column, indent & texts[i],
                        style(small, if i == 0: gold else: silver).onShade)
 
-func addSeasons*(page: var Page; game: Game; places: seq[Area]; byLastYear = false) =
+func countSeasonPages*(game: Game): int =
+  ## How many pages are needed for all seasons of the game.
+  countPages(game.season - game.firstSeason + 1, seasonsPerPage)
+
+func yearsAgo*(pages: Pages; row: int): int = (pages.shown - 1) * seasonsPerPage + row
+  ## Which season is in a row, counted from this one back.
+
+func addSeasons*(page: var Page; game: Game; pages: Pages; places: seq[Area];
+                 byLastYear = false) =
   ## The names of the seasons, back to the first one of the game, or only the years they end in.
-  for yearsAgo, place in places:
-    let season = game.season - yearsAgo
+  for row, place in places:
+    let season = game.season - pages.yearsAgo(row)
     let name = if season < game.firstSeason: ""
                elif byLastYear: $(season + 1)
                else: describeSeason(season)
     page.addNumber(place, name)
 
-iterator given(game: Game; years: seq[AnnualAwards]): (int, AnnualAwards) =
-  ## The awards of each season that has some, and how many years ago that was.
-  for yearsAgo, awards in years:
-    if awards.isGiven and game.season - yearsAgo >= game.firstSeason: yield (yearsAgo, awards)
+iterator given(years: seq[AnnualAwards]; pages: Pages): (int, AnnualAwards) =
+  ## The row and the awards of each season that is on the page and has some.
+  for row in 0 ..< seasonsPerPage:
+    let yearsAgo = pages.yearsAgo(row)
+    if yearsAgo < years.len and years[yearsAgo].isGiven: yield (row, years[yearsAgo])
 
-func addPastPlayers(page: var Page; game: Game; years: seq[AnnualAwards]; country: Country;
-                    view: range[pastEuropean .. pastFairPlay]) =
+func addPastPlayers(page: var Page; game: Game; years: seq[AnnualAwards]; pages: Pages;
+                    country: Country; view: range[pastEuropean .. pastFairPlay]) =
   ## Who won one award in each season.
-  let rows = listArea.inside(listMargin).rows(years.len)
-  page.addSeasons(game, rows.mapIt(it.columns(pastWeights)[0]))
-  for yearsAgo, awards in game.given(years):
-    let columns = rows[yearsAgo].columns(pastWeights)
+  let rows = listArea.inside(listMargin).rows(seasonsPerPage)
+  page.addSeasons(game, pages, rows.mapIt(it.columns(pastWeights)[0]))
+  for row, awards in years.given(pages):
+    let columns = rows[row].columns(pastWeights)
     let ours = awards.countries[country]
     var row: AwardRow
     case view
@@ -147,21 +158,25 @@ func addDivisionNames(page: var Page; game: Game; country: Country; line: Area) 
     page.addTextBox(line.divisionColumns(game, country)[i + 1],
                     game.competitions[division].shortName, style(tiny, silver), box(gray))
 
-func addPastDivisions(page: var Page; game: Game; years: seq[AnnualAwards]; country: Country;
-                      view: range[pastManagers .. pastTopScorers]) =
+func addPastDivisions(page: var Page; game: Game; years: seq[AnnualAwards]; pages: Pages;
+                      country: Country; view: range[pastManagers .. pastTopScorers]) =
   ## Who won in each division in each season.
-  let lines = listArea.inside(listMargin).rows(years.len + 1)
+  let lines = listArea.inside(listMargin).rows(seasonsPerPage + 1)
   page.addDivisionNames(game, country, lines[0])
-  page.addSeasons(game, lines[1 .. ^1].mapIt(it.divisionColumns(game, country)[0]))
-  for yearsAgo, awards in game.given(years):
-    let columns = lines[yearsAgo + 1].divisionColumns(game, country)
+  page.addSeasons(game, pages, lines[1 .. ^1].mapIt(it.divisionColumns(game, country)[0]))
+  for row, awards in years.given(pages):
+    let columns = lines[row + 1].divisionColumns(game, country)
     for i, division in awards.countries[country].divisions:
       let winner = if view == pastManagers: division.manager else: division.topScorer
       let start = if view == pastManagers: "" else: $division.goals & "/"
       page.writeCentered(columns[i + 1], [start & winner.secondName & "/" &
         game.clubs[winner.club].englishShortName], style(tiny, gold))
 
-func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards];
+func countPages*(game: Game; view: AwardsView): int =
+  ## How many pages a view has.
+  if view == thisSeason: 1 else: game.countSeasonPages
+
+func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards]; pages: Pages;
                        country: Country; view: AwardsView; next: Option[Country]): Page =
   ## A view of the awards of a country; `years` begin with this season and go back.
   result = newPage(lettering, awardsPhoto)
@@ -171,12 +186,17 @@ func annualAwardsPage*(lettering: Lettering; game: Game; years: seq[AnnualAwards
   if view != thisSeason: result.addShade(listArea)
   case view
   of thisSeason: result.addThisSeason(game, years[0], country)
-  of pastManagers, pastTopScorers: result.addPastDivisions(game, years, country, view)
+  of pastManagers, pastTopScorers: result.addPastDivisions(game, years, pages, country, view)
   of pastEuropean .. pastToYoungPlayers, pastFairPlay:
-    result.addPastPlayers(game, years, country, view)
+    result.addPastPlayers(game, years, pages, country, view)
   result.addViewButtons(view)
-  let (buttons, weights) = countryBar(next)
+  var (buttons, weights) = countryBar(next)
+  if pages.count > 1:
+    buttons = @[previousButton(laterSeasons), buttons[0], nextButton(earlierSeasons)] &
+      buttons[1 .. ^1]
+    weights = bottomWithPages[0 .. buttons.high]
   result.addBar(bottomBar, buttons, weights)
+  result.letTurnTabs(AwardsView.mapIt(ord(it)), ord(view), pages, laterSeasons, earlierSeasons)
 
 # --- Monthly awards ---
 # The managers of the month of a season.

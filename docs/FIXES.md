@@ -1,6 +1,6 @@
 # Fixes
 
-**81 issues of the original are fixed so far.**
+**82 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -295,6 +295,9 @@ the controller and the options. [PLAYING.md](PLAYING.md) describes that.
 
 - ●○○ **The history of a competition keeps all its years.** The original only had room for the last twenty
   winners.
+
+- ●○○ **Clubs and awards keep all their seasons.** The pages about the past of a club, and those about the
+  awards of earlier seasons, had room for fifteen. When a game lasted longer, the first ones were forgotten.
 
 - ●●○ **The game goes on after 2026.** The original ended with that season: `Championship Manager 97-98 has been
   running for around 30 seasons`. It has a list of the countries that hold the World Cups until 2026, and the

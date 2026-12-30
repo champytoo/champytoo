@@ -3,9 +3,9 @@
 import std/[options, sequtils]
 import ../sim/[games, lists, teams]
 import ../sim/clubs/club_history
-import awards, languages, names, page, page_parts, records, wording
+import awards, languages, list_pages, names, page, page_parts, records, wording
 
-export club_history
+export club_history, countSeasonPages
 
 # --- Club finances ---
 # What a club has earned and spent.
@@ -82,7 +82,7 @@ func addFinances(page: var Page; club: Club; area: Area; isKnown: bool) =
                            style(tiny, kind.amountColor(amount)).onShade)
 
 # --- Competition history ---
-# How a club did in a competition in each of the last seasons.
+# How a club did in a competition in each season, a page for some of them.
 
 const
   listMargin = 2
@@ -112,16 +112,23 @@ func describe(game: Game; finish: LeagueFinish): seq[string] =
     @[finish.played, finish.won, finish.drawn, finish.lost, finish.goalsFor, finish.goalsAgainst,
       finish.points].map(orDash)
 
-func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; area: Area) =
+func seasonIn(history: ClubHistory; pages: Pages; row: int): SeasonBook =
+  ## What is in a row, which stays empty for seasons before the first one.
+  let yearsAgo = pages.yearsAgo(row)
+  if yearsAgo < history.seasons.len: history.seasons[yearsAgo] else: SeasonBook()
+
+func addLeagueHistory(page: var Page; game: Game; history: ClubHistory; pages: Pages;
+                      area: Area) =
   let heads = leagueHeads()
-  let lines = area.inside(listMargin).rows(history.seasons.len + 1)
+  let lines = area.inside(listMargin).rows(seasonsPerPage + 1)
   for i, column in lines[0].columns(heads.len):
     if i > 0:
       page.addTextBox(column, heads[i], style(small, black), box(gray))
-  page.addSeasons(game, lines[1 .. ^1].mapIt(it.columns(heads.len)[0]))
-  for i, book in history.seasons:
-    let columns = lines[i + 1].columns(heads.len)
-    let texts = if book.league.season.isSome: game.describe(book.league)
+  page.addSeasons(game, pages, lines[1 .. ^1].mapIt(it.columns(heads.len)[0]))
+  for row in 0 ..< seasonsPerPage:
+    let columns = lines[row + 1].columns(heads.len)
+    let finish = history.seasonIn(pages, row).league
+    let texts = if finish.season.isSome: game.describe(finish)
                 else: newSeq[string](heads.len - 1)
     for number, text in texts:
       let column = columns[number + 1]
@@ -135,22 +142,22 @@ func describe(finish: CupFinish): string =
   of runnersUp: indent & tr"Runners up"
   of lastRound: indent & finish.round.name(fullStageForm)
 
-func addCupHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;
-                   area: Area) =
+func addCupHistory(page: var Page; game: Game; history: ClubHistory; pages: Pages;
+                   id: CompetitionId; area: Area) =
   let isTournament = game.competitions[id].kind == international
-  let lines = area.inside(listMargin).rows(history.seasons.len)
-  page.addSeasons(game, lines.mapIt(it.columns(cupWeights)[0]), byLastYear = isTournament)
-  for i, book in history.seasons:
-    let finish = book.cups[int(id)]
+  let lines = area.inside(listMargin).rows(seasonsPerPage)
+  page.addSeasons(game, pages, lines.mapIt(it.columns(cupWeights)[0]), byLastYear = isTournament)
+  for row, line in lines:
+    let finish = history.seasonIn(pages, row).cups[int(id)]
     if finish.season.isSome:
-      page.writeLeft(lines[i].columns(cupWeights)[1], finish.describe, style(small, silver))
+      page.writeLeft(line.columns(cupWeights)[1], finish.describe, style(small, silver))
 
-func addCompetitionHistory(page: var Page; game: Game; history: ClubHistory; id: CompetitionId;
-                            area: Area) =
+func addCompetitionHistory(page: var Page; game: Game; history: ClubHistory; pages: Pages;
+                           id: CompetitionId; area: Area) =
   ## A line for each season, back from this one.
   page.addShade(area)
-  if game.competitions[id].kind == league: page.addLeagueHistory(game, history, area)
-  else: page.addCupHistory(game, history, id, area)
+  if game.competitions[id].kind == league: page.addLeagueHistory(game, history, pages, area)
+  else: page.addCupHistory(game, history, pages, id, area)
 
 # --- Club info ---
 # The pages about what a club or a country has done: its records, its money, its seasons in each
@@ -164,6 +171,7 @@ type
 const
   firstChoiceTarget* = 10 ## and the others behind it
   managerTarget* = 90
+  (laterSeasonsTarget*, earlierSeasonsTarget*) = (6, 7)
   topicBar = area(10, 65, 621, 31)
   choiceBar = area(10, 414, 621, 31)
   (allTimeChoice, financeChoice) = (0, 1)
@@ -235,15 +243,17 @@ func addAllTimeRecords(page: var Page; game: Game; club: ClubId; history: ClubHi
                                      forgetsJuly))
 
 func addSeasonRecords(page: var Page; game: Game; club: ClubId; history: ClubHistory;
-                      record: ClubRecord) =
+                      pages: Pages; record: ClubRecord) =
   ## What the record was in each season.
   page.addShade(seasonArea)
-  let lines = seasonArea.inside(listMargin).rows(history.seasons.len)
-  page.addSeasons(game, lines.mapIt(it.columns(seasonWeights)[0]))
-  for i, book in history.seasons:
-    let text = game.describeRecord(club, history, book, record, ofSeason)
+  let lines = seasonArea.inside(listMargin).rows(seasonsPerPage)
+  page.addSeasons(game, pages, lines.mapIt(it.columns(seasonWeights)[0]))
+  for row, line in lines:
+    let yearsAgo = pages.yearsAgo(row)
+    if yearsAgo >= history.seasons.len: break
+    let text = game.describeRecord(club, history, history.seasons[yearsAgo], record, ofSeason)
     if text.isNone: continue
-    let columns = lines[i].columns(seasonWeights)
+    let columns = line.columns(seasonWeights)
     page.writeLeft(columns[1], text.get.what, style(small, gold))
     page.writeLeft(columns[2], text.get.occasion, style(small, silver))
 
@@ -268,7 +278,10 @@ func addTopics(page: var Page; shown: InfoTopic; isNational: bool) =
     let text = if topic == competitionTopic and isNational: tr"Tournament History" else: name.tr
     tabs.add (ord(topic), text.inRows)
   page.addTabs(topicBar, tabs, ord(shown))
-  page.letTurnTabs(tabs.mapIt(it.number), ord(shown))
+
+func countPages*(game: Game; topic: InfoTopic): int =
+  ## How many pages a topic has.
+  if topic == recordsAndFinances: 1 else: game.countSeasonPages
 
 func chooseFirst*(game: Game; club: ClubId; history: ClubHistory; topic: InfoTopic): Option[int] =
   ## What a topic shows at first. A club that never was in a competition has nothing to show there.
@@ -276,7 +289,7 @@ func chooseFirst*(game: Game; club: ClubId; history: ClubHistory; topic: InfoTop
   if choices.len > 0: some(choices[0].number - firstChoiceTarget) else: none(int)
 
 func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHistory;
-                   topic: InfoTopic; choice: Option[int]; forgetsJuly: bool): Page =
+                   pages: Pages; topic: InfoTopic; choice: Option[int]; forgetsJuly: bool): Page =
   ## A page of a club, with the pressed button of its topic. In the topic of competitions `choice`
   ## is the number of one.
   result = newPage(lettering)
@@ -295,8 +308,10 @@ func clubInfoPage*(lettering: Lettering; game: Game; id: ClubId; history: ClubHi
       if choice.get == allTimeChoice: result.addAllTimeRecords(game, id, history, forgetsJuly)
       else: result.addFinances(club, factArea, isKnown = game.isPlayed(id))
     of competitionTopic:
-      result.addCompetitionHistory(game, history, CompetitionId(choice.get), seasonArea)
+      result.addCompetitionHistory(game, history, pages, CompetitionId(choice.get), seasonArea)
     of attendanceTopic .. transferTopic:
-      result.addSeasonRecords(game, id, history,
-                              recordsOfTopic[topic].a.after(choice.get))
-  result.addDone
+      result.addSeasonRecords(game, id, history, pages, recordsOfTopic[topic].a.after(choice.get))
+  if pages.count > 1: result.addBottom(laterSeasonsTarget, earlierSeasonsTarget)
+  else: result.addDone
+  result.letTurnTabs(InfoTopic.mapIt(ord(it)), ord(topic), pages, laterSeasonsTarget,
+                     earlierSeasonsTarget)

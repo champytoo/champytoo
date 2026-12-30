@@ -224,7 +224,6 @@ proc closeBooks*(world: World; display: Display; doors: Doors) =
   for player in world.game.players.ids:
     world.playerAnnals[player].career = world.careerNow(player)
   for club in world.game.clubs.ids: world.closeBook(club, display)
-  world.forgetOldAwards
   doors.enterHallOfFame(world.game.listPeople)
   world.closeEuropeanSeason
   inc world.game.seasonsBegun

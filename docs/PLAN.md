@@ -80,7 +80,8 @@ Most limits of its memory are gone. These are left:
 
 **Memory grows a little with each season**, by what the pages about the past show. With one league the game takes 97 MB
 after the first season and 122 after sixteen, and with all leagues and players 156 after the first and 209 after five
-(on a Mac, without the window). It grows less each year: clubs show 15 seasons, and players and managers retire.
+(on a Mac, without the window). It grows less each year, as players and managers retire. The past of the clubs takes
+0.4 MB more for each season in the largest game.
 
 Fifteen seasons in three worlds were played without a manager (2026-12-28). Nothing runs away: abilities, the wages in
 England and the dearest transfers stay as they begin, few clubs have debts for long, and different clubs win. Goals per

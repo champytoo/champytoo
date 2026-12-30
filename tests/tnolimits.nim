@@ -2,19 +2,21 @@
 ##
 ## Needs nothing of the original.
 
-import std/[deques, options, os, sequtils]
+import std/[deques, options, os, sequtils, strutils]
 import helpers/[differences, displays, invented_worlds, own_games, suites]
 import io/game_files
 import play/doors
-import play/days/[everybody, football_year]
+import play/days/[awards, everybody, football_year]
 import play/managers/manager_pages
+import play/teams/opened_pages
 import sim/[games, name_book, random, teams]
-import sim/competitions/competition_ranks
+import sim/competitions/[awards, competition_ranks]
 import sim/countries/tournaments
 import sim/managers/[manager_tables, manager_years]
 import sim/players/careers
-import ui/[competition_menus, display, lettering, letters, managers, menus, page, page_parts]
-import world/[bookkeeping, creation, game_store, jobs, soundness, worlds]
+import ui/[awards, club_info, competition_menus, controls, display, lettering, letters, managers,
+           menus, page, page_parts, wording]
+import world/[bookkeeping, creation, game_store, jobs, record_books, soundness, worlds]
 from helpers/folders import newFolder
 
 # --- All leagues ---
@@ -148,6 +150,63 @@ suite "long careers":
     let world = newWorld()
     world.playerAnnals[PlayerId(0)].career = career
     check readSavedGame(world.toSavedGame("long")).playerAnnals[PlayerId(0)].career == career
+
+# --- Long games ---
+# What the pages show of a past of more seasons than they have lines.
+
+const seasonsAgo = 19
+
+proc newOldWorld(): World =
+  ## A world after so many seasons, each with a finish of all clubs and an award.
+  result = newInventedWorld({england})
+  let division = result.game.famous[englishPremier]
+  result.campaigns[division].entrants = result.clubsOf(englishPremier)
+  let writers = Winner(firstName: "Ada", secondName: "Lovelace")
+  for year in 0 .. seasonsAgo:
+    template game: untyped = result.game
+    var awards = AnnualAwards(season: some(game.season))
+    for country in awards.countries.mitems: country.divisions.setLen(4)
+    if year == 0: awards.countries[england].players[byWriters] = writers
+    result.trophies.seasons.insert awards
+    if year == seasonsAgo: return
+    for id in game.clubs.ids:
+      game.clubs[id].newest = LeaguePlace(season: game.season, place: 1 + year)
+      result.closeSeason(id)
+    inc game.season
+
+func says(page: Page; text: string): bool =
+  page.strokes.anyIt(it.kind == textStroke and text in it.text)
+
+suite "a game of many seasons":
+  test "keeps all seasons of a club, on pages that the player can turn":
+    let world = newOldWorld()
+    let club = world.clubsOf(englishPremier)[0]
+    check world.clubAnnals[club].past.len == seasonsAgo
+    let display = newReader([ord(competitionTopic), earlierSeasonsTarget, earlierSeasonsTarget,
+                             laterSeasonsTarget, doneTarget])
+    world.showClubInfo(display, newDoors(), club, {})
+    let (first, last) = (describeSeason(world.game.firstSeason), describeSeason(world.game.season))
+    let pages = display.seen[1 .. ^1]
+    check pages.mapIt(it.says(last)) == [true, false, false, true]
+    check pages.mapIt(it.says(first)) == [false, true, true, false]
+    check pages[1].says("1st") and not pages[0].says("1st")
+    # A controller turns these pages first, and then goes to the next topic.
+    let onward = pages.mapIt(it.targets.filterIt(toNextPage in it.turnings).mapIt(it.number))
+    check onward[0 .. 1] == @[@[earlierSeasonsTarget], @[ord(attendanceTopic)]]
+
+  test "keeps all awards":
+    let world = newOldWorld()
+    let display = newReader([ord(pastByWriters), earlierSeasons, ord(thisSeason), doneTarget])
+    display.showAnnualAwards(world.game, world.listSeasonAwards)
+    check display.seen.mapIt(it.says("Ada Lovelace")) == [false, false, true, false]
+    check display.seen.mapIt(it.targets.anyIt(it.number == earlierSeasons)) ==
+      [false, true, true, false]
+
+  test "has no buttons to turn pages as long as one is enough":
+    let world = newInventedWorld({england})
+    let display = newReader([ord(competitionTopic), doneTarget])
+    world.showClubInfo(display, newDoors(), world.clubsOf(englishPremier)[0], {})
+    check display.seen[^1].targets.allIt(it.number != earlierSeasonsTarget)
 
 # --- Moved years ---
 # A world in another year than it was played to.

@@ -1,6 +1,5 @@
 ## The books of a season: what clubs and players have done, and how a new season is begun.
 
-import std/sequtils
 import ../sim/[bugs, calendar, football_year, teams]
 import ../sim/clubs/club_history
 import ../sim/competitions/[fixtures, standings]
@@ -10,9 +9,7 @@ import bookkeeping, worlds
 # --- Record books ---
 # What clubs have done this season, and the best that they ever did.
 
-const
-  seasonsWithoutNews = 2 ## at first almost everything is a record
-  mostPastSeasons = shownSeasons - 1
+const seasonsWithoutNews = 2 ## at first almost everything is a record
 
 func nameOf*(world: World; number: int): string = world.names.names[number].text
   ## The name with this number in the book of names.
@@ -79,7 +76,6 @@ func closeSeason*(world: World; id: ClubId) =
   ## Put this season before the others of a club, and begin a new one.
   template annals: untyped = world.clubAnnals[id]
   annals.past.insert world.readSeason(id).toPage.inBytes
-  if annals.past.len > mostPastSeasons: annals.past.setLen(mostPastSeasons)
   annals.season = emptyPage()
   template club: untyped = world.game.clubs[id]
   club.newest = LeaguePlace(season: noYear)
@@ -125,16 +121,11 @@ func listSeasonAwards*(world: World): seq[AnnualAwards] =
   for country, league in world.game.leagues:
     if league.isPlayed: nothing.countries[country].divisions.setLen(league.divisions.len)
   result = @[]
-  for yearsAgo in 0 ..< shownSeasons:
+  for yearsAgo in 0 .. world.game.season - world.game.firstSeason:
     var awards = nothing
     for given in world.trophies.seasons:
       if given.season == some(world.game.season - yearsAgo): awards = given
     result.add awards
-
-func forgetOldAwards*(world: World) =
-  ## At the end of a season, keep only the awards that will still be shown in the next one.
-  let first = world.game.season + 2 - shownSeasons
-  world.trophies.seasons.keepItIf(it.season.isSome and it.season.get >= first)
 
 # --- European ratings ---
 # How good the clubs of each country are in Europe, season after season.

@@ -156,6 +156,17 @@ proc shareMorePlaces(hosted, own: World) =
     template others: untyped = own.playerAnnals.items[id].eligibilities
     for number in mostInOriginal ..< mostCompetitions: annals.eligibilities[number] = others[number]
 
+proc shareForgotten(hosted, own: World) =
+  ## The original forgets what clubs did and who won awards after fifteen seasons.
+  const (seasonsOfClubs, seasonsOfAwards) = (14, 13)
+  for id, annals in hosted.clubAnnals.items.mpairs:
+    if id >= own.clubAnnals.len or annals.past.len < seasonsOfClubs: continue
+    template others: untyped = own.clubAnnals.items[id].past
+    for number in annals.past.len ..< others.len: annals.past.add others[number]
+  if hosted.trophies.seasons.len >= seasonsOfAwards:
+    for number in hosted.trophies.seasons.len ..< own.trophies.seasons.len:
+      hosted.trophies.seasons.add own.trophies.seasons[number]
+
 proc shareNameOrder*(hosted, own: World) =
   ## The original names a few competitions in another order than the rest. No name comes before
   ## those of competitions, and nobody asks which of them was first.
@@ -177,6 +188,7 @@ proc shareExpected*(hosted, own: World) =
   shareUnplannedRounds(hosted, own)
   shareUnusedFlags(hosted, own)
   shareMorePlaces(hosted, own)
+  shareForgotten(hosted, own)
 
 # --- Leftovers ---
 # What the original leaves behind the end of its lists. It means nothing: whoever makes a list

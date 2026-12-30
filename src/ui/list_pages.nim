@@ -22,6 +22,12 @@ func rowsShown*(pages: Pages; rows: int; perPage = rowsPerPage): Slice[int] =
   let first = (pages.shown - 1) * perPage
   first .. min(first + perPage, rows) - 1
 
+func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int; pages: Pages;
+                  previous, next: int) =
+  ## The same for a tab with pages, which these two targets turn. Beyond them come the other tabs.
+  page.letTurnTabs(tabs, shown, if pages.shown > 1: some(previous) else: none(int),
+                   if pages.shown < pages.count: some(next) else: none(int))
+
 func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1): seq[Area] =
   ## The cells of a row of the list, which begins half a row below the upper edge.
   listArea.inside(margin).shiftedRows(lines - 1)[line].columns(weights)

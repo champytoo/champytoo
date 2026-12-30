@@ -123,7 +123,6 @@ func order*(calendar: var Calendar; date: Date; order: seq[int]) =
 
 const
   pointYears* = 5 ## for which the points of a club in Europe count
-  shownSeasons* = 15 ## on pages about the past: this one and those before it
   noYear* = 1900 ## in which a record was set that there is not yet
 
 type

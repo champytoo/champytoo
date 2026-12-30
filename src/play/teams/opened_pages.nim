@@ -12,6 +12,7 @@ import ../managers/manager_pages
 import ../matches/match_report
 import squad, team_pages
 import ../../ui/club_info as pages
+from ../../ui/list_pages import Pages
 
 # --- Player ---
 # Show the page of a player until the person leaves it.
@@ -85,8 +86,6 @@ proc showPlayer*(pages: TeamPages; player: PlayerId) =
 func readHistory(world: World; club: ClubId): ClubHistory =
   result = ClubHistory(seasons: @[world.readSeason(club)], best: world.readBestSoFar(club))
   for page in world.clubAnnals[club].past: result.seasons.add page.value.toBook
-  while result.seasons.len < shownSeasons: # the page has a line for each, if there was one or not
-    result.seasons.add emptyPage().toBook
   for id, campaign in world.campaigns:
     if club in campaign.entrants: result.entered.add id
   for book in result.seasons & result.best:
@@ -98,6 +97,7 @@ proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; k
   ## right now, and does not wait for the end of the day or of the season.
   var topic = recordsAndFinances
   var choice = none(int) # the first one of the topic
+  var seasons = Pages(shown: 1)
   while true:
     doors.showPhoto(@(world.game.clubs[club].groundPhotos))
     if changedByLooking in kept and topic == recordsAndFinances and choice.get(0) == 0:
@@ -106,8 +106,9 @@ proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; k
       news.show(display)
     let history = world.readHistory(club)
     if choice.isNone: choice = world.game.chooseFirst(club, history, topic)
-    display.show(clubInfoPage(display.lettering, world.game, club, history, topic, choice,
-                              forgetsJuly = forgottenJuly in kept))
+    seasons.count = world.game.countPages(topic)
+    display.show(clubInfoPage(display.lettering, world.game, club, history, seasons, topic,
+                              choice, forgetsJuly = forgottenJuly in kept))
     var number = display.ask
     while number == ord(topic) or choice.isSome and number == firstChoiceTarget + choice.get:
       number = display.ask
@@ -115,6 +116,10 @@ proc showClubInfo*(world: World; display: Display; doors: Doors; club: ClubId; k
     elif number <= ord(high(InfoTopic)):
       topic = InfoTopic.clicked(number)
       choice = none(int)
+      seasons.shown = 1
+    elif number in [laterSeasonsTarget, earlierSeasonsTarget]:
+      let step = if number == earlierSeasonsTarget: 1 else: -1
+      seasons.shown = display.turnPage(seasons.shown, seasons.count, step)
     elif number != managerTarget: choice = some(number - firstChoiceTarget)
 
 # --- Opened pages ---

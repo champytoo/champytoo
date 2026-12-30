@@ -6,7 +6,7 @@ import ../../sim/competitions/awards
 import ../../sim/managers/career_notes
 import ../../sim/matches/permits
 import ../../sim/players/careers
-import ../../ui/[awards, competition_news, display, page_parts]
+import ../../ui/[awards, competition_news, display, list_pages, page_parts]
 import ../../world/[bookkeeping, record_books]
 import everybody
 
@@ -21,13 +21,20 @@ proc showAnnualAwards*(display: Display; game: Game; years: seq[AnnualAwards]) =
   ## Show the awards, from this season back, until the player leaves them.
   var country = game.chooseFirst({low(Country) .. high(Country)}).get
   var view = thisSeason
+  var pages = Pages(shown: 1)
   while true:
     let next = game.nextCountry(country)
-    display.show(annualAwardsPage(display.lettering, game, years, country, view, next))
+    pages.count = game.countPages(view)
+    display.show(annualAwardsPage(display.lettering, game, years, pages, country, view, next))
     let number = display.ask
     if number == doneTarget: return
     elif number == nextCountryTarget: country = next.get
-    else: view = AwardsView.clicked(number)
+    elif number in [laterSeasons, earlierSeasons]:
+      pages.shown = display.turnPage(pages.shown, pages.count,
+                                     if number == earlierSeasons: 1 else: -1)
+    else:
+      view = AwardsView.clicked(number)
+      pages.shown = 1
 
 proc showMonthlyAwards*(display: Display; game: Game; awards: MonthlyAwards) =
   ## Show the managers of the month, first of a country that has one this month.
