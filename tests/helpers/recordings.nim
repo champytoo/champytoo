@@ -100,7 +100,7 @@ func markAll(world: World): seq[Mark] =
   const (count, countInReport) = (countPlaces(typeof(World()[])), countPlaces(MatchReport))
   var marks = newSeq[uint64](count)
   var place = 0
-  for field in fields(world[]):
+  for name, field in fieldPairs(world[]):
     when field is StoredRow:
       mix(marks[place], uint64(field.len))
       inc place
@@ -108,6 +108,8 @@ func markAll(world: World): seq[Mark] =
         var start = place
         marks.mix(start, world.readRecorded(number))
       place += countInReport
+    elif name == "reportsBefore": # `readRecorded` has reckoned with it
+      place += countPlaces(typeof(field))
     else: marks.mix(place, field)
   result = @[]
   for mark in marks: result.add Mark(mark shr 56)

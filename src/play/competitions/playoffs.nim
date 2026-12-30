@@ -75,7 +75,8 @@ proc arrangeDecider(organizer: Organizer; plan: DeciderPlan) =
   var date = organizer.game.today.get.dayAfter
   while date.weekday != sunday: date = date.dayAfter
   template rounds: untyped = organizer.game.competitions[cup].rounds
-  if rounds.len == 0: rounds.setLen(1) # nobody has planned it, as it is seldom needed
+  if rounds.len == 0: # Nobody has planned it, as it is seldom needed.
+    rounds.add CompetitionRound(stage: friendlyMatch)
   rounds[0].date = some(date)
   let teams = @[table.lines[line].club, table.lines[line + 1].club]
   for team in teams: organizer.addEntrant(cup, team)

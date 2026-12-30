@@ -266,6 +266,7 @@ proc begin(roamer: Roamer; clicker: Clicker; leagues: openArray[int]) =
   ## Create a game with some persons, or with nobody.
   clicker.numbers = toDeque(@[startTargets[newGameItem]] & @leagues & @[doneTarget, slot])
   clicker.words = [""].toDeque
+  clicker.skipsNews = true # that somebody may not lead a country
   let first = roamer.chance.rand(mostTeams)
   for person in 1 .. roamer.chance.rand(mostPersons):
     for number in [first + person, yesTarget]: clicker.numbers.addLast number

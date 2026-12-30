@@ -163,8 +163,12 @@ const
     ## Some countries need room for the 60,000 who come to the final of the Champions League.
   (developed, developing) = (1, 2)
   wellOffFrom = 8 ## the level of a country
-  alike = ["Sporting Lanterns", "Sporting Lisbon"]
-    ## The port asks for the second one by its name, and the original by the start of that.
+  realNames = {"Portugal": @["Sporting Lanterns", "Sporting Lisbon"], "England": @["Leicester"],
+    "Belgium": @["Anderlecht"]}
+    ## Those that the port or the original asks for. The port looks for the second one by its name,
+    ## and the original by the start of that. The original gives up when it does not find the third
+    ## one, who had won the League Cup in 1997, while England is not played. The last one is banned
+    ## from Europe for a year.
 
 func limit(level: int): int = clamp(level, levels.a, levels.b)
 
@@ -214,12 +218,13 @@ func addUnder21(teams: var TeamList; country: Team) =
   (team.shortName, team.home, team.isUnder21) = (team.name, country.name, true)
   teams.clubs.add team
 
-func nameAlike(teams: var TeamList) =
-  ## Give the names to the first clubs of Portugal.
-  var named = 0
-  for club in teams.clubs.mitems:
-    if club.home == "Portugal" and named < alike.len:
-      (club.name, club.shortName) = (alike[named], alike[named])
+func useRealNames(teams: var TeamList) =
+  ## Give the names to the first clubs of their countries.
+  for (country, names) in realNames:
+    var named = 0
+    for club in teams.clubs.mitems:
+      if club.home != country or named == names.len: continue
+      (club.name, club.shortName) = (names[named], names[named])
       inc named
 
 func makeTeams*(maker: var NameMaker): TeamList =
@@ -238,7 +243,7 @@ func makeTeams*(maker: var NameMaker): TeamList =
       let country = maker.toTeam(names, continent, maker.random.between(3, 18))
       result.countries.add country
       result.addClubs(maker, country, clubsOverseas)
-  result.nameAlike
+  result.useRealNames
   for names in extinct:
     result.extinct.add Team(name: names.name, shortName: names.shortName, home: "EXTINCT",
                             region: names.region)

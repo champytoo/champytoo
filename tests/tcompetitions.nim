@@ -22,11 +22,6 @@ import world/[creation, worlds]
 
 proc newDisplay(): Display = newQuietDisplay(readGameFonts().measure)
 
-proc nameBanned(world: World; season: int): ClubId =
-  ## Give a Dutch club the name of the one that was banned from Europe, as nobody else has it.
-  result = world.clubsOf(dutchFirst)[0]
-  discard world.names.share(bannedClubIn(season), clubs, int(result))
-
 suite "competitions without the original":
   test "do not take the World Cup for a cup of a country without leagues":
     # Such a cup has no number of its own.
@@ -63,7 +58,7 @@ suite "competitions without the original":
       let (world, display) = (newInventedWorld({netherlands}), newDisplay())
       let organizer = world.newOrganizer(display, newDoors(), kept)
       (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
-      let club = world.nameBanned(season)
+      let club = world.game.findTeam(bannedClubIn(season)).get
       let cup = world.game.famous[cupWinnersCupPlan.plan.cup]
       world.campaigns[cup].finals.insert PastFinal(
         year: season, winner: some(club), runnerUp: some(club))
@@ -73,14 +68,15 @@ suite "competitions without the original":
   test "do without a holder who is banned":
     # The original never came to an end when it was the holder of the Champions League.
     const season = 1998
-    const countriesTooMany = ["Liechtenstein", "San Marino"]
-      ## In the invented game they have clubs too, for whom the cups have no places.
+    const countriesTooMany = ["Liechtenstein", "San Marino", "Luxembourg"]
+      ## In the invented game they have clubs too, for whom the cups have no places. Let them be
+      ## elsewhere.
     let (world, display) = (newInventedWorld({netherlands, belgium, portugal}), newDisplay())
     for name in countriesTooMany:
-      world.game.clubs[world.game.findTeam(name).get].continent = none(Continent)
+      world.game.clubs[world.game.findTeam(name).get].continent = some(oceania)
     let organizer = world.newOrganizer(display, newDoors(), {anderlechtBan})
     (world.game.season, world.game.today) = (season, some(seasonStart.dateIn(season)))
-    let banned = world.nameBanned(season)
+    let banned = world.game.findTeam(bannedClubIn(season)).get
     check organizer.findTeamNamed(bannedClubIn(season)) == some(banned)
     let cups = [championsLeaguePlan, cupWinnersCupPlan, uefaCupPlan]
     for cup in cups:

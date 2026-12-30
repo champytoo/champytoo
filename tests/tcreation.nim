@@ -27,10 +27,10 @@ proc findDifference(game: NewGame): string =
   let own = game.create
   let player = restoreFrom(game.makePath, originalOnly)
   player.computer.memory.forgetUnread(own)
-  own.takeNameOrder(player.computer.memory)
   let hosted = player.computer.readWorld
   player.close
   hosted.plan = own.plan # What comes next is only decided after this.
+  hosted.shareNameOrder(own)
   for world in [hosted, own]: world.putInOrder
   findDifference(hosted, own)
 

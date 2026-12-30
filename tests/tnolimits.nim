@@ -22,7 +22,7 @@ from helpers/folders import newFolder
 
 const
   everywhere = {Country.low .. Country.high}
-  (slot, someClub) = (1, 1)
+  (slot, someClub) = (1, 0)
   wanders = 150
 
 func countManaged(game: Game): tuple[clubs, managed: int] =

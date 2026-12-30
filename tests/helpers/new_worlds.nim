@@ -1,11 +1,11 @@
 ## New games that the original has created all by itself, and the same ones of a world.
 
-import std/[algorithm, options, os, sequtils]
+import std/[options, os, sequtils]
 import original_alone, pairs, player, states, world_days
 import ../host/[addresses, computer, live_game, snapshot]
 import io/game_files
-import original_saves/[original_memory, sentences]
-import sim/[name_book, teams]
+import original_saves/original_memory
+import sim/teams
 import ui/menus
 import world/creation
 import sim/games except Player
@@ -27,7 +27,8 @@ const
   gameStartedAt = 0xA44960'u32.listed ## the main loop looks at these two
   dayDoneAt = 0xA4495C'u32.listed
   slot = 1
-  (finalsAt, winnerAt, runnerUpAt) = (0x5D4'u32, 3'u32, 5'u32) ## in a competition
+  (finalsAt, finalSize) = (0x5D4'u32, 8) ## in a competition
+  (winnerAt, runnerUpAt) = (3'u32, 5'u32)
 
 func nameOf(game: NewGame): string =
   result = "new"
@@ -94,17 +95,19 @@ proc create*(game: NewGame): World =
     result.load(wanted, step)
   result.endSetUp
 
-proc writeLastFinal(memory: OriginalMemory; id: CompetitionId; final: PastFinal) =
-  let start = id.placeOf.address + finalsAt
-  memory.write(start + winnerAt, int16(final.winner.get))
-  memory.write(start + runnerUpAt, int16(final.runnerUp.get))
+proc shareFinals(memory: OriginalMemory; id: CompetitionId; finals: seq[PastFinal]) =
+  ## Write who won and lost the last one, and a winner of whom the original has not even noted that
+  ## nobody knows them: it looks for one club among the countries.
+  for i, final in finals:
+    let start = id.placeOf.address + finalsAt + uint32(i * finalSize)
+    if final.winner.isNone or i > 0 and memory.read(start + winnerAt, int16) >= 0: continue
+    memory.write(start + winnerAt, int16(final.winner.get))
+    if i == 0: memory.write(start + runnerUpAt, int16(final.runnerUp.get))
 
 proc shareInvented(memory: OriginalMemory; own: World) =
-  ## An invented database lacks some that the original takes for granted: who won the last cups, and
-  ## the player of the dearest transfer.
-  for id, campaign in own.campaigns:
-    if campaign.finals.len > 0 and campaign.finals[0].winner.isSome:
-      memory.writeLastFinal(id, campaign.finals[0])
+  ## An invented database lacks some that the original takes for granted: who won the cups, and the
+  ## player of the dearest transfer.
+  for id, campaign in own.campaigns: memory.shareFinals(id, campaign.finals)
   if own.game.dearestTransfer.date.isNone: memory.writeDearestTransfer(FeeRecord())
 
 proc forgetUnread*(memory: OriginalMemory; own: World) =
@@ -132,21 +135,8 @@ proc forgetUnread*(memory: OriginalMemory; own: World) =
     same.loanClub = none(ClubId)
     memory.writePlayer(id, same)
 
-proc takeNameOrder*(world: World; memory: OriginalMemory) =
-  ## The original names a few competitions in another order than the rest. No name comes before
-  ## those of competitions, and nobody asks which of them was first.
-  let other = World(game: Game())
-  memory.readNamesAlone(other)
-  template shared(each: World): untyped = each.names.names
-  let count = world.shared.countIt(it.holder == competitions)
-  func isBefore(one, other: SharedName): int = cmp((one.text, one.owner), (other.text, other.owner))
-  if other.shared.len >= count and
-      world.shared[0 ..< count].sorted(isBefore) == other.shared[0 ..< count].sorted(isBefore):
-    world.shared[0 ..< count] = other.shared[0 ..< count]
-
 proc newWorldDays*(game: NewGame): WorldDays =
   ## Such a game, created by a world and beside it by the original.
   let own = game.create
   newWorldDays(game.makePath, proc (memory: OriginalMemory) =
-    memory.forgetUnread(own)
-    own.takeNameOrder(memory), created = own)
+    memory.forgetUnread(own), created = own)

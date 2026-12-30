@@ -320,12 +320,11 @@ proc compare(start: Start; isSaved: bool) =
   if isAlone(): return
   let memory = start.days.hosted.memory
   if isSaved: memory.exchangeClubNames
-  else:
-    memory.forgetUnread(own)
-    own.takeNameOrder(memory)
+  else: memory.forgetUnread(own)
   let hosted = start.days.hosted.readWorld
   hosted.plan = own.plan # What comes next is only decided after this.
   if isSaved: hosted.forgetUnsaved(own)
+  hosted.shareNameOrder(own)
   hosted.putInOrder
   let difference = findDifference(hosted, own)
   if difference != "": raise newException(Mismatch, "the game" & difference)

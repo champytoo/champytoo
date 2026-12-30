@@ -1,11 +1,14 @@
-## A season of an invented game, held against a recording of what the original did in it.
+## Seasons of an invented game, held against recordings of what the original did in them. Together
+## they have the leagues of all countries.
 ##
-## If the files of that game change, it has to be recorded again, for which the original's program
-## is needed. Remove the recording and `work/beside/invented-england`, and then:
+## If the files of that game change, they have to be recorded again, for which the original's
+## program is needed. Remove the recordings and all of `work/beside/invented-*`, and then:
 ##
 ##     tools/bin/nim c -r tests/invent.nim work/invented 1
 ##     cp cm9798-official/CM2E16.EXE work/invented/
 ##     CM9798=work/invented tools/bin/nim c -r tests/world_beside.nim england 369
+##
+## and the last line once more for each of the others. The leagues of a game are its name.
 ##
 ## Needs nothing of the original.
 

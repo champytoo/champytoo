@@ -326,4 +326,4 @@ link to other documents, and few would find it there. So that file only has the 
 
 **The same rules on each system.** Compilers may round differently when they join a multiplication and an addition, so
 `config.nims` forbids that. Of the functions for broken numbers the rules only use the square root and rounding.
-`tests/tinventedseason.nim` replays a season that was recorded from the original, and has to pass on each system.
+`tests/tinventedseason.nim` replays seasons that were recorded from the original, and has to pass on each system.

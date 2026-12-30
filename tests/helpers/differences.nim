@@ -1,8 +1,9 @@
 ## What is not the same in two worlds, and which differences are meant to be there.
 
-import std/[options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import original_saves/[game_reader, original_memory]
 import sim/[games, lists, name_book]
+import sim/competitions/group_stages
 import world/[guests, player_facts, worlds]
 
 # --- Differences ---
@@ -128,12 +129,13 @@ proc shareReports(hosted, own: World) =
 proc shareUnplannedRounds(hosted, own: World) =
   ## The original alone does not note where the rounds of a new competition end, nor that young
   ## countries have one when their first match is arranged. Nobody has planned those, so they have
-  ## no date.
+  ## no date. Nor does it note that there is a round when two have to play for a title.
   for id in own.game.competitions.ids:
     template rounds(world: World): untyped = world.game.competitions[id].rounds
     let common = min(hosted.rounds.len, own.rounds.len)
     let others = hosted.rounds[common .. ^1] & own.rounds[common .. ^1]
-    if others.allIt(it.date.isNone):
+    let isDecider = deciderPlans.anyIt(own.game.famous[it.cup] == id)
+    if others.allIt(it.date.isNone) or isDecider and hosted.rounds.len == 0:
       hosted.rounds = hosted.rounds[0 ..< common] & own.rounds[common .. ^1]
 
 proc shareUnusedFlags(hosted, own: World) =
@@ -154,9 +156,21 @@ proc shareMorePlaces(hosted, own: World) =
     template others: untyped = own.playerAnnals.items[id].eligibilities
     for number in mostInOriginal ..< mostCompetitions: annals.eligibilities[number] = others[number]
 
+proc shareNameOrder*(hosted, own: World) =
+  ## The original names a few competitions in another order than the rest. No name comes before
+  ## those of competitions, and nobody asks which of them was first.
+  template shared(world: World): untyped = world.names.names
+  let count = own.shared.countIt(it.holder == competitions)
+  func isBefore(one, other: SharedName): int = cmp((one.text, one.owner), (other.text, other.owner))
+  if hosted.shared.len < count or
+      hosted.shared[0 ..< count] == own.shared[0 ..< count]: return
+  if hosted.shared[0 ..< count].sorted(isBefore) == own.shared[0 ..< count].sorted(isBefore):
+    hosted.shared[0 ..< count] = own.shared[0 ..< count]
+
 proc shareExpected*(hosted, own: World) =
   ## All of that.
   settleReports(own)
+  shareNameOrder(hosted, own)
   forgetOldContracts(hosted.deals, own.deals)
   shareSpellings(hosted, own)
   shareReports(hosted, own)

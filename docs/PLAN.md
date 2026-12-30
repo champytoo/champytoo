@@ -19,8 +19,6 @@ The tag `with-original` is the last version that could still run the original's 
 The first release is 0.9. An audit on 2026-12-30 looked for what stands in its way, and the user wants all of this
 done. This is left:
 
-**For contributors.** Recorded seasons of all countries, so that the rules of each can be checked without the original.
-
 **Before the release:** a saved game of 0.9 for the tests, as [RELEASING.md](RELEASING.md) says.
 
 **Last, before the repository becomes public:** the history of `main` is rewritten once, on the user's wish. Neighboring
@@ -96,7 +94,7 @@ Still open:
 - Releases for Android need a key that the user keeps. `docs/RELEASING.md` says how to make it. The workflow for
   releases makes that package as soon as it has the key. Then `README.md` has to say how to install it, and
   `docs/CHANGES.md` no longer that there is none.
-- The workflow for releases has never run on GitHub, nor the one that checks each push.
+- The workflow for releases has never run on GitHub.
 - Nobody has seen a report of a crash from a real PC with Windows, or from an Android device. The program was only
   made to crash in every way on a Mac and in containers with Linux.
 - The user decides when the repository becomes public, and about a tap for Homebrew.
