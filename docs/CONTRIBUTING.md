@@ -1,15 +1,11 @@
 # Contributing
 
 Welcome! You should be able to follow this code if you know football and have programmed a little. You do not have to
-know Nim: it reads much like Python, and this project uses little of it. You do not have to own the original either. If
-a part is hard to follow, that is worth an issue of its own.
+know Nim: it reads much like Python. You do not have to own the original either. If any part is hard to follow, feel
+free to raise an issue about it.
 
-Please be friendly and patient with each other. We talk about the game and the code, and not about what somebody is
-like. If somebody insults others or does not leave them alone, the maintainers may remove what they wrote, and keep them
-out.
-
-The first half of this page leads you from a clone to a change of your own. The second half, from "Guidelines" on, is
-for looking things up.
+The first half of this page leads you from a `git clone` to a change of your own. The second half, from "Guidelines" on,
+is for looking things up.
 
 ## What you need
 
@@ -72,8 +68,8 @@ The rules are in folders by what they are about:
 | `managers/` | boards, jobs and careers |
 | `start/` | how a new game is made from the database |
 
-A rule never draws, and a page never decides. Rules are `func`s: they cannot change anything but what they are given,
-and random numbers are given to them too. So a match ends the same whether somebody watches it or not.
+A rule never draws, and a page never decides. [Technical details](TECHNICAL_DETAILS.md) says why, and how the parts work
+together.
 
 ## From the screen to the code
 
@@ -122,51 +118,18 @@ original did. It names the day and the value:
 A season only shows what happens in it. The tests that need a copy of the original compare much more, and
 [somebody runs them](#how-a-change-gets-its-full-check) before your change comes in.
 
-## How a game runs
+## Add a button to a page
 
-The rules and the pages do nothing by themselves. `src/play/` calls them, when it is their turn:
+You want a new button on the page of a squad. It needs a name in `SquadButton` and a place in `squadPage`
+(`src/ui/squad.nim`), and a line in `follow` (`src/play/teams/squad.nim`), which says what it does. If it leads to a
+page of another part of the game, use a door for it, such as `doors.openClubInfo(team)`. [How a game
+runs](TECHNICAL_DETAILS.md#how-a-game-runs) says what a door is, and how days, pages and clicks belong together. Two
+things to remember:
 
-| In `src/play/` | |
-|---|---|
-| `whole_game.nim` | the game from its start to its end, and what puts all parts together |
-| `days/` | the days of a year, and what they bring for clubs, players and managers |
-| `matches/` | the calendar, and the matches of a day with what the player sees of them |
-| `competitions/`, `countries/` | leagues and cups; the teams of countries, their tournaments and squads |
-| `transfers/` | bids, contracts, and the search for players |
-| `teams/`, `managers/` | the pages of teams, players and clubs; managers and their jobs |
-| `menus/` | the main menu and what it leads to, new games and saved ones |
-
-**A day has steps.** `DayStep` in `src/sim/football_year.nim` lists them: draws are made, clubs look for players, the
-main menu opens, matches are played. `playSteps` in `whole_game.nim` does one step after the other until the player
-quits. Then all parts of the game are put together anew, and the first menu opens again. `perform` in
-`days/football_year.nim` says who does each of the steps. For `matchesArePlayed` it calls `playDay` in
-`matches/match_day.nim`.
-
-**A page is a loop.** A routine shows the page, waits for a click, does what was clicked, and shows the page again. When
-the player clicks "Done", the routine returns to whoever has called it. While a page is open, its step is not over, and
-the day waits. A page can ask the rules anything, but only a decision of the player may change the game. A test in
-`tests/tinventedgame.nim` looks at all kinds of pages, and compares the world before and after.
-
-**One part reaches another through a door.** `Doors` in `doors.nim` has a routine for each thing that other parts may
-want, such as `openSquad` or `payPrize`. The part that calls it does not know who does it.
-
-**The rules borrow the game.** All clubs, players and competitions are in `world.game`. The rules of a match and those
-of the market need them inside of their own `Contest` or `Market`, and to copy them would take long. So `withContest`,
-`withMarket` and `onMarket` move the game there, and move it back when their block ends. Within the block use
-`contest.game` or `market.game`, because `world.game` is empty. If something in the middle needs the world, such as a
-page, put it into `share` or `offMarket`, which give the game back for as long as that takes. If you see
-`index 812 not in 0 .. -1`, somebody has looked into `world.game` while it was lent.
-
-**One click, from its beginning to its end.** You are on the page of Arsenal's squad and click "General Info".
-`showSquad` in `teams/squad.nim` has shown the page and waits in `waitForClick`, which returns the number of that
-button. `follow` has a line for each button, and yours is `doors.openClubInfo(team)`. `connectClubs` in
-`whole_game.nim` has put `showClubInfo` behind this door when the game began. It shows its own page until you click
-"Done". Then it returns, and `showSquad` shows the squad again. If you want a new button there, you need a name in
-`SquadButton`, a place for it in `squadPage`, and a line in `follow`. The compiler reminds you of the last one.
-
-**If the program fails, it leaves a report** (`src/app/problems.nim`), also when the system ends it at once
-(`src/app/crashes.nim`). An exception is enough for that: do not catch one only to tell the player. If you start a new
-thread, call `coverThread()` at its beginning. Otherwise there is no report when its stack is full.
+- A page can ask the rules anything, but only a decision of the player may change the game. A test in
+  `tests/tinventedgame.nim` looks at all kinds of pages, and compares the world before and after.
+- If you see `index 812 not in 0 .. -1`, somebody has looked into `world.game` while the rules of a match or of the
+  market had borrowed it. Use `contest.game` or `market.game` there.
 
 ## Make a change
 
@@ -194,13 +157,12 @@ The end of their output names what was skipped. If the change is about `src/app/
 
 ## What is welcome
 
-- **A rule that differs from the original** is a bug of the port. Say what you did and what happened; a saved game
-  helps.
-- **A bug of the original** is fixed if it is clearly one. If the makers may have meant something, it stays, even if it
-  is odd. See [how to fix a bug](#fix-a-bug-of-the-original).
-- **If the mouse or typing works in an odd way,** change it to what people expect today. This needs no setting.
-- **Something new** is best discussed first. [PLAN.md](PLAN.md) lists what is wanted, and [DECISIONS.md](DECISIONS.md)
-  has the reasons for how things are.
+- **A rule that differs from the original** is a bug of the port, unless it is one of the exceptions in
+  [FIXES.md](FIXES.md). Say what you did and what happened; a saved game helps.
+- **A bug from the original** should be fixed if it was clearly a bug. If the makers may have meant something, it stays,
+  even if it is odd. See [how to fix a bug](#fix-a-bug-of-the-original).
+- **Something new** is best discussed first. [TECHNICAL_DETAILS.md](TECHNICAL_DETAILS.md) has the reasons for how things
+  are.
 
 The program has to start without a copy of the original. If a file may be missing, add a stand-in for it in
 `src/io/game_files.nim`. `tests/tgamefiles.nim` plays without such files.
@@ -268,8 +230,6 @@ need to learn them by heart.
 
 ### Data
 
-- The code is written fresh, not translated. The original decides what happens; the port chooses its own modules, data
-  and names.
 - Use plain objects with named fields, and enums instead of small numbers.
 - `object` is for data. `ref object` is only for the few things with an identity, such as the computer and its memory.
 - Use `Option` instead of a special number for "none".
@@ -309,7 +269,9 @@ changes one of them has to think of the games that players have saved. `tests/to
 - Write `case` over an enum without `else`. When somebody adds a value, the compiler then finds what is missing.
 - Every way through a routine sets its result: an expression with both sides, or the empty value right before the loop
   that fills it.
-- Raise exceptions for what should not happen. Return an `Option` or a `bool` for what may happen.
+- Raise exceptions for what should not happen. Return an `Option` or a `bool` for what may happen. An exception that
+  nobody catches is enough for a report (`src/app/problems.nim`), so do not catch one only to tell the player.
+- If you start a new thread, call `coverThread()` at its beginning. Otherwise there is no report when its stack is full.
 - Use templates only where a routine cannot do it, and do not use macros.
 - Do not use pointers or `cast` outside of `tests/host/`, `src/original_saves/`, `src/io/` and `src/app/`.
 
@@ -397,15 +359,7 @@ Ghidra turns the original's program into C, with addresses instead of names. Beg
 screen: `tools/fn.py --string` says which functions use it, and `tools/fn.py` shows them with their callers. All
 addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1000000 higher.
 
-- `CM2E16.EXE` is a flat 32-bit program for DOS/4GW, made with Watcom C++. Its code begins at 10000 and its data at
-  E0000. 858 of its 1,206 functions are the game's own, and the rest came with the compiler.
-- `random(n)` at 1E3C8 is `rand() % n`, with Watcom's generator at BE27E. The rules and the looks share its numbers:
-  14D48 picks a photo when some pages open, and 13714 draws while something is dragged. The comparisons do the same, but
-  in the port the looks have a generator of their own.
-- All that can be clicked goes through one table at A0606C, which 13CE0 looks at.
-- Dozens of routines compute with the more exact numbers of the x87. Match that where it changes a result.
-- When two are equal, the order after sorting depends on how the original sorts. The port sorts in the same way
-  (`src/sim/lists.nim`), or the tables of leagues would differ.
+[What is known about this program](TECHNICAL_DETAILS.md#the-originals-program) is on the page about technical details.
 
 ### Comparing
 
@@ -444,8 +398,8 @@ Debian, change the checksum of its image and the day of its packages together, i
 1. Raise the version in `champytoo.nimble`. Put it, with today's date and the address of its page, into `<releases>` of
    `tools/packages/io.github.champytoo.champytoo.metainfo.xml` too.
 2. Describe in [CHANGES.md](../CHANGES.md) what this release changes for players. Nothing else goes there, and nobody
-   needs to touch it between releases. Its part about a version becomes the text of the release on GitHub.
-   `git log v0.9.0..` lists all changes since a version.
+   needs to touch it between releases. Its part about a version becomes the text of the release on GitHub, and
+   `tools/packages/notes.py` adds how to install the game. `git log v0.9.0..` lists all changes since a version.
 3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/keep_saves.nim 0.9`, with
    the version. Then let `tests/toldersaves.nim` open it too.
 4. Run `sh tools/check.sh` with a copy of the original, commit and push.

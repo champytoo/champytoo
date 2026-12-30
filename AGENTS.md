@@ -3,12 +3,11 @@
 ChampyToo is a port of Championship Manager 97/98, written in Nim. This page only has what an agent needs beyond what
 every contributor does. Read these first:
 
-1. `docs/PLAN.md` has the next step, and what is wanted later.
-2. `docs/CONTRIBUTING.md` has where things are, the guidelines for the code and the tests, how to fix a bug of the
+1. `docs/CONTRIBUTING.md` has where things are, the guidelines for the code and the tests, how to fix a bug of the
    original, how to compare with it, how to write a commit message, and the commands. Follow every rule there, also
    where no check looks.
-3. `docs/DECISIONS.md` has the reasons. Read it before you propose another language, library or approach, and change its
-   entry when the user decides something else.
+2. `docs/TECHNICAL_DETAILS.md` says how the game is built, and why. Read it before you propose another language, library
+   or approach, and change it when the user decides something else.
 
 ## Every pass
 
@@ -16,11 +15,10 @@ A pass is one coherent piece of work that somebody would want to read about: a f
 code made better. Its commit has all of it, with tests and documents. Work on what a player can reach: reading, writing
 and comparing a feature are one pass, not three.
 
-1. Start from `docs/PLAN.md`'s next step, unless the user asks for something else.
-2. Finish with the game still playable and the checks passing.
-3. Update the list in `docs/FIXES.md` where `docs/CONTRIBUTING.md` asks for it. Tell the user what should change in
-   other documents, such as the next step in `docs/PLAN.md`.
-4. Commit to `main` and push. Do not leave finished work uncommitted, and do not start the next pass first.
+1. Finish with the game still playable and the checks passing.
+2. Update the list in `docs/FIXES.md` where `docs/CONTRIBUTING.md` asks for it. Tell the user what should change in
+   other documents.
+3. Commit to `main` and push. Do not leave finished work uncommitted, and do not start the next pass first.
 
 ## Few commits, and whole ones
 

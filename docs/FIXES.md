@@ -1,24 +1,14 @@
 # Fixes
 
-**101 issues of the original are fixed so far.**
-
-ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
-mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
-says what happens now and what the original did. Many have a setting that brings the mistake back:
+We follow the rules of the original game in all aspects, except for the fixes listed in this document. We keep the old
+logic around -- disabled by default -- so we can keep testing our implementation against the original. You may bring any
+of them back like so:
 
 ```sh
 work/bin/champytoo --keep-bug=wrong-fouler --keep-bug=lost-careers
 ```
 
-The dots show how much a mistake of the original mattered:
-
-- ●●● It could cost you a match, a player, a lot of money or your job, stop the game, or distort the whole game world.
-- ●●○ It gave some clubs, players or managers a noticeable advantage or disadvantage, or often misled you.
-- ●○○ It was rare, or only a wrong or missing text.
-
-This list leaves out what is new, such as the controller and the options.
-
-## What we do not fix
+## What we haven't fixed
 
 Some things are odd, but we leave them as they are:
 
@@ -48,7 +38,17 @@ Some things are odd, but we leave them as they are:
   *Why it stays:* Nothing shows that the makers forgot these four. If they counted, the prices and wages of nearly all
   players would change, and the game is balanced for the ones that it has.
 
-## Players
+## What has been fixed
+
+**101 issues of the original are fixed so far.**
+
+The dots show how much a mistake of the original mattered:
+
+- ●●● It could cost you a match, a player, a lot of money or your job, stop the game, or distort the whole game world.
+- ●●○ It gave some clubs, players or managers a noticeable advantage or disadvantage, or often misled you.
+- ●○○ It was rare, or only a wrong or missing text.
+
+### Players
 
 - ●○○ **Juninho has a past.** At the start of a new game, `Career History` lists the seasons that a player has
   already had. For players with a single name, such as Juninho or Paulinho Santos, the original showed none,
@@ -101,7 +101,7 @@ Some things are odd, but we leave them as they are:
   players should depend partly on what he was like as a player. The original read an empty entry instead of his,
   so only luck decided, and he was a worse manager than he should be. `--keep-bug=strangers-skills` restores it.
 
-## Transfers
+### Transfers
 
 - ●○○ **The monthly lists of transfers show the right year.** These lists go back twelve months. If you press
   `Month >>` in March 1998, you come to April 1997, the oldest month in the list. The original showed the same
@@ -210,7 +210,7 @@ Some things are odd, but we leave them as they are:
   heard of. Now such bids end, and you hear that the player has retired. The same goes for bids in which he was a part
   of the price. `--keep-bug=inherited-bids` restores it.
 
-## New games
+### New games
 
 - ●○○ **Sporting Lisbon has won its cups.** The original mixed up some past winners of competitions. It named
   Sporting Lamego, a small club, instead of Sporting Lisbon, and Emden instead of the Stuttgart Kickers. It
@@ -231,7 +231,7 @@ Some things are odd, but we leave them as they are:
   where the name should be. Now `Done` is gray until you have typed something. One of the two names is enough for a
   manager. This has no setting.
 
-## Balance
+### Balance
 
 - ●●● **You can have pay rises after a success that are as large as they were meant.** Some contracts promise a
   rise for a trophy or a promotion. It was meant to depend on the standard of the competition, up to £8,000 a
@@ -291,7 +291,7 @@ Some things are odd, but we leave them as they are:
   could miss a larger ground because you had arranged some. They do not count for the average crowd of a club and its
   records any more either, as they never did for its other records. `--keep-bug=friendly-crowds` restores it.
 
-## Managers
+### Managers
 
 - ●●○ **When a manager came this summer, he gets time.** He should have 40 matches before the board judges him.
   But the original looked for the day when he took over a country's team. So a new game treated all managers of
@@ -340,7 +340,7 @@ Some things are odd, but we leave them as they are:
   left the game and another joined, the original gave the new one what it had remembered about the other. The
   search was already filled in. If the other person had been on holiday, the computer led the new person's team.
 
-## National squads
+### National squads
 
 - ●●○ **A club keeps its young players if it has a match within two days of the one of the under 21 team.** When
   the original looked for the match of a club, it began where its search for the last club had ended. So it
@@ -356,7 +356,7 @@ Some things are odd, but we leave them as they are:
   transfer or for loan, and a player can ask to go. When his country had called him up and then got a new manager, the
   original forgot all that. `--keep-bug=unlisted-internationals` restores it.
 
-## Awards and records
+### Awards and records
 
 - ●○○ **The Fair Play Award goes to a fair club.** The original gave it to the club whose players had the most
   disciplinary points. `--keep-bug=foul-play-award` restores it.
@@ -370,7 +370,7 @@ Some things are odd, but we leave them as they are:
   the season began. If a country had its biggest win, its biggest defeat or the most goals in a match then, its
   page showed a year that was one too early. `--keep-bug=forgotten-july` restores it.
 
-## Competitions
+### Competitions
 
 - ●●○ **Anderlecht may play in Europe in 1998.** The original bans the club for a year, as UEFA had done. But
   the ban was overturned in 1998, after the game had come out, and Anderlecht played in the UEFA Cup.
@@ -450,13 +450,13 @@ Some things are odd, but we leave them as they are:
   January. The original kept these days free for the first division twice, so the second one played on. In a
   game that you have begun already, this changes with the next season. `--keep-bug=no-french-break` restores it.
 
-## Saved games
+### Saved games
 
 - ●○○ **When you restore a game, it still knows the dearest transfer of the world.** The original saved it, but
   after restoring it was always Alan Shearer's again. So the news called a transfer a world record when it was
   not one. `--keep-bug=forgotten-record-transfer` restores it.
 
-## Matches
+### Matches
 
 - ●●● **A foul counts for the player who committed it.** The original added the tackle to the player with the
   same number on the other side. And when players had a ban coming, they should have been more careful, but in
@@ -500,7 +500,7 @@ Some things are odd, but we leave them as they are:
   to another place during a match, that also cost more strength at the left than at the right. Now both sides
   are the same. `--keep-bug=leaning-left` restores both.
 
-## Display
+### Display
 
 These mistakes only changed what a page showed.
 
@@ -531,7 +531,7 @@ These mistakes only changed what a page showed.
 - ●○○ **The game does not say that the hard disk is full when it is not.** The original said so when you chose a slot in
   use for a new game, and answered `No` to losing the game there. `--keep-bug=wrong-space-message` restores it.
 
-## Without the original
+### Without the original
 
 This is different because the port runs without the original. It has no setting.
 

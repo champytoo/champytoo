@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        [The plan](https://github.com/champytoo/champytoo/blob/main/docs/PLAN.md) has what is wanted already, and what stays as in the original. Please do not attach files of the original game or of other people's patches.
+        Please do not attach files of the original game or of other people's patches.
   - type: textarea
     id: idea
     attributes:

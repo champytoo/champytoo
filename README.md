@@ -1,70 +1,73 @@
-# ChampyToo
+# <img src="assets/icon/champytoo.png" alt="Football icon" width="36"> ChampyToo
 
-ChampyToo is a new version of Championship Manager 97/98 for modern computers, written in [Nim](https://nim-lang.org).
-It plays by the rules of the original, v2.93, and we compared the two day by day. You need your own copy of the game,
-because this repository has none of its files.
+This is a modern reimplementation of the DOS game
+[Championship Manager 97/98](https://en.wikipedia.org/wiki/Championship_Manager:_Season_97/98) and a love letter to the
+CM2 series. The aim is to offer the best way to play the game, as well as making it more accessible, studiable, and
+extensible by the fans.
 
-What is new:
+## Highlights
 
-- You can play it with a game controller.
-- It is fast, and one game can have the leagues of all nine countries. The original had room for three.
-- It fills a window of any size, always 4:3, with sharp lines, and it looks like the original.
-- Clear bugs of the original are fixed. If the makers may have meant something, it is left alone.
-  [The list of fixes](docs/FIXES.md) also says how to get the old way back.
-- The game goes on after 2026, there is an autosave, and you can import saved games of the original.
+- Runs natively on macOS, Windows, Linux, and Android (download it
+  [here](https://github.com/champytoo/champytoo/releases)).
+- About 100x faster than the original in DOSBox at full speed.
+- Faithfully reproduces the original game, ensured with thorough automated testing against the original.
+- 100+ bugs and balance issues of the original have been fixed ([FIXES.md](docs/FIXES.md)).
+- Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
+  shader and customized fonts.
+- Deeply integrated support for controller, keyboard, and touch input.
+- Support for any season and feature of CM2, including commentary and the editor. You can import your saves from any CM2
+  version.
+- More content: play with extra commentary from the original game that was never used, or play with more players
+  from the database than a typical game imports.
+- Lifts the limitations of the original game, without a performance hit:
+  - Play all leagues simultaneously
+  - Have as many managers as you like
+  - Games can go on forever, not just until 2026
+  - All club/player/manager history is preserved in your save
+  - Many more saved games allowed
+- Extensible design: open to new translations, community databases, and new features.
+- Free software made of readable, well-tested code. Contributions welcome!
 
-## Install
+## Installation
 
-Download the file for your computer from the [latest release](https://github.com/champytoo/champytoo/releases/latest):
+Get the latest version from the [Releases page](https://github.com/champytoo/champytoo/releases).
 
-- **Mac** (macOS 11 or later): the `.dmg`. Open it and drag ChampyToo to your applications. Your Mac does not know who
-  made it, and refuses to open it the first time. Then open System Settings, Privacy & Security, scroll down, and press
-  "Open Anyway".
-- **Windows** (10 or later): the `.zip`. Unpack it and start `ChampyToo.exe`. If Windows warns you, press "More info"
-  and "Run anyway".
-- **Linux and Steam Deck**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with
-  an ARM processor. Allow it to run in its properties, or with `chmod +x`, and start it.
+For the full experience, you'll need the original files from one of the CM2 games. They are considered abandonware, so
+you can find them by searching online for "cm9798 abandonware" or "championship manager 2 abandonware".
 
-ChampyToo starts without the files of the original, but you need them to begin a new game. Choose `Import Game Data` on
-the first menu and go to their folder. ChampyToo copies what it needs, and never changes the files. The best database is
-that of the official patch v2.93, but the one from the CD works too, and so do other databases, such as one for
-2026/27.
+You can play the game without any files from the original, using community-made database files. It will then play with
+the one background photo distributed with the game.
 
-`Controls` in the game options lists the keys, the buttons of your controller, and the gestures on a touch screen. With
-`Import Saved Game` on the first menu you can go on with a saved game of the original.
+![Navigating the game with the D-pad on a Retroid Pocket Nova handheld](assets/videos/nova_dpad.webp)
 
-We have played it on Macs with Apple's own processors, on a Steam Deck, and on a Retroid Pocket Nova with Linux. On
-other computers it is new, so please [tell us](https://github.com/champytoo/champytoo/issues/new/choose) what does not
-work.
+## Planned features
 
-ChampyToo does not look for new versions. If you want to hear of them, press "Watch" at the top of
-[this page](https://github.com/champytoo/champytoo), then "Custom", and choose "Releases". You need an account on GitHub
-for that. [Changes](CHANGES.md) says what is new in each. Your saved games stay when you replace the program.
+- iOS release
+- New language translations
+- Any other cool feature you think of. Feel free to make a
+  [feature request](https://github.com/champytoo/champytoo/issues/new)
 
-## Build it yourself
+## How does it work?
 
-On a Mac, with [Homebrew](https://brew.sh):
+See [docs/TECHNICAL_DETAILS.md](docs/TECHNICAL_DETAILS.md) on how I created it, and which decisions I made on the
+design.
 
-```sh
-brew install sdl3 pkg-config
-sh tools/setup.sh                                 # Nim and two libraries, into work/
-tools/bin/nim c -r src/champytoo.nim
-```
+## AI disclosure
 
-A program that you have built also finds the original's files in a folder `cm9798-official` in this one.
+This project would not have been possible for me without AI coding assistance. I'm an experienced programmer, but I
+don't have a background in reverse-engineering, nor the time required to bootstrap a project of this scale by hand.
+Therefore, most of the code so far has been written with Claude Opus 5.6 on high effort.
 
-You can also try it [without a copy of the original](docs/CONTRIBUTING.md#from-a-clone-to-a-running-game), with made-up
-clubs and people.
+That being said, the technical decisions on the programming language, code structure, and such, have all been made with
+the aim to make it as easy as possible for people to read and understand the code, and to contribute to the project.
+Finding out more deeply how the game works was a big motivator for creating it.
 
-## Change something
+Furthermore, all the prose and documents here are either written by or heavily edited for readability by me, because
+they are intended for human eyes.
 
-You are welcome to do that. You do not need to know Nim or own the original to begin. ChampyToo is written with the
-help of an AI, Claude, as its commits say.
+## Contributing
 
-- [Contributing](docs/CONTRIBUTING.md) leads from a clone to a first change. It also has the guidelines and commands,
-  how to look up what the original does, and how to make a release.
-- [The plan](docs/PLAN.md) has what comes next, and what is wanted.
-- [Decisions](docs/DECISIONS.md) says why it is made this way.
+Contributors are very welcome. Check out [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for details.
 
 ## License
 

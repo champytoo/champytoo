@@ -115,7 +115,7 @@ Some capitals with two marks above each other, such as Ẫ, are higher than the 
   1986, 1985. Lucida is a registered trademark of Bigelow & Holmes. (c) Copyright 1989 Sun Microsystems, Inc. Sun
   design patents pending in the U.S. and foreign countries. OPEN LOOK is a trademark of AT&T. Used by written permission
   of the owners. Everybody may use them in individual and commercial software: `lucida-LEGALNOTICE.txt`. It asks for
-  these notices, and [DECISIONS.md](DECISIONS.md) says why it was taken.
+  these notices, and [TECHNICAL_DETAILS.md](TECHNICAL_DETAILS.md#license) says why it was taken.
 - **Liberation Sans** 2.1.5, `LiberationSans-Regular.ttf`, from
   [its own project](https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5). Copyright (c) 2010 Google
   Corporation; copyright (c) 2012 Red Hat, Inc. SIL Open Font License 1.1: `Liberation-LICENSE.txt`.
@@ -164,7 +164,7 @@ Another photo can replace it in the same way.
 
 `assets/match_comments.txt` was written for ChampyToo and has the same license as the code.
 
-## Spoken comments
+## Spoken commentary
 
 `assets/spoken_names.txt` says which recording of Championship Manager 2 has the name of which team. It has no
 recordings, only the names of their files. It was put together from the lists of the versions for 95/96 and 96/97 and

@@ -372,7 +372,7 @@ func fromFirst(contents, file: string): string =
   ## A file of 95/96 as 96/97 would have it.
   const
     firstClubCount = 1075
-    ownRule = "\1" # Teams may only have so many foreigners. See `docs/DECISIONS.md`.
+    ownRule = "\1" # Teams may only have so many foreigners, as in a new game of 97/98.
     dealCount = 250
   var source = Cursor(data: contents)
   case file

@@ -104,7 +104,7 @@ sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of
     > "$results/suites.txt"
 [ ! -s "$results/suites.txt" ] || touch "$results/suites.failed"
 grep -H '\[SKIPPED\]' "$results"/t*.txt 2> /dev/null | sed "s|.*/\(t[a-z]*\)\.[^:]*:|skipped, as something is missing: \1:|"
-fixes=$(sed '1,/^## /d' docs/FIXES.md | grep -c '^- ●')
+fixes=$(grep -c '^- ●.* \*\*' docs/FIXES.md) # each has a title, unlike what tells about the dots
 grep -q "^\*\*$fixes issues " docs/FIXES.md || {
   echo "docs/FIXES.md lists $fixes issues, but its first line has another number" > "$results/fixes.txt"
   touch "$results/fixes.failed"
