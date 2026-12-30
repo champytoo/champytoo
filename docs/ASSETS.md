@@ -25,16 +25,21 @@ and ChampyToo does not read them from the player's copy either. It has these ins
 | `title-more.bdf` | | DejaVu Sans Bold | its own |
 | `tiny-more.bdf` and four others | | Liberation Sans | OFL |
 
-**No file or letter was taken from the original, but the gaps between some letters follow it.** In the four larger fonts
-most letters have as much room on their left and right as in the original's. Each letter keeps its own width, so texts
-look as even as there and take about as much room. An earlier version took over the widths instead, and then the gaps
-were uneven. The three small fonts keep the gaps of their source. In `subtitle.bdf` and `title.bdf` a few digits are
-moved by a pixel, because the gaps of the original's digits are uneven. The "1" is narrower there than the other digits,
-as these fonts never write columns of numbers.
+**No file or letter was taken from the original.** Many letters were drawn anew with the original's in view, and are
+similar to them, but not the same. Only a few plain ones are the same, because there is hardly another way to draw them:
+"!", "'", "I", "L", "f", "l", "r", "u", "[", "]" and the hyphen. The three small fonts also have many letters in common
+with the original's, because Wine made its font to look like the one of Windows.
+
+**The gaps between some letters follow the original.** In the four larger fonts most letters have as much room on their
+left and right as in the original's. Each letter keeps its own width, so texts look as even as there and take about as
+much room. An earlier version took over the widths instead, and then the gaps were uneven. The three small fonts keep
+the gaps of their source. In `subtitle.bdf` and `title.bdf` a few digits are moved by a pixel, because the gaps of the
+original's digits are uneven. The "1" is narrower there than the other digits, as these fonts never write columns of
+numbers.
 
 **The "6" and the "9" of `tiny.bdf` and `small.bdf` were drawn anew**, and so were the "2", "C", "G", "P", "R", "S" and
 "k" of `small.bdf`, with the original's in view. These two digits of Wine have a straight slanted stroke, and now it is
-a hook as in `medium.bdf`. Its "2" has a square curve, its "C" is narrow, its "S" is square, the "P" and the "R" have a
+a hook as in `medium.bdf`. Wine's "2" has a square curve, its "C" is narrow, its "S" is square, its "P" and "R" have a
 large bowl, and the upper arm of its "k" is bent. The "y" of `tiny.bdf` was drawn anew too, one pixel wider and with
 slanted strokes, as that of Wine looks like a narrow "u" with a tail.
 
@@ -44,8 +49,7 @@ strokes are steep and uneven. The arms of its "k" are uneven too, and its apostr
 exclamation mark are thin or narrow. Its "4" is wider than the other digits, which would leave large gaps between those.
 The diagonal of its "2" is uneven, its "3" leans to the right and is narrow at its shoulders, its "5" is square, and its
 "6" has a thin hook. All of these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p", "q",
-"C", "G", "O" and "Q" lost a few pixels in their curves. The "x", "C", "O", "S", "X" and "Z" have the same pixels as the
-original's since then. `tools/make_fonts.py` has the drawings and the rules.
+"C", "G", "O" and "Q" lost a few pixels in their curves. `tools/make_fonts.py` has the drawings and the rules.
 
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
 of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
