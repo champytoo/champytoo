@@ -212,6 +212,15 @@ proc findTeamNamed*(organizer: Organizer; name: string): Option[ClubId] =
   ## A club, if this game has it.
   organizer.clubNames.findNamed(organizer.world, clubs, name)
 
+proc choosePhotoOf*(organizer: Organizer; club: ClubId; mixesUp = false) =
+  ## Three clubs have photos of their own. The original `mixesUp` two of them when a club wins its
+  ## league or goes up, but not when it wins a cup.
+  const (dortmund, juventus) = ("gen_2.pcx", "gen_3.pcx")
+  for (name, file) in {"Dortmund": if mixesUp: juventus else: dortmund,
+                       "Juventus": if mixesUp: dortmund else: juventus,
+                       "Borussia MGB": "ger_1.pcx"}:
+    if organizer.findTeamNamed(name) == some(club): organizer.choosePhoto(file)
+
 proc findCountryNamed*(organizer: Organizer; name: string): ClubId =
   ## Its national team.
   organizer.countryNames.findNamed(organizer.world, nations, name).get(nobody)

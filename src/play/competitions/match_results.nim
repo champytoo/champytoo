@@ -22,8 +22,6 @@ type Meeting = object
   winner, loser: ClubId
 
 const
-  clubPhotos = [("Juventus", "gen_3.pcx"), ("Dortmund", "gen_2.pcx"),
-                ("Borussia MGB", "ger_1.pcx")]
   nationPhotos = [(scotland, 0, "gen_4.pcx"), (england, 0, "int_10.pcx"),
                   (england, 2, "gen_5.pcx"), (italy, 0, "int_2.pcx"),
                   (netherlands, 0, "gen_8.pcx"), (germany, 0, "int_16.pcx")]
@@ -92,8 +90,7 @@ proc noteLoser(organizer: Organizer; meeting: Meeting) =
 proc choosePhoto(organizer: Organizer; meeting: Meeting; photo: string) =
   ## Take the photo of the cup or, if there is one, of the winner.
   if photo != "": organizer.choosePhoto(photo)
-  for (name, file) in clubPhotos:
-    if organizer.findTeamNamed(name) == some(meeting.winner): organizer.choosePhoto(file)
+  organizer.choosePhotoOf(meeting.winner)
   let leagues = organizer.game.leagues
   for (country, place, file) in nationPhotos:
     if leagues[country].nations[place] == meeting.winner: organizer.choosePhoto(file)

@@ -1,6 +1,6 @@
 # Fixes
 
-**87 issues of the original are fixed so far.**
+**88 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -411,6 +411,9 @@ the controller and the options.
 ## Display
 
 These mistakes only changed what a page showed.
+
+- ●○○ **Juventus and Dortmund have their own fans.** When one of them won its league, you saw a photo with the fans of
+  the other. `--keep-bug=mixed-up-photos` restores it.
 
 - ●○○ **The Dutch Cup has a `Draw` button.** Other cups have one too, but the original forgot it here.
   `--keep-bug=no-dutch-draw` restores it.

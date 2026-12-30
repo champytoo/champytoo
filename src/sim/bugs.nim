@@ -75,6 +75,7 @@ type Bug* = enum
   penaltiesByDuel = "penalties-by-duel"
   fewRelegated = "few-relegated"
   noNewYearsDay = "no-new-years-day"
+  mixedUpPhotos = "mixed-up-photos"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

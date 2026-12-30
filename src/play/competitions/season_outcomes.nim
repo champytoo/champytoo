@@ -9,10 +9,7 @@ import ../../ui/[board_news, competition_news, display, languages, names]
 import ../../world/[bookkeeping, jobs]
 import european_places, organizer
 
-const
-  settledAbove = {champion, goesUp}
-  promotionPhotos = [("Juventus", "gen_2.pcx"), ("Dortmund", "gen_3.pcx"),
-                     ("Borussia MGB", "ger_1.pcx")]
+const settledAbove = {champion, goesUp}
 
 proc announce(organizer: Organizer; event: TableEvent; club: ClubId;
               competition: CompetitionId; isForAll = false) =
@@ -21,11 +18,6 @@ proc announce(organizer: Organizer; event: TableEvent; club: ClubId;
     organizer.display.tell(Message(
       competition: some(competition), title: organizer.game.titleOfSeason, isLine: true,
       text: organizer.game.describe(event, club, competition)))
-
-proc choosePhoto(organizer: Organizer; club: ClubId) =
-  ## Three clubs have photos of their own.
-  for (name, file) in promotionPhotos:
-    if organizer.findTeamNamed(name) == some(club): organizer.choosePhoto(file)
 
 proc disappointOthers(organizer: Organizer; spot: Spot) =
   ## The others in a division have not won it.
@@ -60,7 +52,7 @@ proc winLeague*(organizer: Organizer; spot: Spot) =
   elif fate != goesUp:
     let outcome = organizer.succeed(club, spot, divisionTitle)
     if unpaidChampions notin organizer.kept: organizer.payForPromotion(club, spot)
-    organizer.choosePhoto(club)
+    organizer.choosePhotoOf(club, mixedUpPhotos in organizer.kept)
     organizer.tellBoard(club, outcome.confidence,
                         tr("winning the division", context = "We are delighted at ..."))
     organizer.noteInCareer(club, wasPromoted, above.get)
@@ -76,7 +68,7 @@ proc winPromotion*(organizer: Organizer; spot: Spot) =
   let outcome = organizer.succeed(club, spot, promotion)
   organizer.payForPromotion(club, spot)
   organizer.lineOf(spot).fate = goesUp
-  organizer.choosePhoto(club)
+  organizer.choosePhotoOf(club, mixedUpPhotos in organizer.kept)
   organizer.tellBoard(club, outcome.confidence,
                       tr("winning promotion", context = "We are delighted at ..."))
   organizer.noteInCareer(club, wasPromoted, above)

@@ -45,8 +45,7 @@ ALLOWED = {
     ('src/original_saves/original_folder.nim', 'EQP'),
     # The names of people and clubs.
     ('src/ui/researchers.nim', None),
-    *((f'src/play/competitions/{name}.nim', club) for name in ('match_results', 'season_outcomes')
-      for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
+    *(('src/play/competitions/organizer.nim', club) for club in ('Juventus', 'Dortmund', 'Borussia MGB')),
     # The versions of the original and of the port, a page on the web, and marks that tell a screen from others.
     ('src/ui/menus.nim', '9798 v2.93 GBR'),
     ('src/ui/menus.nim', 'ChampyToo '),
