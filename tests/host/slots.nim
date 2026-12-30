@@ -71,7 +71,7 @@ proc writeSlotName*(memory: OriginalMemory; slot: SlotNumber; name: string) =
   memory.writeBytes(nameAt(slot), name.encode & "\0")
 
 proc saveSlotNames*(computer: Computer) =
-  const size = slotNameSize * SlotNumber.high
+  const size = slotNameSize * slotsPerPage
   computer.disk.replaceWritten(slotNamesFile, computer.memory.readBytes(slotNamesAt, size))
 
 # --- History files ---

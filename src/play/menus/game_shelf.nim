@@ -5,7 +5,7 @@ import ../../io/[bytes, game_files, sealed_files, stored_values]
 import ../../original_saves/original_folder
 import ../../sim/[calendar, football_year]
 import ../../sim/start/team_intake
-import ../../ui/[display, languages, menus, page_parts]
+import ../../ui/[display, languages, list_pages, menus, page_parts]
 import ../../world/[creation, game_store, landmarks, new_people, worlds]
 import ../matches/match_host
 
@@ -261,15 +261,20 @@ proc ask(display: Display; slots: Slots; title: string; onlyUsed: bool;
          autosave = none(Slot)): Option[int] =
   ## The target of what the player chooses, if they do. If there is only one it is taken without
   ## asking.
-  let slotCount = slots.countIt(it.isUsed or not onlyUsed)
-  if slotCount == 0 and autosave.isNone:
+  let choices = slots.listChoices(onlyUsed)
+  if choices.len == 0 and autosave.isNone:
     display.tell(Message(heading: title, text: tr"No saved games exist", isLine: true))
     return none(int)
-  if slotCount == 1 and autosave.isNone:
-    for number, slot in slots:
-      if slot.isUsed: return some(int(number))
-  display.show(slotsPage(display.lettering, title, slots, onlyUsed, autosave))
-  let number = display.ask
+  if choices.len == 1 and autosave.isNone: return some(choices[0])
+  var pages = Pages(shown: 1, count: countPages(choices.len, slotsPerPage))
+  if not onlyUsed: # begin where there is a free one
+    pages.shown = countPages(choices.findIt(not slots[SlotNumber(it)].isUsed) + 1, slotsPerPage)
+  var number = doneTarget
+  while true:
+    display.show(slotsPage(display.lettering, title, slots, choices, pages, autosave))
+    number = display.ask
+    if number notin [previousSlots, nextSlots]: break
+    pages.shown = display.turnPage(pages.shown, pages.count, if number == nextSlots: 1 else: -1)
   if number == doneTarget: none(int) else: some(number)
 
 proc chooseSlot*(display: Display; slots: Slots; title: string;

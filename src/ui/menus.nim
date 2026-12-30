@@ -1,6 +1,6 @@
 ## The menus that everything else is reached from, and the pages to go through folders.
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 import ../io/texts
 import ../sim/games
 import ../sim/competitions/competition_ranks
@@ -62,7 +62,7 @@ type
     importDataItem = "Import Game Data", bestManagersItem = "Hall Of Fame"
     importItem = "Import Saved Game" ## which the original did not have, nor what follows
     choicesItem = "Game Options", editItem = "Edit Database"
-  SlotNumber* = range[1..7]
+  SlotNumber* = range[1..98] ## as far as the targets have numbers for them
   Slot* = object
     ## A place for a saved game.
     name*: string
@@ -71,7 +71,9 @@ type
   Slots* = array[SlotNumber, Slot]
 
 const
+  slotsPerPage* = 7
   autosaveTarget* = 0 ## beside the slots
+  (previousSlots*, nextSlots*) = (101, 102) ## targets that turn the pages
   startTargets*: array[StartItem, int] = [0, 4, 5, 6, 7, 8, 9, 10]
   newItems* = {importItem .. editItem}
   originalVersion = "9798 v2.93 GBR"
@@ -165,18 +167,31 @@ func describeGame*(leagues: set[Country]; hasSpace: bool): string =
     if country in leagues: names.add country.adjective
   if hasSpace: tr("{leagues} Game", leagues = joinNames(names)) else: joinNames(names) & "Game"
 
-func slotsPage*(lettering: Lettering; title: string; slots: Slots; onlyUsed: bool;
-                autosave = none(Slot)): Page =
-  ## The places for saved games, after the autosave if there is one. The target of each is its
-  ## number.
+func listChoices*(slots: Slots; onlyUsed: bool): seq[int] =
+  ## The slots with a game, or else whole pages with all of those and at least one that is free.
+  var free = int(SlotNumber.high)
+  result = @[]
+  for number, slot in slots:
+    if slot.isUsed: result.add number
+    else: free = min(free, int(number))
+  if onlyUsed: return
+  let last = max(free, if result.len > 0: result[^1] else: 1)
+  result = toSeq(1 .. countPages(last, slotsPerPage) * slotsPerPage)
+
+func slotsPage*(lettering: Lettering; title: string; slots: Slots; choices: seq[int];
+                pages: Pages; autosave = none(Slot)): Page =
+  ## One of the pages of these places for saved games. The first one has the autosave too, if there
+  ## is one. The target of each place is its number.
   var menu = Menu(photo: anyPhoto, title: gameName, subtitle: title)
   func add(slot: Slot; number: int; notes: seq[string]) =
     let day = if slot.date.isSome: @[slot.date.get.shortDate] else: @[]
     menu.items.add MenuItem(text: slot.name, notes: notes & day, number: number)
-  if autosave.isSome: autosave.get.add(autosaveTarget, @[tr"Autosave"])
-  for number, slot in slots:
-    if slot.isUsed or not onlyUsed: slot.add(number, @[])
-  result = menuPage(lettering, Game(), menu, bottom = cancelButton)
+  if autosave.isSome and pages.shown == 1: autosave.get.add(autosaveTarget, @[tr"Autosave"])
+  for number in choices[pages.rowsShown(choices.len, slotsPerPage)]: slots[SlotNumber(number)].add(
+      number, @[])
+  result = menuPage(lettering, Game(), menu, bottom = cancelButton,
+                    turners = if pages.count > 1: some((previousSlots, nextSlots))
+                              else: none((int, int)))
   result.back = some(doneTarget)
 
 # --- Picking ---

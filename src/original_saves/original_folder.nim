@@ -235,7 +235,7 @@ proc listOriginalGames*(folder: string): seq[OriginalGame] =
   let files = openGameFiles(folder)
   result = @[]
   for program in OriginalProgram:
-    for slot in SlotNumber.low .. SlotNumber.high:
+    for slot in 1 .. slotsPerPage: # the original has one page of them
       let facts = factsFile.nameIn(slot, program)
       if files.findPath(facts).isNone: continue
       var game = OriginalGame(program: program, slot: slot)

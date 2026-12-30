@@ -177,15 +177,18 @@ func addLargeButtons*(page: var Page; items: seq[MenuItem]) =
                      item.text.inRows & item.notes, some(item.number), style(large, silver), glass)
       inc shown
 
-func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton): Page =
-  ## The whole page, with one wide button at the bottom. Whoever plays without a mouse begins at the
-  ## first item and not at `Done`, as one opens a menu to go further.
+func menuPage*(lettering: Lettering; game: Game; menu: Menu; bottom = doneButton;
+               turners = none(tuple[previous, next: int])): Page =
+  ## The whole page, with one wide button at the bottom, or between those that turn the pages if the
+  ## menu has some. Whoever plays without a mouse begins at the first item and not at `Done`, as one
+  ## opens a menu to go further.
   result = newPage(lettering, menu.photo)
   result.addTitle(menu.title, menu.colors)
   result.addSubtitle(if menu.subtitle == "": tr"Please Select" else: menu.subtitle)
   result.addToday(game)
   result.addLargeButtons(menu.items)
-  result.addBar(bottomBar, [bottom])
+  if turners.isNone: result.addBar(bottomBar, [bottom])
+  else: result.addBottom(turners.get.previous, turners.get.next, leave = bottom)
   if menu.items.len > 0: result.opening.start = some(menu.items[0].number)
 
 # --- Stepper ---

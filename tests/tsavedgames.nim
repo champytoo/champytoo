@@ -164,6 +164,22 @@ suite "the autosave of the port alone":
     check readFile(folder.saveOf(slot)) == before
     check folder.start(restoreGame, slot, yesTarget).clicker.hasMenu
 
+  test "can be one of many games, on as many pages as they need":
+    let folder = newFolderWith(newDealing(3))
+    discard folder.start(restoreGame, ord(goOnItem))
+    let newGame = @newGameClicks[0 .. 2]
+    func countFree(page: seq[string]): int = page.filterIt('#' in it).deduplicate.len
+    check folder.start(newGame).clicker.texts[^1].countFree == slotsPerPage - 1
+    for number in 2 .. slotsPerPage + 2: copyFile(folder.saveOf(slot), folder.saveOf(number))
+    let games = folder.start(restoreGame, nextSlots, previousSlots).clicker.texts
+    func countGames(page: seq[string]): int =
+      page.deduplicate(isSorted = true).countIt(it == "original")
+    check games[^3 .. ^1].map(countGames) == [slotsPerPage + 1, 2, slotsPerPage + 1]
+    check games[^3 .. ^1].mapIt(name in it) == [true, false, true]
+    # A new game begins where there is a free place.
+    check folder.start(newGame).clicker.texts[^1].countFree == slotsPerPage - 2
+    check folder.start(restoreGame, nextSlots, slotsPerPage + 2, yesTarget).clicker.hasMenu
+
   test "gives way to another game only if the player wants that":
     const question = "<Autosave of From the original> will be lost forever. Proceed ?"
     func countQuestions(played: Played): int = played.clicker.findPages(question).len
