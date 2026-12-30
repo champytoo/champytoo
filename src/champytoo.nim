@@ -1,24 +1,21 @@
 ## ChampyToo: the window, and the game that is played in it.
 ##
-##     champytoo [--no-glow] [--light-mixing=0.5] [--keep-bug=NAME] [--translation=FILE]
+##     champytoo [--keep-bug=NAME]
 ##
-## `--no-glow` shows no light around what a controller has selected. `--light-mixing` is from 0
-## to 1: with less, edges are sharper but light letters lose some of their light, at window sizes
-## between whole steps. The names of bugs are in `sim/bugs.nim`. With `--translation` the game
-## speaks the language of a file that somebody is working on, see `tools/texts.nim`.
+## The names of bugs are in `sim/bugs.nim`. The option can be there several times.
 
 import std/[options, os, sugar, times]
-import app/[arguments, folders, game_session, playing, problems, sdl, window, window_display]
-import io/[game_files, translations]
+import app/[folders, game_session, playing, problems, sdl, window, window_display]
+import io/game_files
 import play/whole_game
 import play/menus/game_shelf
-import sim/random
-import ui/[display, languages, lettering]
+import sim/[bugs, random]
+import ui/[display, lettering]
 import world/game_store
 
-proc open(window: ref GameWindow; kept: Option[WindowSettings]; lightMixing: float) =
+proc open(window: ref GameWindow; kept: Option[WindowSettings]) =
   ## Show the window as the player left it. At first it fills the screen of a handheld.
-  window[].open(programName, readGameFonts(), lightMixing, kept.map(it => it.place))
+  window[].open(programName, readGameFonts(), kept.map(it => it.place))
   let fills = if kept.isSome: kept.get.fillsScreen else: window[].isOnSmallScreen
   if fills or not canLeaveScreen(): window[].fillScreen(true)
 
@@ -28,7 +25,7 @@ proc keep(window: ref GameWindow; folder: string) =
   settings.window = some(window[].settings)
   folder.keepSettings(settings)
 
-proc play(window: ref GameWindow; gameFolder, folder: string; arguments: Arguments): Ending =
+proc play(window: ref GameWindow; gameFolder, folder: string; keptBugs: set[Bug]): Ending =
   ## Play, with what the player has brought and with the copy of the original in a folder, if any.
   let places = if gameFolder == "": @[] else: @[gameFolder]
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
@@ -39,23 +36,17 @@ proc play(window: ref GameWindow; gameFolder, folder: string; arguments: Argumen
     display.canLeaveScreen = canLeaveScreen()
     display.pictureFolder = saveFolder().normalizedPath
     let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosavePath()), places,
-                                    arguments.keptBugs)
+                                    keptBugs)
     display.tellReports
     game.play)
-  window.play(session, arguments.hasGlow)
+  window.play(session)
 
-proc prepare(words: seq[string]): tuple[arguments: Arguments; gameFolder: string] =
-  ## Do what the player asks for on the command line.
-  result = (readArguments(words), findGame())
-  let file = result.arguments.translationFile
-  if file != "": speak(readFile(file).readTranslations)
-
-proc main(arguments: Arguments; gameFolder: string): int =
+proc main(keptBugs: set[Bug]; gameFolder: string): int =
   let folder = savedGamesFolder()
   result = QuitSuccess
   let window = new GameWindow
-  window.open(readSettings(folder).window, arguments.lightMixing)
-  let ending = window.play(gameFolder, folder, arguments)
+  window.open(readSettings(folder).window)
+  let ending = window.play(gameFolder, folder, keptBugs)
   if ending.reason == failed: keepReport(ending.message, ending.origin) # before all else
   if canLeaveScreen(): window.keep(folder)
   window[].close
@@ -67,12 +58,12 @@ proc run(arguments: seq[string]): int =
   ## Play, and return what the program ends with.
   try: beginReports(reportFolder(), autosavePath())
   except OSError: discard # Without a folder nothing is written, but the player sees what is wrong.
-  let (wishes, gameFolder) =
-    try: prepare(arguments)
+  let (keptBugs, gameFolder) =
+    try: (readKeptBugs(arguments), findGame())
     except CatchableError as mistake: # of the player, so there is nothing to report
       tellProblem(mistake.msg)
       return QuitFailure
-  try: main(wishes, gameFolder)
+  try: main(keptBugs, gameFolder)
   except Exception as problem:
     keepReport(problem.msg, problem.findOrigin)
     tellProblem(problem.msg, packReports())

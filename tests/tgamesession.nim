@@ -4,7 +4,7 @@
 
 import std/[atomics, monotimes, options, os, sequtils, strutils, times]
 import helpers/[invented_worlds, port_display, suites]
-import app/[arguments, controller, exchange, game_session, photos, player_input, problems, sdl,
+import app/[controller, exchange, game_session, photos, player_input, problems, sdl,
             window, window_display]
 import io/game_files
 import sim/[bugs, random]
@@ -269,16 +269,9 @@ suite "the report of a problem":
 # The command line, and what the app does without one.
 
 suite "the arguments":
-  test "let selected controls glow, and keep no bug":
-    let arguments = readArguments(@[])
-    check arguments.hasGlow
-    check arguments.keptBugs == {}
-
-  test "come from the command line":
-    let arguments = readArguments(@["--no-glow", "--keep-bug=" & $wrongFouler])
-    check not arguments.hasGlow
-    check arguments.keptBugs == {wrongFouler}
-    check readArguments(@["--light-mixing=0.5"]).lightMixing == 0.5
-    check readArguments(@["--translation=a=b.po"]).translationFile == "a=b.po"
-    expect ValueError: discard readArguments(@["--light-mixing=2"])
-    expect ValueError: discard readArguments(@["--resume"])
+  test "bring back the bugs of the original that they name, and no others":
+    check readKeptBugs([]) == {}
+    check readKeptBugs(["--keep-bug=" & $wrongFouler, "--keep-bug=" & $leaningLeft]) ==
+      {wrongFouler, leaningLeft}
+    for mistake in ["--resume", "--keep-bug", "--keep-bug=", "--keep-bug=nothing"]:
+      expect ValueError: discard readKeptBugs([mistake])

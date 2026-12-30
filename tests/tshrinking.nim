@@ -35,12 +35,12 @@ proc paintStripes(renderer: Renderer): Texture =
   let box = FRect(x: paintedWidth / 2, y: 0, w: paintedWidth / 2, h: cfloat(paintedHeight))
   ensure renderFillRect(renderer, addr box)
 
-proc shrink(renderer: Renderer; strength: Strength): tuple[light: float; box: Bright] =
+proc shrink(renderer: Renderer): tuple[light: float; box: Bright] =
   ## The red light of the lines and the color of the box when they are shown smaller.
   let picture = renderer.paintStripes
   let shown = newTexture(renderer, shownWidth, shownHeight, TEXTUREACCESS_TARGET)
   ensure setRenderTarget(renderer, shown)
-  var shrinker = newShrinker(renderer, strength)
+  var shrinker = newShrinker(renderer)
   shrinker.draw(picture)
   let surface = renderReadPixels(renderer, nil)
   ensure surface != nil
@@ -69,18 +69,10 @@ suite "a picture that is shown smaller":
 
   test "keeps the light of thin lines":
     if not isPossible: skip()
-    else: check abs(renderer.shrink(strength = 1).light - painted) < 0.002
-  test "loses some if colors are mixed by their numbers":
-    if not isPossible: skip()
-    else:
-      let none = renderer.shrink(strength = 0).light
-      let half = renderer.shrink(strength = 0.5).light
-      check none < half
-      check half < painted * 0.95
+    else: check abs(renderer.shrink.light - painted) < 0.002
   test "keeps its colors":
     if not isPossible: skip()
-    else:
-      for strength in [0.0, 0.5, 1.0]: check renderer.shrink(strength).box == letters
+    else: check renderer.shrink.box == letters
 
   if renderer != nil: destroyRenderer(renderer)
   sdl.quit() # or the next suite in this program would go on with the real screen

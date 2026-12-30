@@ -1,6 +1,6 @@
 ## The bugs of the original that the port does not have, unless a player wants them back.
 
-import std/math
+import std/[math, strutils]
 
 type Bug* = enum
   ## By these names a player or a test can ask to keep one. `docs/FIXES.md`
@@ -74,6 +74,16 @@ type Bug* = enum
   changedByLooking = "changed-by-looking"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
+
+func readKeptBugs*(arguments: openArray[string]): set[Bug] =
+  ## What the player asks for on the command line, such as `--keep-bug=wrong-fouler`. Raises a
+  ## `ValueError` if that makes no sense.
+  const option = "--keep-bug="
+  result = {}
+  for argument in arguments:
+    if not argument.startsWith(option):
+      raise newException(ValueError, "unknown option: " & argument)
+    result.incl parseEnum[Bug](argument[option.len .. ^1])
 
 # What a number becomes that does not fit where the original keeps it.
 

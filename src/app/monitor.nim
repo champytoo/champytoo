@@ -13,18 +13,11 @@ import graphics_programs, sdl
 # and unevenly. A small program for the graphics card mixes them as light instead. Without it, the
 # renderer mixes the colors by their numbers.
 
-type
-  Shrinker* = object
-    program: GraphicsProgram
-  Strength* = range[0.0 .. 1.0]
-    ## How far colors are mixed as light: 1 loses none, and with less edges are a little sharper.
-  ShrinkSettings = object
-    ## As in `shaders/shrink.hlsl`.
-    strength: cfloat
+type Shrinker* = object
+  program: GraphicsProgram
 
-proc newShrinker*(renderer: Renderer; strength: Strength = 1): Shrinker =
-  result = Shrinker(program: renderer.newGraphicsProgram(shrinkProgram))
-  if result.program.works: result.program.set ShrinkSettings(strength: strength)
+proc newShrinker*(renderer: Renderer): Shrinker =
+  Shrinker(program: renderer.newGraphicsProgram(shrinkProgram))
 
 func mixesLight*(shrinker: Shrinker): bool = shrinker.program.works
   ## Can it mix colors as light at all?

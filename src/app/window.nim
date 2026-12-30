@@ -246,13 +246,12 @@ proc bestScale(window: GameWindow): int =
   let scale = if window.isOnMonitor: window.size.monitorScale else: window.size.fittingScale
   max(1, ceil(scale).int)
 
-proc open*(window: var GameWindow; title: string; fonts: GameFonts; lightMixing: Strength = 1;
-           kept = none(Area)) =
+proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(Area)) =
   ## Show the window, with nothing in it yet, where it was `kept` the last time.
   window.openRenderer(title, kept)
   window.noteShape
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
-  window.shrinker = newShrinker(window.renderer, lightMixing)
+  window.shrinker = newShrinker(window.renderer)
   window.monitor = newMonitor(window.renderer)
   window.canvas = newPixelCanvas(fonts)
   window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)

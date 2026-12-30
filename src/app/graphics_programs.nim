@@ -37,6 +37,7 @@ type
   CompiledProgram = object
     ## One program for all kinds of cards.
     metal, vulkan, direct3D: string
+    hasSettings: bool ## Does it have to be given some?
   GraphicsProgram* = object
     renderer: Renderer
     shader: GPUShader ## none where the graphics card does not take it
@@ -48,7 +49,8 @@ const
                                    direct3D: staticRead("shaders/shrink.dxil"))
   monitorProgram* = CompiledProgram(metal: staticRead("shaders/monitor.metal"),
                                     vulkan: staticRead("shaders/monitor.spv"),
-                                    direct3D: staticRead("shaders/monitor.dxil"))
+                                    direct3D: staticRead("shaders/monitor.dxil"),
+                                    hasSettings: true)
 
 proc newProgramRenderer*(window: Window): Renderer =
   ## A renderer that can use such programs, or else the usual one. The player's own choice, in
@@ -74,7 +76,7 @@ proc newShader(device: GPUDevice; program: CompiledProgram): GPUShader =
   var description = GPUShaderCreateInfo(
     code_size: csize_t(code.len), code: cast[ptr UncheckedArray[uint8]](cstring(code)),
     entrypoint: cstring(entry), format: uint32(format), stage: GPU_SHADERSTAGE_FRAGMENT,
-    num_samplers: 1, num_uniform_buffers: 1)
+    num_samplers: 1, num_uniform_buffers: uint32(program.hasSettings))
   createGPUShader(device, addr description)
 
 proc newGraphicsProgram*(renderer: Renderer; program: CompiledProgram): GraphicsProgram =

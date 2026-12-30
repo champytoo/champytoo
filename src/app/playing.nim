@@ -12,7 +12,6 @@ type Playing = object
   steering: Steering
   finger: Fingertip
   mouse: MouseState
-  hasGlow: bool ## around what the controller has selected
   use: DeviceUse
   speaker: Loudspeaker
   lastChange: MonoTime ## when the player or the game has last done something
@@ -83,7 +82,7 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
 
 func selected(playing: Playing): Option[Area] =
   ## What is to glow, if anything: only who plays with the controller needs it.
-  if not (playing.hasGlow and playing.use.isController): return none(Area)
+  if not playing.use.isController: return none(Area)
   let control = playing.controller.findSelected(playing.screen)
   if control.isNone: none(Area)
   elif control.get.landing.isSome: control.get.landing
@@ -92,8 +91,7 @@ func selected(playing: Playing): Option[Area] =
 func hasPointer(playing: Playing): bool =
   ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow,
   ## or who has a finger there.
-  not (playing.use.isFinger or playing.hasGlow and playing.use.isController) or
-    playing.controller.needsPointer
+  not (playing.use.isFinger or playing.use.isController) or playing.controller.needsPointer
 
 func atEnd(area: Area): MouseState =
   ## A place for the football, where it covers as little as possible of a button's text.
@@ -185,11 +183,10 @@ proc letKeep(session: GameSession) =
   let ending = getMonoTime() + mostPatience
   while session.ending.isNone and getMonoTime() < ending: sleep(glance)
 
-proc play*(window: ref GameWindow; session: GameSession; hasGlow = true;
-           dimsAfter = dimsAfter): Ending =
+proc play*(window: ref GameWindow; session: GameSession; dimsAfter = dimsAfter): Ending =
   ## Play the game until it ends, and return why. If the window fails, such as when the graphics
   ## card is gone, that is raised, but the game is kept first.
-  var playing = Playing(window: window, session: session, mouse: restingMouse(), hasGlow: hasGlow,
+  var playing = Playing(window: window, session: session, mouse: restingMouse(),
                         lastChange: getMonoTime())
   defer: playing.speaker.close
   session.wakeWith(wakeWindow)
