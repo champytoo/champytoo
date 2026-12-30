@@ -18,6 +18,9 @@ export SavedGameError, team_intake, menus
 # is taken. A file is written from it now and then, beside the game, and when the program ends.
 # Among the saved games it is one more to choose from.
 #
+# While nobody leads a team, the game is saved in its slot again and again. Then it is the file of
+# the slot that is written now and then, and this one only when the program ends.
+#
 # It belongs to the slot of the game. If that holds another save by now the autosave is not
 # offered, as saving it would replace that.
 
@@ -66,7 +69,10 @@ proc begin(autosave: Autosave; store: GameStore) =
   store.hasSaved = false
 
 proc write*(autosave: Autosave; store: GameStore) =
-  ## Write the file, if there is a game. Raises an `IOError` if that is not possible.
+  ## Write the file if there is a game, and first what is still to be saved in its slot. Raises an
+  ## `IOError` if that is not possible.
+  try: store.finishSaving
+  except SavedGameError as error: raise newException(IOError, error.msg)
   if autosave.world.isNone: return
   autosave.begin(store)
   store.writer.finish
@@ -77,8 +83,8 @@ proc isCopyDue*(autosave: Autosave): bool =
   autosave.world.isNone or getMonoTime() - autosave.copiedAt >= autosave.pause
 
 proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
-  ## Remember a quiet moment, and begin to write the file if it is time to, or if the player has
-  ## just saved.
+  ## Remember a quiet moment, and begin to write a file if it is time to, or if the player has just
+  ## saved.
   let slot = store.slot.get
   autosave.world = none(WorldCopy) # so that there are never two of them
   autosave.world = some(world.copy(store.nameOf(slot)))
@@ -86,7 +92,12 @@ proc copy*(autosave: Autosave; world: World; store: GameStore; step: DayStep) =
                        step: step)
   autosave.copiedAt = getMonoTime()
   let isDue = autosave.copiedAt - autosave.writtenAt >= autosave.interval
-  if isDue or store.hasSaved: autosave.begin(store)
+  if store.isWaiting:
+    store.hasSaved = false # this copy is later
+    if not isDue: return
+    store.writeWaiting
+    autosave.writtenAt = autosave.copiedAt
+  elif isDue or store.hasSaved: autosave.begin(store)
 
 proc open(autosave: Autosave): Opened =
   result.rest = Cursor(data: readFile(autosave.path).openSeal(signature, version))

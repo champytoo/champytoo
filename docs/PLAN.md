@@ -19,9 +19,6 @@ The tag `with-original` is the last version that could still run the original's 
 The first release is 0.9. An audit on 2026-12-30 looked for what stands in its way, and the user wants all of this
 done. This is left:
 
-**Memory and saving.** The largest game took 2 GB, of which reports of matches were most. It should be far less than
-0.6 GB, and nothing may leak. The autosave is written beside the game, and only once.
-
 **For contributors.** Recorded seasons of all countries, so that the rules of each can be checked without the original.
 
 **Before the release:** a saved game of 0.9 for the tests, as [RELEASING.md](RELEASING.md) says.

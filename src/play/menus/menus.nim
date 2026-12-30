@@ -1,7 +1,7 @@
 ## What all menus share: the game, where it is saved, turning pages, typing, and asking to save.
 
 import std/options
-import ../../sim/[bugs, games]
+import ../../sim/[bugs, games, teams]
 import ../../sim/teams/team_kinds
 import ../../ui/[display, languages, list_pages, menus, notices, page, page_parts, typing]
 import ../../world/[game_store, worlds]
@@ -31,14 +31,25 @@ proc chooseOwnTeam*(menus: Menus): Option[ClubId] =
   ## Let a person choose the team that they lead.
   menus.display.chooseTeam(menus.game, TeamRequest(kind: humanTeams)).team
 
+template tellProblem(menus: Menus; action: untyped) =
+  ## Let the player know if the game cannot be saved.
+  try: action
+  except SavedGameError as error:
+    menus.display.tell(Message(heading: gameName, title: tr"Save Game", text: error.msg))
+
 proc save*(menus: Menus; isSilent: bool) =
-  ## Save the game. If that is silent, nobody is there to be told.
+  ## Save the game. If that is silent, nobody leads a team, and the file can wait.
   if not isSilent:
     let name = menus.store.nameOf(menus.store.slot.get)
     menus.display.showBusy(tellSaving(name), noticeableTime)
-  try: menus.store.save(menus.world)
-  except SavedGameError as error:
-    menus.display.tell(Message(heading: gameName, title: tr"Save Game", text: error.msg))
+    menus.tellProblem: menus.store.save(menus.world)
+  else: menus.store.saveLater(menus.world)
+
+proc finishSaving*(menus: Menus) =
+  ## Write what was saved silently as soon as somebody leads a team again, and tell the player if
+  ## that could not be written the last time.
+  if menus.game.hasLeader: menus.store.writeWaiting
+  menus.tellProblem: menus.store.checkSlot
 
 proc quitUnsaved*(menus: Menus) =
   ## Leave the game without saving it, if the player is sure.

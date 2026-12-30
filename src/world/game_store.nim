@@ -95,14 +95,15 @@ func readSavedGame*(data: string): World =
     let fault = result.findFault
     if fault != "": raise newException(StoredError, fault)
 
+func cannotSave(): ref SavedGameError =
+  newException(SavedGameError, tr("The game could not be saved. Perhaps the disk is full, or " &
+                                  "nobody may write to the folder of the saved games."))
+
 proc save*(world: World; name, path: string) =
   ## Write a game to a file. Raises a `SavedGameError` if that is not possible, and then what was
   ## there before is still there.
   try: replaceFile(path, world.copy(name).toFile)
-  except IOError, OSError:
-    raise newException(SavedGameError,
-                       tr("The game could not be saved. Perhaps the disk is full, or nobody may " &
-                          "write to the folder of the saved games."))
+  except IOError, OSError: raise cannotSave()
 
 proc restore*(path: string): World =
   ## The game in a file. Raises a `SavedGameError` if it is damaged or cannot be read.
@@ -118,7 +119,8 @@ proc restore*(path: string): World =
 
 type GameStore* = ref object
   folder: string
-  writer*: FileWriter ## for the autosave
+  writer*: FileWriter ## for the slots and the autosave
+  waiting: Option[WorldCopy] ## what is still to be written into the slot of the game
   titles: array[SlotNumber, SaveTitle] ## of the games in the slots
   slot*: Option[SlotNumber] ## where the game is that is played
   bestManagers*: seq[BestManager] ## of all games, the best first
@@ -237,13 +239,45 @@ proc save*(store: GameStore; world: World) =
   let slot = store.slot.get
   let before = world.lastSave
   world.lastSave = world.game.today
-  store.writer.finish # as it may be reading there
+  store.writer.finish # as it may be writing there
   try: world.save(store.nameOf(slot), store.pathOf(slot))
   except SavedGameError:
     world.lastSave = before
     raise
+  store.waiting = none(WorldCopy)
   store.titles[slot] = world.titleOf(store.nameOf(slot))
   store.hasSaved = true
+
+proc saveLater*(store: GameStore; world: World) =
+  ## Save the game in its slot, but let the file wait for `writeWaiting`. While nobody leads a team
+  ## that happens every few seconds, and nobody can look at the slot before it is written.
+  let slot = store.slot.get
+  world.lastSave = world.game.today
+  store.waiting = none(WorldCopy) # so that there are never two of them
+  store.waiting = some(world.copy(store.nameOf(slot)))
+  store.titles[slot] = world.titleOf(store.nameOf(slot))
+  store.hasSaved = true
+
+func isWaiting*(store: GameStore): bool = store.waiting.isSome
+  ## Is there a game that is still to be written into its slot?
+
+proc writeWaiting*(store: GameStore) =
+  ## Begin to write it, beside the game.
+  if store.waiting.isNone: return
+  let copy = store.waiting.get
+  store.waiting = none(WorldCopy)
+  store.writer.write(store.pathOf(store.slot.get), proc (): seq[string] = copy.toFile)
+
+proc checkSlot*(store: GameStore) =
+  ## Raises a `SavedGameError` if the slot could not be written beside the game.
+  if store.slot.isSome and store.writer.takeProblem(store.pathOf(store.slot.get)) != "":
+    raise cannotSave()
+
+proc finishSaving*(store: GameStore) =
+  ## Let the slot have all that it should. Raises a `SavedGameError` if that is not possible.
+  store.writeWaiting
+  store.writer.finish
+  store.checkSlot
 
 func toMark(checksum: uint64): int = int(checksum shr 2)
   ## Half of a whole number is the most that can be stored.

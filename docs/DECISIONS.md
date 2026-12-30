@@ -250,6 +250,11 @@ for.
 more memory, and a third more time. So it matters how much is needed at once, and not only what is left in the end. That
 is why files are packed in parts, and why a page never copies the whole game.
 
+**It will hardly get much less.** Of the 250 MB in the largest game, the world itself has 100, and the two copies for
+files have 20 each. The thread that writes needs 25 for a moment. The rest is between them, where the allocator finds no
+use for it. The window comes on top of that with 90 MB, most of it for sharp pictures of the whole screen. A game with
+only the leagues of England takes 120 MB after six seasons.
+
 ## Libraries
 
 **Small code of our own, unless the task has nothing to do with football and somebody else does it clearly better.**

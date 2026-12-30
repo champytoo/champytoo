@@ -150,6 +150,7 @@ proc openMenu(menus: Menus) =
   ## Show the menu, and what is chosen from it, until the player goes on.
   while true:
     menus.clearDesk
+    menus.finishSaving
     menus.display.show(mainMenuPage(menus.display.lettering, menus.game))
     let hasTime = menus.game.hasLeader
     let answer = menus.display.askFor(if hasTime: none(Duration) else: some(patience))
