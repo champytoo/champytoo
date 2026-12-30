@@ -229,7 +229,7 @@ proc canSendToReserves(talk: Talk): bool =
 proc listOptions(talk: Talk): seq[OwnPlayerOption] =
   ## Nothing can be done while the team is in a match.
   if talk.club.matchPhase == noMatch:
-    talk.game.listOwnOptions(talk.id, talk.canSendToReserves)
+    talk.game.listOwnOptions(talk.id, talk.canSendToReserves, talk.trade.kept)
   else: @[]
 
 proc decideAboutPlayer*(display: Display; trade: Trade; id: PlayerId) =

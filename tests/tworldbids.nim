@@ -11,6 +11,7 @@ import sim/[games, lists]
 import sim/transfers/[contracts, deals, player_choices, worth]
 import ui/[letters, national_squads, page_parts]
 from helpers/player import controlNumbers, doneControl, has
+from sim/bugs import allBugs
 
 # --- Bids ---
 # Bids for players of other clubs, in a world and in the original.
@@ -310,7 +311,7 @@ proc compareDecisions(team: ClubId; turn: int) =
   ## Something else for every player, and what follows from it.
   let dealing = newDealing(varyPlayers(team))
   for i, id in dealing.listSquad(team):
-    let options = listOwnOptions(dealing.game, id, true)
+    let options = listOwnOptions(dealing.game, id, true, allBugs)
     dealing.decide(id, options[(i + turn) mod options.len], saysYes = i mod 9 != 8)
   dealing.finish("turn " & $turn)
 

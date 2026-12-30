@@ -81,6 +81,7 @@ type Bug* = enum
   headersOnTheRun = "headers-on-the-run"
   unnoticedEmptyGoal = "unnoticed-empty-goal"
   inheritedBids = "inherited-bids"
+  noLateRecall = "no-late-recall"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

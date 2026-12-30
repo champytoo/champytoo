@@ -117,6 +117,14 @@ proc bidForVeteran(kept: set[Bug]): tuple[bids: int; isTold: bool] =
   newPeople(world, display, kept).endSeason
   (world.deals.mapIt(it.bids.len).sum, display.hasRead(veteran))
 
+proc canRecall(isLate: bool; kept: set[Bug]): bool =
+  ## May a club call back somebody whom it has lent out, before the transfer deadline or after it?
+  let world = newWorld(england)
+  let country = world.game.clubs[world.player.club.get].nation.get
+  world.game.clubs[country].bidInterval = if isLate: 0 else: 1
+  (world.player.isOnLoan, world.player.loanClub) = (true, some(buyer))
+  recallFromLoan in world.game.listOwnOptions(someone, reservesHaveRoom = false, kept)
+
 suite "contracts and prices":
   test "keep all transfers, also those that are more than a year old":
     check beginJune({}) == (@[(1999, 5), (1998, 7)], @[(1998, 6), (1998, 6)])
@@ -141,6 +149,10 @@ suite "contracts and prices":
       for i, line in table.lines:
         if organizer.world.game.clubs[line.club].isReserveTeam: continue
         check organizer.mayLeave(spanishSecond, i) == (kept == {} and line.fate != goesUp)
+
+  test "let a club call back whom it has lent out, also after the transfer deadline":
+    check canRecall(isLate = false, {}) and canRecall(isLate = true, {})
+    check canRecall(isLate = false, {noLateRecall}) and not canRecall(isLate = true, {noLateRecall})
 
   test "let nobody go to a big club in the first year of a contract":
     check not isReleased(age = 364, {})

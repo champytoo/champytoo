@@ -1,6 +1,6 @@
 ## What the manager of a club can do about a player: one of the club's own, or of another one.
 
-import ../games
+import ../[bugs, games]
 import ../teams/squads
 import bids, deals, shortlists
 
@@ -44,12 +44,15 @@ type
 
 const mostSettledForLoan = 50 ## who has played more with his team is needed there
 
-func canRecall(game: Game; player: Player): bool =
-  ## Can a player who is on loan come back? Not while his country lets nobody change clubs.
+func canRecall(game: Game; player: Player; kept: set[Bug]): bool =
+  ## Can a player who is on loan come back? The makers wrote about v2.93 that he can also do so
+  ## after the transfer deadline, but it still refuses that.
   let country = game.clubs[player.club.get].nation.get
-  player.isOnLoan and player.loanUse != recalled and game.clubs[country].isTransferWindowOpen
+  player.isOnLoan and player.loanUse != recalled and
+    (noLateRecall notin kept or game.clubs[country].isTransferWindowOpen)
 
-func listOwnOptions*(game: Game; id: PlayerId; reservesHaveRoom: bool): seq[OwnPlayerOption] =
+func listOwnOptions*(game: Game; id: PlayerId; reservesHaveRoom: bool;
+                     kept: set[Bug]): seq[OwnPlayerOption] =
   ## All that can be done now, in the order to show it.
   template player: untyped = game.players[id]
   result = case player.transferStatus
@@ -61,7 +64,7 @@ func listOwnOptions*(game: Game; id: PlayerId; reservesHaveRoom: bool): seq[OwnP
   result.add offerContract
   if reservesHaveRoom: result.add sendToReserves
   if player.offer.isSome: result.add withdrawOffer
-  if game.canRecall(player): result.add recallFromLoan
+  if game.canRecall(player, kept): result.add recallFromLoan
 
 func isLeavingAnyway*(player: Player): bool =
   ## Has he asked to leave, and is there no contract to stop him?

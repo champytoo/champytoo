@@ -1,6 +1,6 @@
 # Fixes
 
-**95 issues of the original are fixed so far.**
+**96 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -16,8 +16,38 @@ The dots show how much a mistake of the original mattered:
 - ●●○ It gave some clubs, players or managers a noticeable advantage or disadvantage, or often misled you.
 - ●○○ It was rare, or only a wrong or missing text.
 
-If the makers may have meant something, it stays as it was, even if it is odd. This list leaves out what is new, such as
-the controller and the options.
+This list leaves out what is new, such as the controller and the options.
+
+## What we do not fix
+
+Some things are odd, or are known as tricks. They stay as they were, because the makers may have meant them, or because
+a fix would change the balance of the game too much.
+
+- **You can begin as the manager of a country if you know the name of the one that it has.** Choose the team of England
+  for a new manager and give the name Glenn Hoddle, and you lead England. With any other name you have to become known
+  at a club first. Many players know this trick.
+- **`Long Ball` is no style of its own.** A slip in the original makes it an even mix of short and long passes. When we
+  fixed it, 90% of the balls went high, and the style was worse than the others for every team that we tried. Nobody
+  would have a reason to choose it.
+- **A player's character has no effect.** It is in the database, but no rule asks for it. You only see it in the
+  database editor.
+- **Some skills do not count for what a player is worth.** Technique, strength, set pieces and playing off the ball
+  matter in a match, but prices and wages leave them out.
+- **Training does not make anybody better.** What players can do changes once a year, in summer. It depends on their age
+  and on how their season was. Only a very bad injury changes it at once.
+- **A shortlist is more than a list.** A player on it gets restless, and does not retire. That is why it has only
+  sixteen places: a longer one would be an advantage.
+- **If you list a player for loan, big clubs cannot use his clause.** Clubs then only ask whether they may borrow him,
+  so a `Big-Club Release Clause` does not help them.
+- **Several people can help each other.** A second person can take over a club, put its best players on the transfer
+  list and retire. Then the first one can buy them. That is a part of playing together in one game.
+- **You can go back when something went wrong.** Leave without saving, and restore your last saved game.
+- **Boards are patient with famous managers.** They never dismiss one with a very high reputation because of results. A
+  manager also leads only one country in his life.
+- **Friendlies count when a club thinks about a larger ground.** If few people come to them, the club does not build.
+- **A few numbers stay limited.** There can be five bids for a player, and a club can have five talks at the same time.
+  With up to three leagues, 380 of the 944 managers in the database are in a new game. More of them would change how the
+  game plays.
 
 ## Players
 
@@ -146,6 +176,10 @@ the controller and the options.
   foreigner was sure to leave, it took him from the players of the club's own country. After a release it also
   looked for somebody to replace the one who had gone, and forgot its last player instead.
   `--keep-bug=miscounted-squads` restores all three.
+
+- ●●○ **You can call a player back from a loan after the transfer deadline.** The makers wrote about their last patch
+  that this is possible now. But the button was still missing until clubs could change players again.
+  `--keep-bug=no-late-recall` restores it.
 
 - ●○○ **A club can borrow five players in a season, and no more.** The original only asked whether a club had
   exactly five. If it had two talks at the same time, it could come to six, and then there was no limit any
