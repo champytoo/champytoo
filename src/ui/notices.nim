@@ -8,7 +8,7 @@ import display, languages, lettering, letters, page, wording
 # --- Notices ---
 # Messages that more than one page has.
 
-const gameName* = "Championship Manager 97-98"
+const gameName* = "Championship Manager 2"
 
 func needsManager*(): Message =
   Message(heading: tr"Option Unavailable",

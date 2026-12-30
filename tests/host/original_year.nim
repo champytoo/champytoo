@@ -64,8 +64,6 @@ const
   endsYearAt = 0x14'u32
   endsSeasonAt = 0x18'u32
 
-  programTitle = "Championship Manager 97-98"
-  programTitleAt = 0x8BC9A0'u32.listed ## which pages have as their heading
   fileEndingAt = (listed: 0xE1CE4'u32.listed, used: 0xA06EE4'u32.listed)
   hasMenuKeyAt = 0xA4497A'u32.listed
   reopenFileAt = 0xBDB5A'u32
@@ -92,7 +90,7 @@ proc prepare(year: OriginalYear; opening: Opening) =
   memory.write(hasMenuKeyAt, 0'u8)
   memory.keepBehindPages(false)
   memory.write(fileEndingAt.used, memory.read(fileEndingAt.listed, uint32))
-  memory.writeBytes(programTitleAt, programTitle & "\0")
+  memory.writeBytes(programTitleAt, gameName & "\0")
   computer.call(reopenFileAt, {eax: int(outputNames[ord(opening.keepsOutput)]),
                                edx: int(writingAt), ebx: int(outputAt)})
   computer.call(prepareMouseAt, noRegisters)

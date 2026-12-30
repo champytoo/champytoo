@@ -32,13 +32,13 @@ func noLeagues(): Message =
   Message(heading: gameName, title: tr"Error",
           text: tr("{game} must have at least one league selected to run.", game = gameName))
 
-proc chooseLeagues*(display: Display; folder: string; version = "";
+proc chooseLeagues*(display: Display; version = "";
                     rules = NewGameRules()): Option[set[Country]] =
   ## The leagues that are played match by match, as many as the player likes; none if the player
   ## goes back.
   var chosen: set[Country]
   while true:
-    display.show(leaguesPage(display.lettering, chosen, folder, version))
+    display.show(leaguesPage(display.lettering, chosen, version))
     let number = display.ask
     if number == escapeTarget: break
     elif number != doneTarget:
@@ -111,7 +111,7 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   let folder = database.get.folder
   shelf.useDatabase(folder)
   while true:
-    let leagues = display.chooseLeagues(shelf.store.library.mainFolder, version, rules)
+    let leagues = display.chooseLeagues(version, rules)
     if leagues.isNone: return false
     let faults = shelf.findFaults(leagues.get)
     if faults.len > 0:
@@ -134,7 +134,7 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
 proc chooseStart(menus: Menus; shelf: GameShelf): Option[StartItem] =
   ## What to begin with; none to leave the program.
   let (display, library) = (menus.display, shelf.store.library)
-  display.show(startPage(display.lettering, library.mainFolder, shelf.additions, menus.version,
+  display.show(startPage(display.lettering, shelf.additions, menus.version,
                          lacksDatabase = library.listDatabases.len == 0))
   let number = try: display.ask
                except PlayerQuit: return none(StartItem)

@@ -23,7 +23,7 @@ ALLOWED = {
     ('src/ui/competition_tables.nim', 'Tables'),
     ('src/ui/fixtures.nim', 'Days'),
     # The name of the game.
-    ('src/ui/notices.nim', 'Championship Manager 97-98'),
+    ('src/ui/notices.nim', 'Championship Manager 2'),
     ('src/ui/notices.nim', 'https://github.com/champytoo/champytoo/issues'),
     # A number that stands for no round.
     ('src/ui/names.nim', 'Unused'),

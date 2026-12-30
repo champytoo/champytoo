@@ -77,7 +77,7 @@ suite "the first menu of the port":
     let start = newFolder().playFrom([], doneTarget)
     check start.findPages("ChampyToo " & version).len == 1
     check start.findPages("9798 v2.93 GBR").len == 0
-    let original = startPage(readGameFonts().measure, "folder", {})
+    let original = startPage(readGameFonts().measure, {})
     check original.strokes.anyIt(it.kind == textStroke and it.text == "9798 v2.93 GBR")
 
   test "returns to the choice of leagues when none was chosen, with nothing lost":
@@ -150,8 +150,8 @@ suite "without a copy of the game":
 
   test "the import is selected first, and a new game once there is something":
     let lettering = readGameFonts().measure
-    let (without, with) = (startPage(lettering, "", {importDataItem}, lacksDatabase = true),
-                           startPage(lettering, "", {importDataItem}))
+    let (without, with) = (startPage(lettering, {importDataItem}, lacksDatabase = true),
+                           startPage(lettering, {importDataItem}))
     check without.opening.start == some(startTargets[importDataItem])
     check with.opening.start == some(startTargets[newGameItem])
     check with.opening.screen != without.opening.screen

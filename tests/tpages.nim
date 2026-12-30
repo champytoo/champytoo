@@ -170,7 +170,7 @@ suite "where a page begins":
     game.managers.add Manager()
     game.humans.add Human(manager: ManagerId(0))
     for chosen in [{}, {england}]:
-      check leaguesPage(lettering, chosen, "folder").findStart == 0
+      check leaguesPage(lettering, chosen).findStart == 0
     check managerChoicePage(lettering, game, Pages(shown: 1, count: 1)).findStart == 0
 
   test "is the first item of a menu, which is Done only in the main menu":

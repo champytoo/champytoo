@@ -1,7 +1,6 @@
 ## The menus that everything else is reached from, and the pages to go through folders.
 
 import std/[options, sequtils, strutils]
-import ../io/texts
 import ../sim/games
 import ../sim/competitions/competition_ranks
 import languages, list_pages, names, notices, page, page_parts, wording
@@ -79,7 +78,6 @@ const
   originalVersion = "9798 v2.93 GBR"
   (versionLeft, versionTop) = (5, 0)
   (folderRight, folderTop) = (635, 57)
-  mostOfFolder = 600 ## of its path; the original's was never that long
   leaguesArea = area(156, 160, 327, 221)
   leaguesMargin = 2
   leaguesNoteArea = area(20, 390, 601, 20)
@@ -114,19 +112,13 @@ func adjective(country: Country): string =
   of belgium: tr("Belgian", context = "a game: English and Dutch Game")
   of portugal: tr("Portuguese", context = "a game: English and Dutch Game")
 
-func addFolder(page: var Page; path: string; room: int) =
-  ## Which folder it is about. Of a long path the end says more.
-  page.addNote(folderRight, folderTop, page.lettering.endOf(path, tiny, room), toLeft = true)
-
-func addNotes(page: var Page; folder, version: string) =
-  ## Which version of the program this is, and where it keeps its files. Without a `version` it is
-  ## the original's page.
-  page.addFolder(folder.readable, mostOfFolder)
+func addVersion(page: var Page; version: string) =
+  ## Which version of the program this is. Without a `version` it is the original's page.
   page.addNote(versionLeft, versionTop,
                if version == "": originalVersion else: "ChampyToo " & version)
 
-func startPage*(lettering: Lettering; folder: string; additions: set[StartItem];
-                version = ""; lacksDatabase = false): Page =
+func startPage*(lettering: Lettering; additions: set[StartItem]; version = "";
+                lacksDatabase = false): Page =
   ## What to begin with. The `additions` are items that the original did not have. Who
   ## `lacksDatabase` begins with bringing one. The page counts as another one when it is there, as
   ## then they begin with a new game.
@@ -141,16 +133,15 @@ func startPage*(lettering: Lettering; folder: string; additions: set[StartItem];
   if lacksDatabase:
     result.opening.start = some(startTargets[importDataItem])
     result.opening.screen.add "/no database"
-  result.addNotes(folder, version)
+  result.addVersion(version)
 
-func leaguesPage*(lettering: Lettering; chosen: set[Country]; folder: string;
-                  version = ""): Page =
+func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Page =
   ## The leagues that a new game can have. The target of each is its place in the list. Without a
   ## `version` it is the original's page, which does not tell what more leagues mean.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
-  result.addNotes(folder, version)
+  result.addVersion(version)
   result.addShade(leaguesArea)
   for number, row in leaguesArea.inside(leaguesMargin).rows(leaguesInOrder.len):
     let country = leaguesInOrder[number]
@@ -285,7 +276,9 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
                     leave = if view.canCancel: cancelButton else: doneButton, raised = 5)
-  if view.path != "": result.addFolder(view.path, pathRoom)
+  if view.path != "": # The end of a long one says more.
+    result.addNote(folderRight, folderTop, lettering.endOf(view.path, tiny, pathRoom),
+                   toLeft = true)
   result.addCorner(view.corner)
   if view.action != "":
     result.addButton(actionArea, [view.action], if view.canAct: some(actionTarget) else: none(int),

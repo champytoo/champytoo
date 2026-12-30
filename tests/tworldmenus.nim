@@ -223,12 +223,13 @@ suite "the menu of options of a world":
     menus.close
 
 # --- The start ---
-# The way from the start of the program to a game, in a world and in the original. The port chooses
-# a folder on pages of its own, which `tpages.nim` tests.
+# The way from the start of the program to a game, in a world and in the original. The original also
+# shows in which folder it is. The port does not, and chooses folders on pages of its own, which
+# `tpages.nim` tests.
 
 const
   (logosBegin, logosEnd) = (0x44D2A'u32, 0x44D98'u32)
-  originalsFolder = "C:\\" ## as the original calls it
+  (drawFolderAt, folderNameAt) = (0x1539C'u32, 0x8BC578'u32)
   oldName = "msgid \"Import Game Data\"\nmsgstr \"Change Directory\"\n"
     ## This button of the port does more than the original's.
   slotFiles = ["gndata", "pldata"] ## two of those that a saved game has
@@ -241,14 +242,6 @@ type Start = object
   shelf: GameShelf
   saved: array[2, ref bool] ## whether the game is one that was saved, as each of them says
 
-template inOriginalsFolder(action: untyped) =
-  ## Let the files of the game be in a folder that has the name which the original shows.
-  let (before, folder) = (getCurrentDir(), newFolder())
-  createSymlink(gameFolder, folder / originalsFolder)
-  setCurrentDir(folder)
-  try: action
-  finally: setCurrentDir(before)
-
 proc newStart(luck = 7'u32): Start =
   ## Both before the first page. What the original prints on the console nobody sees, and the port
   ## has no logos.
@@ -259,8 +252,10 @@ proc newStart(luck = 7'u32): Start =
     days.hosted.onReaching(printAt, proc (computer: Computer) = computer.returnFromRoutine)
     days.hosted.onReaching(logosBegin, proc (computer: Computer) =
       computer.processor[eip] = logosEnd.listed)
+    days.hosted.onReaching(drawFolderAt, proc (computer: Computer) =
+      if computer.processor[eax] == folderNameAt.listed: computer.returnFromRoutine)
     days.hosted.mendSlips
-  let menus = days.world.newMenus(newGameStore(newFolder(), originalsFolder), days.display,
+  let menus = days.world.newMenus(newGameStore(newFolder(), gameFolder), days.display,
                                   days.newPhotoDoors, {wrongPlaceEndings})
   let shelf = days.world.newShelf(menus.store, newAutosave(""), kept = {Bug.low .. Bug.high})
   shelf.additions = {}
@@ -272,14 +267,13 @@ proc newStart(luck = 7'u32): Start =
 proc walk(start: Start; go: proc (pages: Pair)) =
   ## Go from the first menu to a game.
   let rules = NewGameRules(warnsOfSpace: true, runsTitleTogether: true, forgetsLeagues: true)
-  inOriginalsFolder:
-    start.days.walkStep("the start",
-      hosted = proc () =
-        start.saved[0][] = (start.days.hosted.call(startGameAt, {eax: 0}) and 0xFF) != 0,
-      own = proc () = start.saved[1][] = start.menus.showStart(start.shelf, rules),
-      walk = proc (pages: Pair) =
-        pages.setForgotten
-        go(pages))
+  start.days.walkStep("the start",
+    hosted = proc () =
+      start.saved[0][] = (start.days.hosted.call(startGameAt, {eax: 0}) and 0xFF) != 0,
+    own = proc () = start.saved[1][] = start.menus.showStart(start.shelf, rules),
+    walk = proc (pages: Pair) =
+      pages.setForgotten
+      go(pages))
 
 proc press(pages: Pair; item: StartItem; where: string) = pages.press(startTargets[item], where)
 

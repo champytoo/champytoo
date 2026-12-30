@@ -7,6 +7,7 @@ import original_saves/[game_reader, original_memory]
 import sim/calendar
 import sim/games except Player
 from ../invented/invented_game import isInvented
+from ui/notices import gameName
 from world/worlds import World
 from io/bytes import firstYear
 
@@ -119,6 +120,7 @@ proc save*(player: Player; path: string) =
 proc restoreFrom*(path: string; options = OriginalOptions()): Player =
   result = newPlayer(options)
   result.computer.restoreSnapshot(path)
+  result.computer.memory.writeBytes(programTitleAt, gameName & "\0")
 
 proc makePath*(state: State): string =
   ## Where the snapshot of a state is, which is made if it is missing.
