@@ -48,15 +48,16 @@ const
   belowAll = 3
 
 func isOneOf*(game: Game; id: CompetitionId; wanted: set[FamousCompetition]): bool =
-  ## Is it one of these?
+  ## Is it one of these? Those of countries whose leagues are not played have the number of the
+  ## World Cup, which does not make it one of them.
+  if id == game.famous[worldCup]: return worldCup in wanted
   for competition in wanted:
     if game.famous[competition] == id: return true
   false
 
 func isOneOf(game: Game; id: CompetitionId; wanted: CompetitionsOfCountries): bool =
-  ## Only competitions of countries whose leagues are played have a number of their own.
-  for country, competitions in wanted:
-    if game.leagues[country].isPlayed and game.isOneOf(id, competitions): return true
+  for competitions in wanted:
+    if game.isOneOf(id, competitions): return true
   false
 
 func isDrawn*(game: Game; id: CompetitionId; forgetsDutch = false): bool =
@@ -64,8 +65,7 @@ func isDrawn*(game: Game; id: CompetitionId; forgetsDutch = false): bool =
   game.isOneOf(id, drawnCups) and not (forgetsDutch and id == game.famous[dutchCup])
 
 func isMajor*(game: Game; id: CompetitionId): bool = game.isOneOf(id, majorCompetitions)
-  ## Is it one that people talk about? Those of countries whose leagues are not played have the
-  ## number of the World Cup, which is one too.
+  ## Is it one that people talk about?
 
 func finalStageOf*(game: Game; id: CompetitionId): Option[CompetitionId] =
   ## What a country qualifies for in a competition, if it is about that.

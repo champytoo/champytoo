@@ -9,7 +9,7 @@ import io/game_files
 import play/doors
 import play/competitions/[competitions_today, european_cups, organizer, playoffs]
 import sim/[calendar, football_year, games, name_book, random, teams]
-import sim/competitions/[european_cups, friendlies, group_stages, rounds]
+import sim/competitions/[competition_ranks, european_cups, friendlies, group_stages, rounds]
 import sim/countries/tournaments
 import sim/matches/grounds
 import sim/teams/team_kinds
@@ -28,6 +28,14 @@ proc nameBanned(world: World; season: int): ClubId =
   discard world.names.share(bannedClubIn(season), clubs, int(result))
 
 suite "competitions without the original":
+  test "do not take the World Cup for a cup of a country without leagues":
+    # Such a cup has no number of its own.
+    let game = newInventedWorld({england}).game
+    let (first, english) = (game.famous[worldCup], game.famous[faCup])
+    check game.famous[frenchCup] == first
+    check not game.isOneOf(first, {frenchCup, faCup})
+    check game.isOneOf(first, {frenchCup, worldCup}) and game.isOneOf(english, {frenchCup, faCup})
+
   test "let two clubs of Italy play for the title and against relegation":
     const
       lastLeagueDay = Date(year: 1998, month: 5, day: 4)
