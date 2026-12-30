@@ -87,12 +87,12 @@ TINY_DRAWINGS = {'6': '''
 .###.
 #...#
 #...#
-#..##
-.##.#
+#...#
+.####
 ....#
 ....#
-#..#.
-.##..''', 'y': '''
+#...#
+.###.''', 'y': '''
 #...#
 #...#
 .#.#.
@@ -163,12 +163,12 @@ SMALL_DRAWINGS = {'u': '''
 #...#
 #...#
 #...#
-#..##
-.##.#
+#...#
+.####
 ....#
 ....#
-#..#.
-.##..''', 'C': '''
+#...#
+.###.''', 'C': '''
 ...#####.
 ..#.....#
 .#.......
@@ -383,7 +383,74 @@ MEDIUM_DRAWINGS = {'a': '''
 for letter, alike in {'a': 'а', 'c': 'с', 'e': 'е', 'x': 'х', 'C': 'С', 'O': 'ОΟ'}.items():
     MEDIUM_DRAWINGS.update(dict.fromkeys(alike, MEDIUM_DRAWINGS[letter]))
 
-DRAWINGS = {'a': '''
+DRAWINGS = {'C': '''
+....#####...
+..#########.
+.###......##
+.##.......##
+##..........
+##..........
+##..........
+##..........
+##..........
+##..........
+.##.......##
+.###......##
+..#########.
+....#####...''', 'G': '''
+....######...
+..##########.
+.###......##.
+.##........##
+##.........##
+##...........
+##...........
+##......#####
+##......#####
+##.........##
+.##........##
+.###......###
+..###########
+....######.##''', 'O': '''
+....#####....
+..#########..
+.####...####.
+.##.......##.
+##.........##
+##.........##
+##.........##
+##.........##
+##.........##
+##.........##
+.##.......##.
+.####...####.
+..#########..
+....#####....''', 'Q': '''
+....#####....
+..#########..
+.####...####.
+.##.......##.
+##.........##
+##.........##
+##.........##
+##.........##
+##.........##
+##.....##..##
+.##....##.##.
+.####...####.
+..#########..
+....#####.##.
+..........##.''', 'r': '''
+##.###
+##.###
+###...
+##....
+##....
+##....
+##....
+##....
+##....
+##....''', 'a': '''
 ..####...
 .######..
 ##...###.
@@ -1143,7 +1210,6 @@ TITLE_NUDGES = {'5': -1, '7': -1, '8': -1}
 
 # Where the curves of its other round letters lose a pixel at the top and the bottom, to look as light.
 LIGHTER = {'o': 'left right', 'c': 'left right', 'b': 'right', 'p': 'right', 'd': 'left', 'q': 'left', 'g': 'left'}
-THINNER = {'C': 'left', 'G': 'left', 'O': 'left right', 'Q': 'left right'}  # the same in their corners
 
 # Letters that X.org's Helvetica has in another, smaller shape, and one with the same accent in the right place.
 MISSHAPEN = {'\u0160': '\u010c', '\u0161': '\u010d', '\u017d': '\u010c', '\u0178': '\u00c4'}
@@ -1267,15 +1333,6 @@ def lighten(pixels, sides):
     return result
 
 
-def thin_corners(pixels, sides):
-    """Move what makes the sides of a round capital three pixels thick to where its corners begin."""
-    left, right = across(pixels)
-    inner = {x for side, x in (('left', left + 2), ('right', right - 2)) if side in sides}
-    outer = {x for side, x in (('left', left), ('right', right)) if side in sides}
-    thinned = {(x, y) for x, y in pixels if not (x in inner and y in (-10, -5))}
-    return thinned | {(x, y) for x in outer for y in (-11, -4)}
-
-
 def round_corners(font, letters, steps=(6, 4, 3, 2, 1, 1, 0)):
     """Let round capitals get wider in these steps, from the top and from the bottom, also with accents."""
     result = dict(font)
@@ -1294,7 +1351,7 @@ def round_corners(font, letters, steps=(6, 4, 3, 2, 1, 1, 0)):
     return result
 
 
-def redraw(font, drawings, lighter=(), thinner=()):
+def redraw(font, drawings, lighter=()):
     """Put new shapes in the place of some letters, also below and above accents."""
     result, shapes = dict(font), {}
     for letter, drawing in drawings.items():
@@ -1305,8 +1362,6 @@ def redraw(font, drawings, lighter=(), thinner=()):
                           if dot == '#'}
     for letter in lighter:
         shapes[letter] = lighten(font[ord(letter)][1], lighter[letter])
-    for letter in thinner:
-        shapes[letter] = thin_corners(font[ord(letter)][1], thinner[letter])
     for number, (width, pixels) in font.items():
         plain = unicodedata.normalize('NFD', chr(number))[0]
         for shift in range(-3, 4) if plain in shapes else ():
@@ -1457,7 +1512,7 @@ def main():
             font = mend(give_room(font, 'y'), {'\u00ff': '\u00fc'}, '')
         write_both(name, font, WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
-    large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER, THINNER))
+    large = mend(redraw(read_bdf(TARGET / HELVETICA), DRAWINGS, LIGHTER))
     write_both('large', space(large, letters), HELVETICA,
                space(widen(draw(sources / LIBERATION, 19)), letters))
     larger = flatten(mend(read_bdf(TARGET / LARGER_HELVETICA)), height=17, small_height=14)

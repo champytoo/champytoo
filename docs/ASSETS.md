@@ -48,8 +48,9 @@ of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" 
 strokes are steep and uneven. The arms of its "k" are uneven too, and its apostrophe, hyphen, question mark and
 exclamation mark are thin or narrow. Its "4" is wider than the other digits, which would leave large gaps between those.
 The diagonal of its "2" is uneven, its "3" leans to the right and is narrow at its shoulders, its "5" is square, and its
-"6" has a thin hook. All of these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p", "q",
-"C", "G", "O" and "Q" lost a few pixels in their curves. `tools/make_fonts.py` has the drawings and the rules.
+"6" has a thin hook. The sides of its "C", "G", "O" and "Q" are straight for so long that they look flat, and the arm of
+its "r" is short. All of these were drawn anew with the original's in view. The "b", "c", "d", "g", "o", "p" and "q"
+lost a few pixels in their curves. `tools/make_fonts.py` has the drawings and the rules.
 
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
 of 17 pixels. `tools/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
@@ -60,19 +61,20 @@ diagonals and the sides of the "V" were uneven, the curves square, the "R" narro
 `subtitle.bdf` and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as in the original,
 which has almost a dash there.
 
-**Some letters were changed for how they look on a small screen**, where each pixel can be seen. The "a" and the "e"
-of `medium.bdf` have their stroke one row lower, where the original has it, and the "a" of `small.bdf` has it too,
-which differs from the original. In both "a" the tail is connected better, and in that of `medium.bdf` the hook at the
-top begins one pixel further right. The open ends of the "c" and the "e" of `medium.bdf` are shorter. The "r" of both
-fonts and the "t" of `small.bdf` are one pixel wider than the original's, because they looked too thin. The "C", "G",
-"O", "Q", "c", "h" and "n" of `medium.bdf` and the "b", "c", "d", "e", "g", "h", "m", "n", "o", "p", "q" and "u" of
-`large.bdf` are rounder than the original's, and the "u" of `small.bdf` has no step at the bottom. The leg of the "R"
-of `medium.bdf` is straight, as the original's looked wavy. The "C", "G", "O", "Q", "c" and "e" of `title.bdf` are
-rounder than the original's too, and its "s" has no thin points at its ends, of which the upper one is round. Its "c"
-is as open as its "C". Its "G" has a stroke that goes inward, as in the smaller fonts, which the original's does not
-have. Its stem is one pixel thinner below that. Its "t" has the stem in the middle of the stroke across it, as in the
-original. The nub of its "1" is three pixels high, and two in the original. In the letters of `title.bdf` with a stem
-and a curve, such as "m" and "p", there was a hole of one pixel at the top or the bottom, which is filled now.
+**Some letters were changed for how they look on a small screen**, where each pixel can be seen. The "a" and the "e" of
+`medium.bdf` have their stroke one row lower, where the original has it, and the "a" of `small.bdf` has it too, which
+differs from the original. In both "a" the tail is connected better, and in that of `medium.bdf` the hook at the top
+begins one pixel further right. The open ends of the "c" and the "e" of `medium.bdf` are shorter. The "r" of both fonts
+and of `large.bdf` and the "t" of `small.bdf` are one pixel wider than the original's, because they looked too thin. In
+the "9" of `tiny.bdf` and `small.bdf` the hook leaves the bowl without a corner. The "C", "G", "O", "Q", "c", "h" and
+"n" of `medium.bdf` and the "b", "c", "d", "e", "g", "h", "m", "n", "o", "p", "q" and "u" of `large.bdf` are rounder
+than the original's, and the "u" of `small.bdf` has no step at the bottom. The leg of the "R" of `medium.bdf` is
+straight, as the original's looked wavy. The "C", "G", "O", "Q", "c" and "e" of `title.bdf` are rounder than the
+original's too, and its "s" has no thin points at its ends, of which the upper one is round. Its "c" is as open as its
+"C". Its "G" has a stroke that goes inward, as in the smaller fonts, which the original's does not have. Its stem is one
+pixel thinner below that. Its "t" has the stem in the middle of the stroke across it, as in the original. The nub of its
+"1" is three pixels high, and two in the original. In the letters of `title.bdf` with a stem and a curve, such as "m"
+and "p", there was a hole of one pixel at the top or the bottom, which is filled now.
 
 **In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
 because their slanted strokes would touch. The original does not do that. `lettersWithGaps` in `src/io/fonts.nim` has
