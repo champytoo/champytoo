@@ -89,12 +89,14 @@ suite "a game in which nobody leads a team":
         clicker.leave)
 
   test "says when it cannot be written, and is written when it can":
-    let game = newVacancy(world)
-    let played = game.letGoOn(always, proc (clicker: Clicker; world: World; game: Vacancy) =
-      if game.menus.len == 2: game.folder.setFilePermissions(readOnly)
-      elif game.menus.len == 5:
-        game.folder.setFilePermissions(usual)
-        clicker.leave)
-    check played.clicker.texts.anyIt(
-      "could not be saved" in it.deduplicate(isSorted = true).join(" ")) # words are drawn twice
-    check game.savedDay == game.menus[3]
+    if defined(windows): skip() # where nobody can forbid writing to a folder as easily
+    else:
+      let game = newVacancy(world)
+      let played = game.letGoOn(always, proc (clicker: Clicker; world: World; game: Vacancy) =
+        if game.menus.len == 2: game.folder.setFilePermissions(readOnly)
+        elif game.menus.len == 5:
+          game.folder.setFilePermissions(usual)
+          clicker.leave)
+      check played.clicker.texts.anyIt(
+        "could not be saved" in it.deduplicate(isSorted = true).join(" ")) # words are drawn twice
+      check game.savedDay == game.menus[3]

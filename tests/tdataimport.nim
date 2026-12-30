@@ -330,8 +330,9 @@ suite "the page about the imported data":
 
   test "counts only the files of each kind, also if one folder has them all":
     let folder = newFolder()
-    for _, path in walkDir(inventedFolder): copyFile(path, folder / path.extractFilename)
-    writeFile(folder / commentaryFile, ownCommentary)
+    for _, path in walkDir(inventedFolder):
+      copyFile(path, folder / path.extractFilename.toLowerAscii)
+    writeFile(folder / commentaryFile, ownCommentary) # instead of the invented game's
     let before = openLibrary(newFolder(), copy = folder).listAll.map(countBytes)
     writeFile(folder / "program.exe", 'x'.repeat(1_000_000))
     let entries = openLibrary(newFolder(), copy = folder).listAll

@@ -317,7 +317,7 @@ suite "extra comments":
       listener.show.sounds.beginMatch(newContest({}))
       discard listener.say(kickOff)
       check (listener.heard(speechBegins).len > 0) == canHear
-      removeDir(store.library.findSounds)
+      if canHear: removeDir(store.library.findSounds)
 
   test "can need others before them":
     let listener = newListener({spokenComments, extraComments})

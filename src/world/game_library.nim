@@ -199,8 +199,12 @@ proc countPhotos*(collection: Collection): int =
 proc rename*(collection: Collection; name: string) =
   ## Whatever had the new name before is gone then. Raises an `OSError` if that is not possible.
   let target = collection.folder.parentDir / name
-  if cmpIgnoreCase(name, collection.name) != 0: removeDir(target) # or it could be the same folder
-  moveDir(collection.folder, target)
+  if cmpIgnoreCase(name, collection.name) != 0:
+    removeDir(target)
+    moveDir(collection.folder, target)
+  else: # That can be the same folder already, and then not every system would change its letters.
+    moveDir(collection.folder, target & unfinished)
+    moveDir(target & unfinished, target)
 
 proc delete*(collection: Collection) = removeDir(collection.folder)
   ## Raises an `OSError` if that is not possible.
