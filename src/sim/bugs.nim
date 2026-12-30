@@ -80,6 +80,7 @@ type Bug* = enum
   leaderByNumber = "leader-by-number"
   headersOnTheRun = "headers-on-the-run"
   unnoticedEmptyGoal = "unnoticed-empty-goal"
+  inheritedBids = "inherited-bids"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 

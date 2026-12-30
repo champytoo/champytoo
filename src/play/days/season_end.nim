@@ -6,7 +6,7 @@ import ../../sim/clubs/[club_records, club_years]
 import ../../sim/managers/[boards, manager_years]
 import ../../sim/players/[development, new_players]
 import ../../sim/start/[first_day, profiles]
-import ../../sim/transfers/[contract_days, shortlists]
+import ../../sim/transfers/[contract_days, deals, shortlists]
 import ../../ui/[board_news, competition_news, display, languages, notices]
 import ../../world/[bookkeeping, creation, guests, record_books, worlds]
 import ../doors
@@ -79,12 +79,25 @@ proc replace(ending: YearEnd; id: PlayerId) =
   if ending.game.hasContract(player.club.get):
     ending.people.market.signNewcomer(id, ending.random)
 
+proc announce(ending: YearEnd; id: PlayerId; team: ClubId) =
+  ## Tell the manager of a team that a player stops.
+  ending.tell(describeRetirement(ending.game.players[id], team, ending.people.market.today))
+
+proc endTalks(ending: YearEnd; id: PlayerId; told: Option[ClubId]) =
+  ## Drop all bids for a player who stops, and tell the people who have made one. In the original
+  ## they were for the young player who came in his place.
+  template deals: untyped = ending.people.market.deals
+  if inheritedBids in ending.people.kept: return
+  for club in deals.listBidders(id):
+    if some(club) != told and ending.game.isLedByHuman(club): ending.announce(id, club)
+  deals.dropRetired(id)
+
 proc retire(ending: YearEnd; id: PlayerId) =
   ## Tell the person whom it concerns about a player who stops, and put another one in his place. No
   ## club wants him any more.
   let team = ending.game.teamToTell(id)
-  if team.isSome:
-    ending.tell(describeRetirement(ending.game.players[id], team.get, ending.people.market.today))
+  if team.isSome: ending.announce(id, team.get)
+  ending.endTalks(id, told = team)
   for club in ending.game.clubs.ids:
     if ending.game.isOnShortlist(id, club): ending.game.dropFromShortlist(club, id)
   ending.world.closeTransfers(ending.game, id, ending.people.kept)

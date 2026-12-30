@@ -1,6 +1,6 @@
 # Fixes
 
-**93 issues of the original are fixed so far.**
+**94 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -155,6 +155,11 @@ the controller and the options.
   their contract is over. Their club offers such a player what he wants, if he is worth more than all that he
   would earn. When the original reckoned that, it took the day of the week for the day of the month, so late in
   a month the wages seemed too high. `--keep-bug=wrong-day-of-offer` restores it.
+
+- ●●○ **A bid ends when the player retires.** When a player retires at the end of a season, a young one gets his place
+  in the game. In the original all bids for the old player then counted for the young one, whom you may never have
+  heard of. Now such bids end, and you hear that the player has retired. The same goes for bids in which he was a part
+  of the price. `--keep-bug=inherited-bids` restores it.
 
 ## New games
 

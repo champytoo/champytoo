@@ -65,6 +65,13 @@ func dropFinishedBids*(deals: var seq[Deal]; number: int): bool =
   result = deals[number].bids.len > 0
   if not result: deals.delete(number)
 
+func dropRetired*(deals: var seq[Deal]; player: PlayerId) =
+  ## Nobody can have a player who has retired: end the deal about him, and all bids that offer him
+  ## for somebody else.
+  for deal in deals.mitems:
+    deal.bids.keepItIf(player notin it.exchanges.mapIt(it.player))
+  deals.keepItIf(it.player != player and it.bids.len > 0)
+
 const
   mostClubDays = 3 ## until his club decides
   mostExtraDays = 5 ## of thinking about a dear player

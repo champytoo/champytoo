@@ -7,7 +7,7 @@ import std/[math, options, sequtils]
 import helpers/[displays, invented_worlds, suites]
 import play/doors
 import play/competitions/[competitions_today, league_days, organizer, playoffs]
-import play/days/[everybody, football_year]
+import play/days/[everybody, football_year, season_end]
 import play/transfers/[own_player, trade]
 import sim/[games, players]
 import sim/competitions/group_stages
@@ -23,6 +23,7 @@ import world/[bookkeeping, creation, worlds]
 const
   someone = PlayerId(0)
   buyer = ClubId(592)
+  veteran = "Oldman"
   leavers = {nonPromotionRelease}
   largeLoss = 60 * 100_000.0 ## that costs so much trust that 16 bits have no room for it
 
@@ -100,10 +101,30 @@ proc beginJune(kept: set[Bug]): tuple[recent, past: seq[(int, int)]] =
   result.recent = world.transfers.mapIt((it.date.year, it.date.month))
   for it in world.pastTransfers: result.past.add (it.transfer.date.year, it.transfer.date.month)
 
+proc bidForVeteran(kept: set[Bug]): tuple[bids: int; isTold: bool] =
+  ## A person bids for somebody who stops at the end of the season, and offers him for another
+  ## player too. How many of the two bids are left then, and does the person hear of it?
+  let world = newWorld(england)
+  let club = world.clubsOf(englishPremier).filterIt(some(it) != world.player.club)[0]
+  world.letJoin(club)
+  world.player.endsCareer = true
+  (world.player.ability, world.player.secondName) = (1, veteran)
+  let bid = Bid(club: club, kind: unlisted, value: 1e6)
+  var swap = bid
+  swap.exchanges = @[Exchange(player: someone)]
+  world.deals = @[Deal(player: someone, bids: @[bid]), Deal(player: PlayerId(1), bids: @[swap])]
+  let display = newQuickWatcher()
+  newPeople(world, display, kept).endSeason
+  (world.deals.mapIt(it.bids.len).sum, display.hasRead(veteran))
+
 suite "contracts and prices":
   test "keep all transfers, also those that are more than a year old":
     check beginJune({}) == (@[(1999, 5), (1998, 7)], @[(1998, 6), (1998, 6)])
     check beginJune({lostTransfers}) == (@[(1998, 6), (1999, 5)], @[])
+
+  test "end the talks about a player who retires, and tell who wanted him":
+    check bidForVeteran({}) == (0, true)
+    check bidForVeteran({inheritedBids}) == (2, false)
 
   test "let players leave when their club loses the playoffs, but not when it wins them":
     let (now, before) = (endPlayoffs({}), endPlayoffs({forgottenClauses}))
