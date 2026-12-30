@@ -20,7 +20,8 @@ type
 
 const
   notSet* = -1 ## a number that is not known; for a level, that of somebody with great promise
-  skills = 0 .. 20
+  (abilityField*, potentialField*) = ("Ability", "Potential") ## of a player
+  skills* = 0 .. 20
   levels = notSet .. 200
   fits = 0 .. 2
   answers = 0 .. 1

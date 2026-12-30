@@ -208,6 +208,8 @@ are only a few possibilities. `Add` and `Delete` are at the top left.
 - An ability of 0 lets the game find one that fits the club. -1 stands for a young player with much promise.
 - When you are done, ChampyToo asks for a name, and keeps the changed database under that. The one that you began with
   stays as it was, unless you give the same name. Saved games stay as they are.
+- `Statistics` shows what is in the database: how many clubs, players and managers there are, how many players have
+  which ability and potential, how good they are at each thing, and who belongs to each country.
 
 ## Leagues
 

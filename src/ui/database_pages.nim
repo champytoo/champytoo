@@ -64,6 +64,7 @@ type
     color*: Option[PaletteColor]
 
 const
+  statisticsTarget* = 10 ## on the menu, after what can be changed
   firstRowTarget* = 2
   recordWeights = [6, 4, 4]
   fieldColumns = 2
@@ -79,9 +80,10 @@ const
   gap = 4
 
 func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
-  ## Which part of the database to change.
+  ## Which part of the database to change, or whether to see what is in it.
   var menu = Menu(photo: anyPhoto, title: editItem.trName)
   for number, kind in kinds: menu.items.add MenuItem(text: kind, number: number)
+  menu.items.add MenuItem(text: tr"Statistics", number: statisticsTarget)
   menuPage(lettering, Game(), menu)
 
 func recordsPage*(lettering: Lettering; title, subtitle, corner: string; rows: seq[RecordRow];
@@ -143,3 +145,38 @@ func wordsPage*(lettering: Lettering; title, subtitle: string; words: seq[WordRo
     let place = gridCell(i, wordColumns, wordLines)
     result.addTarget(firstRowTarget + i, place)
     result.writeValue(place, word.text, word.color, style(small, silver))
+
+# --- Statistics ---
+
+type
+  StatisticsTopic* = enum
+    overviewTopic = "Overview", abilityTopic = "Abilities", skillTopic = "Skills",
+    countryTopic = "Countries"
+  StatisticsRow* = tuple[name: string; numbers: seq[string]]
+
+const
+  firstTopicTarget* = 2
+  topicBar = area(20, 65, 601, 31)
+  nameWeight = 3 ## of a column, where one with numbers has 1
+
+func statisticsPage*(lettering: Lettering; topic: StatisticsTopic; heads: seq[string];
+                     rows: seq[StatisticsRow]; pages: Pages): Page =
+  ## A part of what there is to know about a database: these rows of a table.
+  result = newPage(lettering)
+  result.addTitle(tr"Statistics")
+  result.addTabs(topicBar, toSeq(StatisticsTopic).mapIt((firstTopicTarget + ord(it), @[it.trName])),
+                 firstTopicTarget + ord(topic))
+  result.addShade(listArea)
+  if pages.count > 1:
+    result.addPageCount(pages.shown, pages.count)
+    result.addBottom(previousTarget, nextTarget)
+  else: result.addDone
+  result.letTurnTabs(toSeq(StatisticsTopic).mapIt(firstTopicTarget + ord(it)),
+                     firstTopicTarget + ord(topic))
+  let weights = nameWeight & repeat(1, heads.len)
+  for i, cell in weights.headerCells(rowsPerPage + 1)[1 .. ^1]:
+    result.writeCentered(cell, [heads[i]], style(small, softYellow))
+  for line, row in rows:
+    let cells = weights.headerCells(rowsPerPage + 1, line + 1)
+    result.writeLeft(cells[0], " " & row.name, style(large, silver))
+    for i, number in row.numbers: result.writeCentered(cells[i + 1], [number], style(large, orange))

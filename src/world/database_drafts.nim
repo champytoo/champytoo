@@ -1,7 +1,8 @@
 ## A database that the player changes, before it is saved.
 
-import std/[algorithm, options, sequtils, sets, strutils, unicode]
+import std/[algorithm, math, options, sequtils, sets, strutils, unicode]
 import ../io/[database_fields, databases, game_files, official_databases]
+import ../sim/name_book
 import ../sim/start/[entries, team_intake]
 import game_library
 
@@ -115,6 +116,71 @@ func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =
 
 func guessSeason*(draft: DatabaseDraft): int = draft.files[playerRecords].guessSeason
   ## In which year a season begins by these files.
+
+# --- Statistics ---
+# What is in the files, in numbers.
+
+type CountryCount* = object
+  ## Who belongs to a country.
+  name*: string
+  clubs*, players*, managers*: int
+  averageAbility*: Option[float] ## of its players
+
+func listSkills*(draft: DatabaseDraft): seq[string] =
+  ## The fields for what a player is good at, from 0 to 20.
+  template players: untyped = draft.files[playerRecords]
+  result = @[]
+  for field in players.listFields:
+    let rule = players.ruleOf(playerRecords, field)
+    if rule.kind == wholeNumber and rule.numbers == skills: result.add field
+
+func readNumbers*(draft: DatabaseDraft; kind: DatabaseKind; field: string): seq[int] =
+  ## What all records have in a field.
+  template database: untyped = draft.files[kind]
+  toSeq(0 ..< database.len).mapIt(database.number(it, field).get(notSet))
+
+func average*(numbers: seq[int]): Option[float] =
+  ## The average of those that are known. The others are 0 or less.
+  let known = numbers.filterIt(it > 0)
+  if known.len == 0: none(float) else: some(known.sum / known.len)
+
+func countElsewhere*(draft: DatabaseDraft; kind: DatabaseKind): int =
+  ## How many people have no club, or one that the database does not have.
+  template database: untyped = draft.files[kind]
+  toSeq(0 ..< database.len).mapIt(database.text(it, "Current Club"))
+                           .countIt(it == "" or standIns.findWord(it) >= 0)
+
+func countByCountry*(draft: DatabaseDraft): seq[CountryCount] =
+  ## All countries that have somebody, those with the most players first. As in a game, a record can
+  ## have any name of a country, or how one begins.
+  template teams: untyped = draft.files[teamRecords]
+  result = @[]
+  var names: NameBook
+  for row in 0 ..< teams.len:
+    if not draft.isCountry(row): continue
+    for field in ["UK Long Name", "UK Short Name"]:
+      discard names.share(teams.text(row, field), nations, result.len)
+    result.add CountryCount(name: teams.text(row, "UK Long Name"))
+  names.addOtherNames
+  let countries = names.index(nations)
+  var abilities = newSeq[seq[int]](result.len)
+  template count(kind: DatabaseKind; part: untyped) =
+    for row in 0 ..< draft.files[kind].len:
+      let country = countries.find(draft.files[kind].text(row, "Nation"))
+      if country.isSome: inc result[country.get].part
+  count(teamRecords, clubs)
+  count(playerRecords, players)
+  count(managerRecords, managers)
+  for row, ability in draft.readNumbers(playerRecords, abilityField):
+    let country = countries.find(draft.files[playerRecords].text(row, "Nation"))
+    if country.isSome: abilities[country.get].add ability
+  for i, country in result.mpairs: country.averageAbility = abilities[i].average
+  result.keepItIf(it.clubs + it.players + it.managers > 0)
+  result.sort(proc (one, other: CountryCount): int =
+    result = cmp(other.players, one.players)
+    if result == 0: result = cmp(one.name, other.name))
+
+# --- Keeping ---
 
 func listFiles(draft: DatabaseDraft): seq[DataFile] =
   result = @[]

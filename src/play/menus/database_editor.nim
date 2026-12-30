@@ -1,8 +1,8 @@
-## Let the player change the database that new games are made from.
+## Let the player change the database that new games are made from, and see what is in it.
 
-import std/[options, sequtils, strutils, tables]
-import ../../io/[databases, game_files, texts]
-import ../../ui/[database_pages, display, languages, list_pages, menus, page, page_parts]
+import std/[math, options, sequtils, strutils, tables]
+import ../../io/[database_fields, databases, game_files, texts]
+import ../../ui/[database_pages, display, languages, list_pages, menus, page, page_parts, wording]
 import ../../world/[database_drafts, game_library]
 import data_import, menus
 
@@ -182,6 +182,85 @@ proc editRecords(editor: Editor; kind: DatabaseKind) =
     if row.isNone: return
     if row.get < 0: editor.addRecord(kind) else: editor.editRecord(kind, row.get)
 
+# --- Statistics ---
+# Tables about what is in the database.
+
+type StatisticsTable = object
+  heads: seq[string] ## of the columns behind the names
+  rows: seq[StatisticsRow]
+
+const
+  mostAbility = 200
+  abilityRanges = [190 .. 199, 180 .. 189, 160 .. 179, 140 .. 159, 120 .. 139, 100 .. 119,
+                   80 .. 99, 40 .. 79, 1 .. 39]
+
+func describe(average: Option[float]): string =
+  if average.isSome: average.get.formatFloat(ffDecimal, 1) else: "-"
+
+func countAll(draft: DatabaseDraft): StatisticsTable =
+  ## How large the database is.
+  let countries = draft.countByCountry
+  let abilities = draft.readNumbers(playerRecords, abilityField)
+  func row(name: string; number: int): StatisticsRow = (name, @[number.groupDigits])
+  result = StatisticsTable(heads: @[""], rows: @[
+    row(tr"Countries", countries.len),
+    row(tr"Clubs", countries.mapIt(it.clubs).sum),
+    row(tr"Players", draft.files[playerRecords].len),
+    row(tr"Players at other clubs or none", draft.countElsewhere(playerRecords)),
+    row(tr"Players whose ability is known", abilities.countIt(it > 0)),
+    (tr"Their average ability", @[abilities.average.describe]),
+    row(tr"Managers", draft.files[managerRecords].len),
+    row(tr"Managers at other clubs or none", draft.countElsewhere(managerRecords))])
+
+func countAbilities(draft: DatabaseDraft): StatisticsTable =
+  ## How many players are how good, and can become how good.
+  let columns = [abilityField, potentialField].mapIt(draft.readNumbers(playerRecords, it))
+  func row(name: string; numbers: Slice[int]): StatisticsRow =
+    (name, columns.mapIt(it.countIt(it in numbers).groupDigits))
+  result = StatisticsTable(heads: @[tr"Ability", tr"Potential"])
+  result.rows.add row(tr("{number} or more", number = mostAbility), mostAbility .. int.high)
+  for numbers in abilityRanges:
+    result.rows.add row(tr("{least} to {most}", least = numbers.a, most = numbers.b), numbers)
+  result.rows.add row(tr"0: the game finds one", 0 .. 0)
+  result.rows.add row(tr"-1: young, with much promise", notSet .. notSet)
+
+func countSkills(draft: DatabaseDraft): StatisticsTable =
+  ## How good players are at each thing.
+  result = StatisticsTable(heads: @[tr"Known", tr"Average", tr("At {number}", number = skills.b)])
+  for skill in draft.listSkills:
+    let numbers = draft.readNumbers(playerRecords, skill)
+    result.rows.add (skill, @[numbers.countIt(it > 0).groupDigits, numbers.average.describe,
+                              $numbers.count(skills.b)])
+
+func countCountries(draft: DatabaseDraft): StatisticsTable =
+  ## Who belongs to which country, and the average ability of its players.
+  result = StatisticsTable(heads: @[tr"Clubs", tr"Players", tr"Managers", tr"Ability"])
+  for country in draft.countByCountry:
+    let numbers = [country.clubs, country.players, country.managers].mapIt(it.groupDigits)
+    result.rows.add (country.name, numbers & country.averageAbility.describe)
+
+func count(draft: DatabaseDraft; topic: StatisticsTopic): StatisticsTable =
+  case topic
+  of overviewTopic: draft.countAll
+  of abilityTopic: draft.countAbilities
+  of skillTopic: draft.countSkills
+  of countryTopic: draft.countCountries
+
+proc showStatistics(editor: Editor) =
+  ## Show the tables until the player goes back.
+  var number = firstTopicTarget
+  while number != doneTarget:
+    let topic = StatisticsTopic(number - firstTopicTarget)
+    let table = editor.draft.count(topic)
+    var pages = Pages(shown: 1, count: table.rows.len.countPages)
+    while true:
+      editor.display.show(statisticsPage(editor.display.lettering, topic, table.heads,
+                                         pages.rowsOn(table.rows, rowsPerPage), pages))
+      number = editor.display.ask
+      if not pages.turn(editor.display, number): break
+
+# --- The editor ---
+
 func suggestName(name: string): string =
   ## What to call a database that was changed: the changes do not replace what the player has
   ## brought, unless they were made here too.
@@ -213,6 +292,8 @@ proc editDatabase*(display: Display; library: Library; database: Collection) =
   while true:
     display.show(databaseMenu(display.lettering, toSeq(DatabaseKind).mapIt(it.trName)))
     let number = display.ask
-    if number == doneTarget: break
-    editor.editRecords(DatabaseKind(number))
+    case number
+    of doneTarget: break
+    of statisticsTarget: editor.showStatistics
+    else: editor.editRecords(DatabaseKind(number))
   editor.save(library, database)

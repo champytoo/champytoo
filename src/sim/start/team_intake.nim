@@ -20,7 +20,7 @@ const
     ## Nobody can choose it, and no rule knows it. The original meant it for clubs from Spain and
     ## France, but gives it to all that pass.
   unknownClub* = "Minor Team" ## stands for each club that is not in the game
-  standIns = [unknownClub, "Retired", "Non League", "Free Transfer", "Schoolboy"]
+  standIns* = [unknownClub, "Retired", "Non League", "Free Transfer", "Schoolboy"]
     ## These are no real clubs, and may be from nowhere.
   luckyRounds = 2
   otherNames = {"Holland": @["Netherlands"], "Bielorussia": @["Belarus"],

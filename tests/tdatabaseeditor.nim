@@ -2,7 +2,7 @@
 ##
 ## Needs nothing of the original.
 
-import std/[options, os, sequtils, strutils]
+import std/[math, options, os, sequtils, sets, strutils]
 import helpers/[folders, invented_worlds, own_games, suites]
 import io/[database_fields, databases, game_files]
 import sim/games
@@ -24,6 +24,9 @@ proc rowOf(draft: DatabaseDraft; kind: DatabaseKind; name: string): int =
   for row in draft.search(kind, name):
     if draft.describe(kind, row).name == name: return row
   -1
+
+proc countEnglish(draft: DatabaseDraft): CountryCount =
+  draft.countByCountry.filterIt(it.name == "England")[0]
 
 proc change(folder: string; words: openArray[string]; clicks: varargs[int]): Played =
   ## Click and type all this in the program, which has its own files in a folder, and then leave it.
@@ -115,6 +118,46 @@ suite "a draft of a database":
     # What else a game needs has come along.
     for file in [careerFile, extraNamesFile, oldHallFile]:
       check openOfficial(kept[0].folder)(file) == read(file)
+
+suite "the statistics of a database":
+  test "count what a country has":
+    let draft = openInvented()
+    let countries = draft.countByCountry
+    check countries.mapIt(it.name).toHashSet.len == countries.len
+    check countries[0].players >= countries[^1].players
+    check countries.mapIt(it.players).sum == draft.files[playerRecords].len
+    let before = draft.countEnglish
+    let elsewhere = draft.countElsewhere(playerRecords)
+    let row = draft.add(playerRecords, "Newman")
+    draft.change(playerRecords, row, "Nation", "England")
+    let now = draft.countEnglish
+    check (now.players, now.clubs, now.managers) ==
+      (before.players + 1, before.clubs, before.managers)
+    check draft.countElsewhere(playerRecords) == elsewhere + 1
+
+  test "know a country by its short name too":
+    let draft = openInvented()
+    draft.change(teamRecords, draft.rowOf(teamRecords, "England"), "UK Short Name", "Albion")
+    let before = draft.countEnglish
+    let row = draft.add(playerRecords, "Newman")
+    draft.files[playerRecords].write(row, "Nation", "Albion")
+    check draft.countEnglish.players == before.players + 1
+
+  test "leave out what is not known":
+    check average(@[100, 0, notSet, 120]) == some(110.0)
+    check average(@[0, notSet]).isNone
+
+  test "are shown for each topic":
+    let draft = openInvented()
+    draft.change(playerRecords, 0, "Potential", "200")
+    let library = openLibrary(newFolder())
+    let topics = toSeq(StatisticsTopic).mapIt(firstTopicTarget + ord(it))
+    library.keep("Mine", draft, openOfficial(inventedFolder), usualSeason)
+    let played = newFolder().playUntilClosed(newAutosave(newFolder() / "autosave"), [],
+      @[edit, statisticsTarget] & topics & @[nextTarget, doneTarget, doneTarget],
+      gameFolder = library.listDatabases[0].folder)
+    for text in ["Players at other clubs or none", "200 or more", "Heading", "England"]:
+      check played.clicker.findPages(text).len > 0
 
 suite "the database editor":
   test "changes a team, which a new game then has":

@@ -47,7 +47,7 @@ done. The order is that of the list, but parts that touch different files can go
 each time his manager looked at the squad. A check says so when code reads the game while a match has it.
 
 **For contributors.** Seasons of all countries that are checked without the original, a check of each push, forms for
-reports, a changelog, and a page of statistics in the database editor. The workflow for releases tries what it makes.
+reports, and a changelog. The workflow for releases tries what it makes.
 
 **Last, before the repository becomes public:** the history of `main` is rewritten once, on the user's wish. Neighboring
 commits about the same thing become one, and the links to sessions with Claude go. The user keeps the email address.
