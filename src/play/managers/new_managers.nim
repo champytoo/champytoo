@@ -38,7 +38,7 @@ proc askForName(display: Display; game: Game; number: int): Option[array[2, stri
 proc join(menus: Menus; team: ClubId; manager: Manager) =
   ## Let a new person lead a team, and tell what this means for its manager so far.
   let news = News()
-  menus.world.join(team, manager, news)
+  menus.world.join(team, manager, news, menus.kept)
   news.show(menus.display)
 
 proc letJoin(menus: Menus; team: ClubId) =

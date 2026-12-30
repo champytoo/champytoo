@@ -116,6 +116,22 @@ proc listAndLeave(kept: set[Bug]): seq[(TransferStatus, bool)] =
   world.resign(club, kept)
   members.mapIt((world.game.players[it].transferStatus, world.game.players[it].isPriceFixed))
 
+proc countListed(kept: set[Bug]): int =
+  ## A country calls up two players whom their clubs have listed, and gets a new manager. How many
+  ## of the two are listed then?
+  let world = newWorld()
+  template game: untyped = world.game
+  let country = game.specialNations[theEnglish].get
+  let players = game.clubs[world.clubsOf(englishPremier)[0]].squad[0 .. 1].mapIt(it.get)
+  for i, status in [forSale, forLoan]:
+    game.players[players[i]].transferStatus = status
+    game.clubs[country].squad[i] = some(players[i])
+  game.clubs[country].squadSize = players.len
+  let manager = game.clubs[world.clubsOf(englishPremier)[1]].manager.get
+  world.dismiss(country, kept)
+  world.engage(country, manager, kept)
+  players.countIt(game.players[it].transferStatus in {forSale, forLoan})
+
 suite "the balance between clubs and people":
   test "does not let friendly matches decide whether a club builds":
     check countCrowds(isFriendly = true, {}) == 0
@@ -127,6 +143,10 @@ suite "the balance between clubs and people":
     check listAndLeave({}) == @[(stays, false), (stays, false), (stays, false), (wantsToGo, false)]
     check listAndLeave({leaversLists}) ==
       @[(forSale, false), (forLoan, false), (stays, true), (wantsToGo, false)]
+
+  test "keeps players on the lists of their clubs when their country gets a new manager":
+    check countListed({}) == 2
+    check countListed({unlistedInternationals}) == 0
 
   test "makes a player whom others want less patient":
     const many = 3

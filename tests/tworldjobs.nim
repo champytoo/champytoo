@@ -190,7 +190,7 @@ const
   lastOfMonth = Date(year: 1998, month: 2, day: 28)
   person = HumanId(0)
   slips = {directorsOfCountry, wrongApproach, overflowingTrust, overflowingDemands,
-           reluctantManagers}
+           reluctantManagers, unlistedInternationals}
   (noControl, yesControl, squadControl) = (0, 1, 2)
 
 type Jobs = object

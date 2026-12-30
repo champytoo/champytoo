@@ -30,9 +30,9 @@ func forgetAnswers(world: World; team: ClubId) =
     desk.applications.keepItIf(it != team)
     desk.refusals.keepItIf(it != team)
 
-func engage*(world: World; team: ClubId; id: ManagerId) =
+func engage*(world: World; team: ClubId; id: ManagerId; kept: set[Bug] = {}) =
   ## Give a manager the job at a team that has none.
-  world.game.engage(team, id)
+  world.game.engage(team, id, kept)
   if not world.game.isNational(team): world.expectPlace(team)
   world.forgetAnswers(team)
 
@@ -70,7 +70,7 @@ proc letManagerGo*(world: World; team: ClubId; kept: set[Bug]) =
   world.dismiss(team, kept)
   if player.isSome: world.releasePlayer(player.get)
 
-proc join*(world: World; team: ClubId; manager: Manager; news: News) =
+proc join*(world: World; team: ClubId; manager: Manager; news: News; kept: set[Bug] = {}) =
   ## Let a new person lead a team. Who leads it now has to go, also as a player.
   if not world.game.isBeingSetUp: world.noteBest(team, news)
   let id = world.addPerson(manager)
@@ -78,8 +78,8 @@ proc join*(world: World; team: ClubId; manager: Manager; news: News) =
   if before.isSome:
     let player = world.game.managers[before.get].player
     if player.isSome: world.releasePlayer(player.get)
-  world.dismiss(team)
-  world.engage(team, id)
+  world.dismiss(team, kept)
+  world.engage(team, id, kept)
   world.noteStart(team)
 
 func resign*(world: World; team: ClubId; kept: set[Bug]) =

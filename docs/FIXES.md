@@ -1,6 +1,6 @@
 # Fixes
 
-**100 issues of the original are fixed so far.**
+**101 issues of the original are fixed so far.**
 
 ChampyToo plays by the rules of the original. This is the list of what it does differently on purpose. Each entry is a
 mistake or a limit of the original: in the rules, in the balance, in the course of a game, or in what a page shows. It
@@ -351,6 +351,10 @@ Some things are odd, but we leave them as they are:
   somebody, it can take him from the under 21 team, which then calls up another one. After the first of them the
   original also called up one for everybody else who came to the first team, wherever they came from.
   `--keep-bug=extra-youngsters` restores it.
+
+- ●○○ **Players stay on the lists of their clubs when their country gets a new manager.** A club can list a player for
+  transfer or for loan, and a player can ask to go. When his country had called him up and then got a new manager, the
+  original forgot all that. `--keep-bug=unlisted-internationals` restores it.
 
 ## Awards and records
 

@@ -134,10 +134,12 @@ func expectPlace*(table: LeagueTable; team: ClubId; expected: int): int =
         max(1, table.matches)
   expected
 
-func forgetPlans(game: var Game; team: ClubId) =
-  ## What the last manager wanted from the players does not count any more.
+func forgetPlans(game: var Game; team: ClubId; kept: set[Bug]) =
+  ## What the last manager wanted from the players does not count any more. The players of a country
+  ## belong to their clubs, but the original takes them off the lists there too.
   game.clearShortlist(team)
   game.clubs[team].forgetTactics
+  if game.isNational(team) and unlistedInternationals notin kept: return
   for member in game.clubs[team].squadPlayers:
     template status: untyped = game.players[member].transferStatus
     if status in {forSale, wantsToGo, forLoan}: status = undecided
@@ -151,7 +153,7 @@ func takeOffLists*(game: var Game; team: ClubId) =
     if player.transferStatus in {forSale, forLoan}: player.transferStatus = undecided
     if player.isPriceFixed: (player.isPriceFixed, player.askingPrice) = (false, 0.0)
 
-func engage*(game: var Game; team: ClubId; id: ManagerId) =
+func engage*(game: var Game; team: ClubId; id: ManagerId; kept: set[Bug]) =
   ## Let a manager begin at a team without one.
   template club: untyped = game.clubs[team]
   template manager: untyped = game.managers[id]
@@ -163,7 +165,7 @@ func engage*(game: var Game; team: ClubId; id: ManagerId) =
   club.confidence = max(manager.reputation * 2 * confidencePerReputation, leastFirstConfidence)
   club.pastConfidence = if isNational: 0 else: club.confidence
   club.trust = club.confidence
-  game.forgetPlans(team)
+  game.forgetPlans(team, kept)
 
 # --- Expectations ---
 # What place each team should reach in a competition, by how good and rich it is.

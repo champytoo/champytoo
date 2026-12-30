@@ -252,7 +252,7 @@ func newPosts*(game: Game; part: int): seq[Post] =
 
 proc fill(world: World; post: Post) =
   world.dismiss(post.leaves)
-  if post.begins.isSome: world.engage(post.begins.get, post.manager)
+  if post.begins.isSome: world.engage(post.begins.get, post.manager, allBugs)
 
 proc exchangeManagers(world: World; part: int) =
   ## Hear all boards, and let the managers of these teams change places.

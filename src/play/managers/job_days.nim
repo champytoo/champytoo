@@ -108,7 +108,7 @@ proc appoint*(people: People; team: ClubId; id: ManagerId) =
   if former.isSome:
     world.dismiss(former.get, people.kept)
     world.plan.waitsForPlayer = true
-  world.engage(team, id)
+  world.engage(team, id, people.kept)
   world.noteStart(team)
   let player = world.game.managers[id].player
   if player.isNone: return

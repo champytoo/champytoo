@@ -6,7 +6,7 @@ import addresses, computer, live_competitions, live_game, partial_game, processo
 import io/[records, texts]
 import original_saves/[fixture_reader, game_reader, original_memory]
 import play/teams/team_pages
-import sim/[games, teams]
+import sim/[bugs, games, teams]
 import sim/clubs/[club_years, finances]
 import sim/managers/[boards, manager_years]
 import sim/matches/[match_verdicts, matches]
@@ -74,7 +74,7 @@ proc engage*(boards: Boards; team: ClubId; id: ManagerId) =
   partial.refresh(id)
   let players = boards.game.clubs[team].listInvolved
   for player in players: partial.refresh(player)
-  boards.game.engage(team, id)
+  boards.game.engage(team, id, allBugs)
   memory.writeClub(team, boards.game.clubs[team])
   boards.storeManager(id)
   for player in players: memory.writePlayer(player, boards.game.players[player])
