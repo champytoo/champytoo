@@ -5,6 +5,12 @@ This is a modern reimplementation of the DOS game
 CM2 series. The aim is to offer the best way to play the game, as well as making it more accessible, studiable, and
 extensible by the fans.
 
+<p align="center">
+  <img src="assets/screenshots/main_menu.webp" alt="The first menu" width="32%">
+  <img src="assets/screenshots/squad.webp" alt="Choosing the team for a match of Liverpool" width="32%">
+  <img src="assets/screenshots/match.webp" alt="A match with a goal for Liverpool" width="32%">
+</p>
+
 ## Highlights
 
 - Runs natively on Windows, macOS, Linux, and Android (download it
