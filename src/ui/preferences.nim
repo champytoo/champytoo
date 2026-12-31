@@ -7,11 +7,15 @@ from areas import Area
 type
   Preference* = enum
     screenFades ## The screen goes dark and comes back when another photo is behind the next page.
-    skillColors ## The skills of a player are red, orange, yellow or green, from poor to good.
+    skillColors ## The skills of a player have the colors of a `SkillScale`.
     crowdSounds ## The crowd and the referee can be heard in a match.
     spokenComments ## Somebody comments on it.
     extraComments ## They also say what was recorded for older versions, but never used.
     swappedButtons ## Those of a controller, see `ControllerLayout`.
+    cyanSkills ## Good skills are cyan, for whoever cannot tell green from orange.
+  SkillScale* = enum
+    ## From poor skills to good ones, with orange and yellow in between.
+    noScale = "Off", redToGreen = "Red to green", redToCyan = "Red to cyan"
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", fastSpeed = "Fast (2x)", fasterSpeed = "Faster (4x)",
@@ -39,14 +43,24 @@ func slower*(speed: MatchSpeed): MatchSpeed =
 func next*(touch: TouchInput): TouchInput =
   if touch == high(TouchInput): low(TouchInput) else: succ(touch)
 
+func skillScale*(preferences: set[Preference]): SkillScale =
+  if skillColors notin preferences: noScale
+  elif cyanSkills in preferences: redToCyan
+  else: redToGreen
+
 func change*(preferences: var set[Preference]; preference: Preference;
              sounds: set[Preference]) =
-  ## Turn something on or off. Comments can also have what is extra, if that is one of the sounds.
-  if preference == spokenComments:
-    if spokenComments in preferences and extraComments in sounds - preferences:
-      preferences.incl extraComments
+  ## Turn something on or off. Two of them have another choice in between: the colors of skills, and
+  ## the comments if what is extra is one of the sounds.
+  let further = case preference
+    of skillColors: some(cyanSkills)
+    of spokenComments: some(extraComments)
+    else: none(Preference)
+  if further.isSome:
+    if preference in preferences and further.get in {cyanSkills} + sounds - preferences:
+      preferences.incl further.get
       return
-    preferences.excl extraComments
+    preferences.excl further.get
   if preference in preferences: preferences.excl preference else: preferences.incl preference
 
 # --- The look of a CRT ---

@@ -131,8 +131,8 @@ func describe(option: GameOption; view: OptionsView): OptionText =
                  else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
   of skillsOption: OptionText(
     name: tr"Color-coded player skills",
-    value: onOrOff(skillColors in view.settings.preferences),
-    explanation: tr"From red for poor skills, through orange and yellow, to green for the best.")
+    value: view.settings.preferences.skillScale.trName,
+    explanation: tr"From poor skills to good ones. Cyan helps with red-green color blindness.")
 
 func addOption(page: var Page; place: Area; text: OptionText; target: int) =
   ## A box with an option and its button. The button is wider if its text needs that. Raises an

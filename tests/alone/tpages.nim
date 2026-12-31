@@ -44,14 +44,14 @@ suite "bugs of the page of a player":
         check shown.strokes.anyIt(it.kind == textStroke and it.text == mood) != hidesWorstMood
 
 suite "the colors of skills":
-  func colorsOf(attribute: Attribute; label: string; hasColors: bool): seq[PaletteColor] =
+  func colorsOf(attribute: Attribute; label: string; scale: SkillScale): seq[PaletteColor] =
     ## What color the number at a label has when it is 1, 5, 6, 10, 11, 15, 16 and 20.
     result = @[]
     for skill in [1, 5, 6, 10, 11, 15, 16, 20]:
       var player = games.Player()
       player.attributes[attribute] = skill
       var page = newPage(new(Lettering))
-      page.addPlayerSkills(player, age = 25, hidesWorstMood = false, hasColors)
+      page.addPlayerSkills(player, age = 25, hidesWorstMood = false, scale)
       let texts = page.strokes.filterIt(it.kind == textStroke and it.color != photoBlack)
       for i, text in texts:
         if text.text.strip == label: result.add texts[i + 1].color
@@ -59,13 +59,16 @@ suite "the colors of skills":
   const poorToGood = @[paleRed, paleRed, orange, orange, softYellow, softYellow, green, green]
 
   test "go from red to green":
-    check colorsOf(passing, "Passing", hasColors = true) == poorToGood
+    check colorsOf(passing, "Passing", redToGreen) == poorToGood
+
+  test "go from red to cyan for who cannot tell green from orange":
+    check colorsOf(passing, "Passing", redToCyan) == poorToGood[0 .. 5] & @[paleCyan, paleCyan]
 
   test "are the other way round where less is better":
-    check colorsOf(injuryProneness, "Injury proneness", hasColors = true) == poorToGood.reversed
+    check colorsOf(injuryProneness, "Injury proneness", redToGreen) == poorToGood.reversed
 
   test "are only there if the player wants them":
-    check colorsOf(passing, "Passing", hasColors = false) == repeat(gold, 8)
+    check colorsOf(passing, "Passing", noScale) == repeat(gold, 8)
 
 # --- Shirts ---
 # Giving out the numbers of the shirts with clicks, on the page of a team.

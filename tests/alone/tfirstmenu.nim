@@ -243,6 +243,7 @@ suite "the preferences of a player":
     check newGameStore(folder).settings.preferences == {skillColors}
     let first = folder.play(newGameNames, @[toOptions, displaySection.targetOf, ord(photosOption),
                                             fades, doneTarget, ord(skillsOption),
+                                            ord(skillsOption),
                                             matchesSection.targetOf, ord(speedOption),
                                             doneTarget] &
                                    @newGameClicks & @look)
@@ -256,6 +257,14 @@ suite "the preferences of a player":
     check second.display.settings.preferences == {}
     check second.display.settings.matchSpeed == fastSpeed
     check newGameStore(folder).settings.preferences == {}
+
+  test "let the skills of players have two scales of colors, or none":
+    var preferences = Settings().preferences
+    check preferences.skillScale == redToGreen
+    for scale in [redToCyan, noScale, redToGreen]:
+      preferences.change(skillColors, sounds = {})
+      check preferences.skillScale == scale
+    check preferences == Settings().preferences
 
   test "tell the window at once how to look like a CRT, and also after the next start":
     let folder = newFolder()

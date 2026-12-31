@@ -5,7 +5,7 @@ import ../sim/[games, teams]
 import ../sim/players/[bans, careers, injuries, skills]
 import ../sim/teams/[availability, squads]
 import ../sim/transfers/player_choices
-import languages, list_pages, names, page, page_parts, transfers, wording
+import languages, list_pages, names, page, page_parts, preferences, transfers, wording
 
 const
   topicArea = area(20, 170, 601, 186) ## of the part of the page that is shown
@@ -217,7 +217,8 @@ const
   formRow = 8
   conditionRow = 10
   bestOfBands = [5, 10, 15] ## the best skill of each color but the last one
-  bandColors = [paleRed, orange, softYellow, green]
+  bandColors: array[redToGreen .. redToCyan, array[4, PaletteColor]] = [
+    [paleRed, orange, softYellow, green], [paleRed, orange, softYellow, paleCyan]]
   badSkills = {injuryProneness} ## the less, the better
 
   # What makes a player, and a goalkeeper, each in the order of the alphabet.
@@ -247,13 +248,12 @@ func addPair(page: var Page; label, value: Area; name, text: string; color = sil
   page.addPanel(value)
   page.writeCentered(value, [text], style(small, valueColor).onShade)
 
-func colorOf(attribute: Attribute; skill: int): PaletteColor =
-  ## From red for a poor skill to green for a good one.
-  if skill == 0: return gold
+func colorOf(attribute: Attribute; skill: int; scale: SkillScale): PaletteColor =
+  if skill == 0 or scale == noScale: return gold
   let quality = if attribute in badSkills: mostSkill + 1 - skill else: skill
-  bandColors[bestOfBands.countIt(quality > it)]
+  bandColors[scale][bestOfBands.countIt(quality > it)]
 
-func addSkills(page: var Page; player: Player; age: int; hasColors: bool) =
+func addSkills(page: var Page; player: Player; age: int; scale: SkillScale) =
   ## The attributes, from the top left to the right.
   let labels = if player.isGoalkeeper: goalkeeperLabels else: playerLabels
   let lines = topicArea.rows(topicRows)
@@ -264,17 +264,17 @@ func addSkills(page: var Page; player: Player; age: int; hasColors: bool) =
     let (left, right) = places(i)
     let skill = player.skill(label.attribute, age)
     page.addPair(left, right, label.text.tr, if skill == 0: missing else: $skill,
-                 valueColor = if hasColors: label.attribute.colorOf(skill) else: gold)
+                 valueColor = label.attribute.colorOf(skill, scale))
   if player.isGoalkeeper:
     for i, name in unusedByGoalkeepers:
       let (left, right) = places(labels.len + i)
       page.addPair(left, right, name.tr, missing, paleGray)
 
 func addPlayerSkills*(page: var Page; player: Player; age: int; hidesWorstMood: bool;
-                      hasColors = false) =
+                      scale = noScale) =
   ## What he can do at his age, and how he feels. The worst form or morale can have a dash for its
   ## name, as in the original.
-  page.addSkills(player, age, hasColors)
+  page.addSkills(player, age, scale)
   let lines = topicArea.rows(topicRows)
   for i, (name, text, isWorst) in [
       (tr"Current Form", player.formLevel.describeForm, player.formLevel == 0),
@@ -306,7 +306,7 @@ type
     news*: TransferNews ## only known for its topic, as is his career
     career*: CareerView
     hidesWorstMood*: bool
-    hasSkillColors*: bool ## see `Preference`
+    skillScale*: SkillScale
 
 const
   previousTarget* = 50
@@ -387,7 +387,7 @@ func playerPage*(lettering: Lettering; game: Game; view: PlayerView): Page =
   case view.topic
   of skillsTopic:
     result.addPlayerSkills(player, player.age(game.today.get), view.hidesWorstMood,
-                           view.hasSkillColors)
+                           view.skillScale)
   of conditionTopic: result.addFacts(player.listHealth(game.today.get))
   of contractTopic: result.addFacts(player.listContract)
   of transferTopic: result.addFacts(player.listFuture(view.news))
