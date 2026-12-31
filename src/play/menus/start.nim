@@ -32,13 +32,13 @@ func noLeagues(): Message =
   Message(heading: gameName, title: tr"Error",
           text: tr("{game} must have at least one league selected to run.", game = gameName))
 
-proc chooseLeagues*(display: Display; version = "";
-                    rules = NewGameRules()): Option[set[Country]] =
-  ## The leagues that are played match by match, as many as the player likes; none if the player
-  ## goes back.
+proc chooseLeagues*(display: Display; version = ""; rules = NewGameRules();
+                    offered = Country.fullSet): Option[set[Country]] =
+  ## The leagues that are played match by match, as many as the player likes of those that are
+  ## `offered`; none if the player goes back.
   var chosen: set[Country]
   while true:
-    display.show(leaguesPage(display.lettering, chosen, version))
+    display.show(leaguesPage(display.lettering, chosen, version, offered))
     let number = display.ask
     if number == escapeTarget: break
     elif number != doneTarget:
@@ -110,8 +110,11 @@ proc beginNewGame(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   if database.isNone: return false
   let folder = database.get.folder
   shelf.useDatabase(folder)
+  let offered = shelf.findLeagues
   while true:
-    let leagues = display.chooseLeagues(version, rules)
+    # If it has none, the player hears why.
+    let leagues = if offered == {}: some(Country.fullSet)
+                  else: display.chooseLeagues(version, rules, offered)
     if leagues.isNone: return false
     let faults = shelf.findFaults(leagues.get)
     if faults.len > 0:

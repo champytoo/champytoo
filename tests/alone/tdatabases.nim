@@ -1,9 +1,9 @@
 ## Games from other databases than the official one of 1997/98.
 
-import std/[options, os, sequtils, strutils, tables]
+import std/[options, os, sequtils, setutils, strutils, tables]
 import helpers/[folders, invented_worlds, own_games, suites]
 import invented/[database_files, made_up_names, made_up_teams]
-import io/[databases, game_files, official_texts]
+import io/[databases, game_files, official_databases, official_texts]
 import play/everybody
 import play/days/football_year
 import sim/[name_book, random, teams]
@@ -49,6 +49,23 @@ proc rename(teams: var TeamList; country, name: string) =
     if team.name == country: (team.name, team.shortName) = (name, name)
   for club in teams.clubs.mitems:
     if club.home == country: club.home = name
+
+proc leaveDivisions(teams: var TeamList; country: string; most = int.high) =
+  ## So many clubs of a country are in none of its divisions any more.
+  var count = 0
+  for club in teams.clubs.mitems:
+    if club.home != country or club.division == "" or count == most: continue
+    club.division = ""
+    inc count
+
+proc beginGame(file, contents: string; clicks: varargs[int]): Clicker =
+  ## Begin a new game from a database with other contents of one file.
+  let folder = newFolder()
+  for _, path in walkDir(inventedFolder): copyFile(path, folder / path.extractFilename)
+  writeFile(folder / file, contents)
+  newFolder().playUntilClosed(newAutosave(folder / "autosave"), [],
+                              @[startTargets[newGameItem]] & @clicks, leaves = false,
+                              gameFolder = folder, skipsNews = false).clicker
 
 proc newWorld(files: ReadOfficial): World =
   create(NewWorld(leagues: {england}, random: Random(state: 1997), readOfficial: files))
@@ -142,13 +159,46 @@ suite "mistakes in a database":
     let text = faults.tellFaults("New Game", "somewhere").text
     check text.count("<Brazil>") == 6
     check "3 more" in text
-    let folder = newFolder()
-    for _, path in walkDir(inventedFolder): copyFile(path, folder / path.extractFilename)
-    writeFile(folder / "PLAYERS.DB1", "no database")
-    let clicks = @[startTargets[newGameItem], 0, doneTarget, doneTarget, doneTarget]
-    let game = newFolder().playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
-                                           leaves = false, gameFolder = folder, skipsNews = false)
-    check game.clicker.findPages("PLAYERS.DB1 cannot be read").len > 0
+    let start = beginGame("PLAYERS.DB1", "no database", doneTarget, doneTarget)
+    check start.findPages("PLAYERS.DB1 cannot be read").len > 0
+
+suite "the leagues of a database":
+  test "are those with enough clubs, also if some are in the wrong division":
+    check openOfficial(inventedFolder).findLeagues == Country.fullSet
+    let files = withTeams(proc (teams: var TeamList) =
+      teams.leaveDivisions("Italy")
+      teams.leaveDivisions("Spain", most = 5)
+      teams.clubs[teams.clubs.mapIt(it.division).find(premier)].division = "ENL")
+    check files.findLeagues == Country.fullSet - {italy}
+
+  test "are those where at least half of the clubs in each division have players":
+    let official = openOfficial(inventedFolder)
+    let clubs = official(teamFile).readAnyDatabase.readTeams.filterIt(it.division == "SD3")
+      .mapIt(it.team.longName)
+    for (count, isThere) in [(5, true), (6, false)]:
+      var players = official(playerFile).readAnyDatabase
+      for row in 0 ..< players.len:
+        if players.text(row, "Current Club") in clubs[0 ..< count]:
+          players.write(row, "Current Club", "")
+      check (scotland in withFile(playerFile, players.contents).findLeagues) == isThere
+
+  test "are the only ones that a new game offers":
+    let files = withTeams(proc (teams: var TeamList) =
+      for country in homes:
+        if country notin ["England", "Scotland"]: teams.leaveDivisions(country))
+    let start = beginGame("TMDATA.DB1", files(teamFile), 5, escapeTarget, doneTarget)
+    let pages = start.findPages("Choose Leagues to Run")
+    check pages.len == 2 # without Scotland, and with it
+    for league in ["English League", "Scottish League"]:
+      check start.findPages(league) == pages
+    for league in ["Italian League", "Belgian League"]: check start.findPages(league).len == 0
+
+  test "are not asked for if there are none, and the player hears why":
+    let files = withTeams(proc (teams: var TeamList) =
+      for country in homes: teams.leaveDivisions(country))
+    let start = beginGame("TMDATA.DB1", files(teamFile), doneTarget, doneTarget)
+    check start.findPages("Choose Leagues to Run").len == 0
+    check start.findPages("The division <EPR> has 0 clubs").len == 1
 
 # --- Databases for 1995/96 and 1996/97 ---
 # Games from the databases of the versions for 1995/96 and 1996/97, whose files are a little

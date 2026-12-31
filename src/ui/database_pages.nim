@@ -40,8 +40,8 @@ func tellFaults*(faults: seq[DatabaseFault]; heading, folder: string): Message =
   ## What is wrong, as far as there is room for it.
   let shown = faults[0 ..< min(faults.len, mostFaults)]
   let rest = faults.len - shown.len
-  let start = tr("A game with these leagues cannot be made from this database. Its files are in " &
-                 "<{folder}>.", folder = folder)
+  let start = tr("The new game cannot be made from this database. Its files are in <{folder}>.",
+                 folder = folder)
   var texts = start & shown.map(describe)
   if rest > 0:
     texts.add trCount(rest, "There is {count} more mistake.", "There are {count} more mistakes.")

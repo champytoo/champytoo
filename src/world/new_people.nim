@@ -20,6 +20,14 @@ proc findFaults*(readOfficial: ReadOfficial; leagues: set[Country]): seq[Databas
   tryToRead(playerFile): discard database.readPlayers
   tryToRead(managerFile): discard database.readManagers
 
+proc findLeagues*(readOfficial: ReadOfficial): set[Country] =
+  ## The leagues that a game from the files can have; none if they cannot be read.
+  try:
+    let players = readOfficial(playerFile).readAnyDatabase
+    let clubs = toSeq(0 ..< players.len).mapIt(players.text(it, "Current Club"))
+    readOfficial(teamFile).readAnyDatabase.readTeams.withoutStrangers.listLeagues(clubs)
+  except DatabaseError: {}
+
 proc addTeams*(world: World; readOfficial: ReadOfficial; mixesUpClubs: bool) =
   ## All clubs and countries. Whoever is from a country that the database does not have stays out,
   ## and so it is with players and managers.

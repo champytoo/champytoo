@@ -1,6 +1,6 @@
 ## The menus that everything else is reached from, and the pages to go through folders.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, setutils, strutils]
 import ../sim/games
 import ../sim/competitions/competition_ranks
 import languages, list_pages, names, notices, page, page_parts, wording
@@ -130,20 +130,26 @@ func startPage*(lettering: Lettering; additions: set[StartItem]; version = "";
     result.opening.screen.add "/no database"
   result.addVersion(version)
 
-func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Page =
-  ## The leagues that a new game can have. The target of each is its place in the list. Without a
-  ## `version` it is the original's page, which shows no way back.
+func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = "";
+                  offered = Country.fullSet): Page =
+  ## The leagues that a new game can have, which are those `offered`. The target of each is its
+  ## place in the list of all. Without a `version` it is the original's page, which shows no way
+  ## back.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
   result.addVersion(version)
-  result.addShade(leaguesArea)
-  for number, row in leaguesArea.inside(listMargin).rows(leaguesInOrder.len):
-    let country = leaguesInOrder[number]
-    result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
-                                    size = medium))
+  let numbers = toSeq(0 ..< leaguesInOrder.len).filterIt(leaguesInOrder[it] in offered)
+  let unused = leaguesArea.height div leaguesInOrder.len * (leaguesInOrder.len - numbers.len)
+  let list = area(leaguesArea.x, leaguesArea.y + unused div 2, leaguesArea.width,
+                  leaguesArea.height - unused)
+  result.addShade(list)
+  for i, row in list.inside(listMargin).rows(numbers.len):
+    let country = leaguesInOrder[numbers[i]]
+    result.addButton(row, tabButton(numbers[i], @[country.nameLeague],
+                                    isShown = country in chosen, size = medium))
   if version != "": result.addDoneAndCancel(escapeTarget) else: result.addDone
-  result.opening.start = some(0) # as at least one has to be chosen
+  result.opening.start = some(numbers[0]) # as at least one has to be chosen
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   ## Such as `English, Scottish and Italian Game`. The original forgot the last space. The names of

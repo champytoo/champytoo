@@ -171,6 +171,9 @@ proc openDatabase(shelf: GameShelf): ReadOfficial =
   let folder = shelf.database
   shelf.store.library.open(folder)
 
+proc findLeagues*(shelf: GameShelf): set[Country] = shelf.openDatabase.findLeagues
+  ## The leagues that the database has.
+
 proc findFaults*(shelf: GameShelf; leagues: set[Country]): seq[DatabaseFault] =
   ## Why no game with these leagues can be made from the database.
   shelf.openDatabase.findFaults(leagues)

@@ -196,6 +196,32 @@ func canBeFilled(clubs: seq[seq[int]]; needed: seq[int]): bool =
   let enough = clubs.mapIt(it.len).foldl(a + b) >= needed.foldl(a + b)
   enough and toSeq(needed.pairs).allIt(2 * clubs[it[0]].len >= it[1])
 
+func countPlayers(entries: seq[TeamEntry]; clubsOfPlayers: seq[string]): seq[int] =
+  ## How many of the players each team has.
+  var book = NameBook()
+  for place, entry in entries:
+    template team: untyped = entry.team
+    if team.continent.isSome: continue
+    for name in [team.longName, team.shortName, team.englishLongName, team.englishShortName]:
+      discard book.share(name, clubs, place)
+  let index = book.index(clubs)
+  result = newSeq[int](entries.len)
+  for name in clubsOfPlayers:
+    let club = index.findTeam(name)
+    if club.isSome: inc result[int(club.get)]
+
+func listLeagues*(entries: seq[TeamEntry]; clubsOfPlayers: seq[string]): set[Country] =
+  ## The countries whose leagues a database has. The older ones only have some: elsewhere clubs are
+  ## missing, or most of those in a division have no players. If a league only has some clubs too
+  ## few or too many, it is one of them, and `findFaults` tells about it.
+  result = {}
+  let (countries, players) = (entries.indexCountries, entries.countPlayers(clubsOfPlayers))
+  for country, divisions in divisionSizes:
+    let clubs = entries.listClubs(countries, country)
+    if not clubs.canBeFilled(divisions.mapIt(it.clubs)): continue
+    if clubs[0 ..< divisions.len].allIt(2 * it.countIt(players[it] > 0) >= it.len):
+      result.incl country
+
 func moveClubs*(entries: var seq[TeamEntry]): seq[MovedClub] =
   ## Let each division have as many clubs as the rules need, and tell which ones have moved. The
   ## worst of a division go down, and the best of the next one come up. A country stays as it is if
