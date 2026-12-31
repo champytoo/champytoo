@@ -329,6 +329,18 @@ suite "several collections of photos":
     check newGameStore(folder).findPhotos == photos / "Others"
     check library.findPhotos("gone") == photos / "1997-98"
 
+  test "stay as they are when the player imports others":
+    let (folder, source) = (newFolder(), newFolder())
+    folder.bringGame(inventedFolder)
+    copyFile(inventedFolder / "GEN_1.PCX", source / "STADPIC1.PCX")
+    let start = folder.playAlone([source, noName & "1990"], importData, typed, everything,
+                                 doneTarget)
+    check start.clicker.findPages("This is in ChampyToo now: Photos <1990>.").len > 0
+    let store = newGameStore(folder)
+    check store.library.listPhotos.mapIt(it.name) == ["1990", "1997-98"]
+    check store.findPhotos.lastPathPart == "1997-98"
+    check start.display.photos.has(Photo(file: "gen_3.pcx"))
+
 # --- Imported data ---
 # The page in the options where the player sees all of it.
 

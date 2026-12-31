@@ -146,8 +146,6 @@ proc nameNew(found: FoundData; kind: DataKind): string =
     result = tr("{season} (modified)", season = draft.guessSeason.nameSeason)
   except DatabaseError: discard # The player hears of it when they import it.
 
-func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
-
 func listFiles*(files: openArray[string]): string = files.mapIt(it.toUpperAscii).joinNames
   ## Their names, as the player sees them in a folder.
 
@@ -250,11 +248,13 @@ proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option
     of commentData: library.bringComments(source)
     of soundData: library.bringSounds(source)
 
-proc use(task: DataImport; kinds: set[DataKind]; name: string) =
-  ## Whoever has looked for photos or sounds wants to see or to hear them.
+proc use(task: DataImport; kinds: set[DataKind]; name, photosBefore: string) =
+  ## Whoever has looked for sounds wants to hear them. The photos from the folder that was used
+  ## before stay behind the pages, if there was one.
   let store = task.shelf.store
   template settings: untyped = task.display.settings
-  if photoData in kinds: settings.photos = name
+  if photoData in kinds:
+    settings.photos = if photosBefore == "": name else: photosBefore.lastPathPart
   if soundData in kinds:
     let sounds = store.findSounds
     if sounds.hasCrowd: settings.preferences.incl crowdSounds
@@ -263,9 +263,11 @@ proc use(task: DataImport; kinds: set[DataKind]; name: string) =
   store.keepSettings(settings)
   task.shelf.lookAgain
 
-func describeRest(task: DataImport; kinds: set[DataKind]): string =
-  ## What has come without a database, and why there was none.
-  result = tr("This is in ChampyToo now: {files}.", files = kinds.joinKinds)
+func describeRest(task: DataImport; kinds: set[DataKind]; name: string): string =
+  ## What has come without a database, and why there was none. Only photos have a name.
+  let files = toSeq(kinds).mapIt(
+    if it == photoData: tr("{kind} <{name}>", kind = it.trName, name = name) else: it.trName)
+  result = tr("This is in ChampyToo now: {files}.", files = files.joinNames)
   if task.missing.len > 0:
     result.add " >" & trCount(task.missing.len,
       "The database was not imported, as the file {files} is missing.",
@@ -291,17 +293,18 @@ proc bring(task: DataImport): bool =
     let chosen = task.chooseName(kinds * {databaseData, photoData}, database)
     if chosen.isNone: return
     name = chosen.get
+  let photosBefore = task.shelf.store.findPhotos
   try: task.copy(kinds, name, database)
   except IOError, OSError:
     display.tell(Message(heading: title(), title: tr"Not Copied",
       text: tr"The files could not be copied. Perhaps the disk is full."))
     return
   result = true
-  task.use(kinds, name)
+  task.use(kinds, name, photosBefore)
   if database.isSome: display.tellMoves(database.get.draft, database.get.moves)
   display.tell(Message(heading: title(), title: tr"Ready",
     text: if database.isSome: tr("New games can use the database <{name}> now.", name = name)
-          else: task.describeRest(kinds)))
+          else: task.describeRest(kinds, name)))
 
 proc importData*(display: Display; shelf: GameShelf) =
   ## Let the player look for files that the program can use, and copy them.
