@@ -30,8 +30,7 @@ type
 
 const
   gameSignature = "ChampyToo saved game\n"
-  gameVersion = 2
-  inOnePiece = 1 ## the version that packed the whole world at once
+  gameVersion = 1
   partSize = 1_000_000 ## bytes that are packed at once, so that this needs little memory
   startSize = 4096 ## bytes from the start of a file that are more than enough for its title
   complaints: array[SealProblem, Text] = [english"This is not a saved game.",
@@ -84,8 +83,7 @@ func unpackValues(data: string): string =
   ## What a saved game has behind its title.
   var contents = Cursor(data: data.openSeal(gameSignature, gameVersion))
   discard contents.takePart
-  if data.sealedVersion(gameSignature) == inOnePiece: unpack(contents.takeBytes(contents.left))
-  else: contents.takeUnpacked(contents.takeCount)
+  contents.takeUnpacked(contents.takeCount)
 
 func readSavedGame*(data: string): World =
   ## The world in a saved game. Everything that something in it points to is there.

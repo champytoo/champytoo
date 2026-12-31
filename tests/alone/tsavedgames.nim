@@ -67,7 +67,7 @@ suite "a saved game of ChampyToo":
   test "is refused if it is from a later version":
     let versionAt = saved.find('\n') + 1
     var later = saved
-    later[versionAt] = '\3'
+    later[versionAt] = '\2'
     check later.refusal == "This game was saved by a later version of the program."
 
 # --- The autosave ---

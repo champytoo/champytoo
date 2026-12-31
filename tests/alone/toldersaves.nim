@@ -171,7 +171,7 @@ suite "saved games of earlier versions":
 
 const
   signature = "ChampyToo saved game\n"
-  present = 2 ## the version of saved games
+  version = 1 ## of saved games
   damaged = "This saved game is damaged."
   (rounds, mostChanges, mostZeros) = (20, 20, 300_000_000)
 
@@ -187,14 +187,14 @@ type
 func nest(depth: int): string = (char(ord(row)) & "\0\1").repeat(depth)
   ## The beginning of rows within rows.
 
-func sealed(title, values: string; version = present): string =
+func sealed(title, values: string): string =
   var contents = title.withLength
-  if version == present: contents.putCount values.len
-  contents.add(if version == present: pack(values).withLength else: pack(values))
+  contents.putCount values.len
+  contents.add pack(values).withLength
   seal(contents, signature, version)
 
 func takeApart(savedGame: string): tuple[title, values: string] =
-  var contents = Cursor(data: savedGame.openSeal(signature, present))
+  var contents = Cursor(data: savedGame.openSeal(signature, version))
   result.title = contents.takePart
   result.values = contents.takeUnpacked(contents.takeCount)
 
@@ -215,8 +215,8 @@ suite "a file that somebody has made up":
   let world = newInventedWorld()
   let (title, values) = world.toSavedGame("My game").takeApart
 
-  test "can be a good one, also of the first version, which packed all at once":
-    for version in 1 .. present: check sealed(title, values, version).refusal == ""
+  test "can be a good one":
+    check sealed(title, values).refusal == ""
 
   test "is refused or opened, whatever was changed in it":
     var luck = initRand(1997)

@@ -85,11 +85,6 @@ func seal*(parts: sink seq[string]; signature: string; version: int): seq[string
 func seal*(contents, signature: string; version: int): string =
   @[contents].seal(signature, version).join
 
-func sealedVersion*(data, signature: string): int =
-  ## Of which version a file is that can be opened.
-  var cursor = Cursor(data: data[signature.len ..< min(signature.len + sizeof(uint64), data.len)])
-  cursor.takeCount
-
 func fail(problem: SealProblem) {.noreturn.} =
   raise (ref SealError)(msg: "a file is no good: " & $problem, problem: problem)
 

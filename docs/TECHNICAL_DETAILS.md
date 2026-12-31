@@ -157,7 +157,7 @@ game can still be opened after fields were added, renamed or removed. We could n
 [its limits](ORIGINAL_GAME.md#saved-games).
 
 **A saved game is checked before it is played,** because people share them, and a file may be damaged or made up. It is
-refused if it unpacks to more than 256 MB, has a number that its field cannot have, or leads to something that is not
+refused if it unpacks to more than 512 MB, has a number that its field cannot have, or leads to something that is not
 there.
 
 **Saved games of the original can be imported,** also those of CM2 95/96 and 96/97. These are first turned into the form
