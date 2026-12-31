@@ -41,7 +41,7 @@ Some things are odd, but we leave them as they are:
 
 ## What has been fixed
 
-**95 issues of the original are fixed so far.**
+**96 issues of the original are fixed so far.**
 
 The dots show how much a mistake of the original mattered. In each section, the worst ones come first:
 
@@ -324,6 +324,11 @@ The dots show how much a mistake of the original mattered. In each section, the 
 - ●○○ **Players stay on the lists of their clubs when their country gets a new manager.** A club can list a player for
   transfer or for loan, and a player can ask to go. When his country had called him up and then got a new manager, the
   original forgot all that. `--keep-bug=unlisted-internationals` restores it.
+
+- ●○○ **Players don't get restless because their country has them on its shortlist.** When a club has a player on its
+  shortlist, his morale goes up and down more, and he complains sooner when he doesn't play. The original also did this
+  when the manager of his country put him on the shortlist, although a country can't buy anybody.
+  `--keep-bug=unsettling-countries` restores it.
 
 ### Awards and records
 

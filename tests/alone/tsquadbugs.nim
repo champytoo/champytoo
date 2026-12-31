@@ -9,9 +9,9 @@ import sim/players/[profiles, reports]
 import sim/start/missing_facts
 import sim/teams
 import sim/teams/squads
-import sim/transfers/[bids, contract_days, squad_planning]
+import sim/transfers/[bids, contract_days, shortlists, squad_planning]
 import ui/lettering
-import world/[creation, worlds]
+import world/[creation, player_facts, worlds]
 
 const
   someone = PlayerId(0)
@@ -139,3 +139,26 @@ suite "bugs about squads":
   test "do not call up more young players than have left for the first team":
     check replaceThree({}) == 1
     check replaceThree({extraYoungsters}) == 3
+
+# --- Shortlists of countries ---
+
+proc countRestless(isOnShortlist: bool; kept: set[Bug]): int =
+  ## How many players want to play more, if only their country has them on its shortlist?
+  let world = newInventedWorld()
+  world.game.today = some(Date(year: 1998, month: 2, day: 1)) # nobody complains in the first weeks
+  let country = world.game.nationOf(england)
+  result = 0
+  for id, player in world.game.players.items.mpairs:
+    if player.nation != some(country) or player.club.isNone: continue
+    (player.level, player.suitors) = (1, 0) # so that nobody thinks that he is too good for his club
+    if isOnShortlist:
+      world.game.putOnShortlist(country, 0, ShortlistPlace(player: some(PlayerId(id))),
+                                world.random)
+    if world.findComplaint(PlayerId(id), kept) == some(wantsToPlay): inc result
+    world.game.clearShortlist(country)
+
+suite "the shortlist of a country":
+  test "does not make players restless":
+    check countRestless(isOnShortlist = true, {}) == countRestless(isOnShortlist = false, {})
+    check countRestless(isOnShortlist = true, {unsettlingCountries}) >
+      countRestless(isOnShortlist = false, {unsettlingCountries})

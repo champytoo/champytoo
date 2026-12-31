@@ -217,7 +217,8 @@ func isOutOfReach(market: var Market; club: ClubId; id: PlayerId; budget: float;
   template player: untyped = market.game.players[id]
   let owner = player.club.get
   if market.isSeldomSeen(club, id) or owner == club or
-      market.club(owner).reserves == some(club) or player.suitors > mostSuitors:
+      market.club(owner).reserves == some(club) or
+      market.game.countSuitors(id, market.kept) > mostSuitors:
     return true
   let isLoan = market.asksForLoan(player, club)
   if not isLoan and player.transferStatus != released:

@@ -1,7 +1,7 @@
 ## What players complain about, and what else a person is told about them.
 
 import ../[bugs, random, teams]
-import ../transfers/[market, wages, worth]
+import ../transfers/[market, shortlists, wages, worth]
 
 # --- Complaints ---
 # What a player minds about his club, and whether he says so.
@@ -25,7 +25,7 @@ func isNewHere(market: Market; player: Player): bool =
 func countPatience(market: Market; id: PlayerId): int =
   ## How much better than his club he can be before he minds.
   template player: untyped = market.game.players[id]
-  let interest = case player.suitors
+  let interest = case market.game.countSuitors(id, market.kept)
     of 0: 20
     of 1: -10
     else: -20

@@ -1,7 +1,7 @@
 ## The players whom a club may want, which each club keeps a short list of.
 
 import std/options
-import ../[games, random, teams]
+import ../[bugs, games, random, teams]
 
 func findOnShortlist*(club: Club; id: PlayerId): Option[range[0 .. shortlistSize - 1]] =
   ## The place that a player has there.
@@ -29,6 +29,14 @@ func listSuitors*(game: Game; player: PlayerId): seq[ClubId] =
       if result.len < most and club.shortlist[number].player == some(player) and
           not club.isNational:
         result.add id
+
+func countSuitors*(game: Game; id: PlayerId; kept: set[Bug]): int =
+  ## How many clubs want a player. His country has a list too, but only to remember whom it may call
+  ## up. The original counts it like a club.
+  template player: untyped = game.players[id]
+  result = player.suitors
+  if result > 0 and unsettlingCountries notin kept and game.isOnShortlist(id, player.nation.get):
+    dec result
 
 func clearShortlist*(game: var Game; id: ClubId) =
   ## Forget all of them. A player who is there twice was counted as wanted only once.

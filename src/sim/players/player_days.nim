@@ -2,7 +2,7 @@
 
 import std/options
 import ../random
-import ../transfers/[contract_days, joining, market, worth]
+import ../transfers/[contract_days, joining, market, shortlists, worth]
 import bans, health, morale, reports
 
 export worth.Misjudgement
@@ -62,7 +62,7 @@ func changeMood(market: var Market; id: PlayerId; random: var Random) =
   ## Those whom others want do not know what to think. For all, nothing stays as good or bad as it
   ## is.
   template player: untyped = market.game.players[id]
-  if player.suitors != 0 and random.isOneIn(7):
+  if market.game.countSuitors(id, market.kept) != 0 and random.isOneIn(7):
     market.changeMorale(id, random.below(10) - 5, random)
   elif random.isOneIn(5):
     market.changeMorale(id, if player.morale > usualMorale: -6 else: 6, random)

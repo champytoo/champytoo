@@ -88,6 +88,7 @@ type Bug* = enum
   friendlyCrowds = "friendly-crowds"
   leaversLists = "leavers-lists"
   unlistedInternationals = "unlisted-internationals"
+  unsettlingCountries = "unsettling-countries"
 
 const allBugs* = {low(Bug) .. high(Bug)} ## for comparisons with the original
 
