@@ -292,13 +292,13 @@ proc countBytes*(entry: LibraryEntry): BiggestInt =
 
 proc bringPhotos*(library: Library; name, source: string) =
   library.bring(library.folderOf(photoData, name), folder):
-    for name, path in source.findPhotoFiles: copyFile(path, folder / name)
+    for name, path in source.findPhotoFiles: path.copyAny(folder / name)
 
 proc findCollection*(library: Library; source: string): Option[string] =
   ## What the collection with exactly these photos is called, if it was brought in. It is enough if
   ## their names and sizes are the same.
   proc measure(folder: string): seq[(string, BiggestInt)] =
-    toSeq(folder.findPhotoFiles.pairs).mapIt((it[0], it[1].getFileSize)).sorted
+    toSeq(folder.findPhotoFiles.pairs).mapIt((it[0], it[1].sizeOfAny)).sorted
   let wanted = source.measure
   for folder in library.folderOf(photoData).listFolders:
     if folder.measure == wanted: return some(folder.lastPathPart)

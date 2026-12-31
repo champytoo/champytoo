@@ -3,6 +3,10 @@
 What is new in each release. When a version is released, its part of this page becomes the text of the release on
 GitHub.
 
+## Unreleased
+
+- Game data and saved games can be imported from ZIP files and ISO files.
+
 ## 0.9.1 (2026-12-31)
 
 - The photos of the 95/96 and 96/97 versions can be imported.

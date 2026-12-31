@@ -120,7 +120,7 @@ nothing to do with football and it does it clearly better:
 - **SDL 3** has the window, the input, the sound and the drawing. It knows nearly every controller, supports phones and
   computers, and draws only when something has changed. raylib is simpler, but it is made to draw all the time and does
   not list iOS support. Only `src/app/` uses SDL, so it can be replaced.
-- **zippy** packs saved games.
+- **zippy** packs saved games, and unpacks ZIP files.
 - **Ogg and Vorbis** pack the voices of the spoken commentary into an eighth of their size.
 
 ## How it looks

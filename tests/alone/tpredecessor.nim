@@ -246,6 +246,12 @@ suite "a saved game of 96/97":
     check (found[0].slot, found[0].name) == (slot, slotName)
     check found[0].date == some(Date(year: 2001, month: 9, day: 8))
 
+  test "is the same in a ZIP file":
+    let zip = newFolder() / "saves.zip"
+    folder.zipFolder(zip)
+    check zip.listOriginalGames == folder.listOriginalGames
+    check zip.importOnly.game == game
+
   test "keeps its people, clubs and tables":
     check world.findFault == ""
     check (game.season, game.firstSeason) == (2001, 1996)

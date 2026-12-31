@@ -1,6 +1,6 @@
 ## The games that the original has saved in a folder of the player's, made into ChampyToo's own.
 
-import std/[algorithm, options, os, sequtils, strutils, sugar, tables]
+import std/[algorithm, options, sequtils, strutils, sugar, tables]
 import ../io/[databases, game_files, official_databases, texts]
 import ../sim/[calendar, random, teams]
 import ../sim/competitions/group_stages
@@ -210,8 +210,8 @@ proc readWhole(files: GameFiles; name: string): string =
     fail tr("This saved game is not complete. There is no file {file}.", file = name.toUpperAscii)
   result = ""
   try:
-    if getFileSize(path.get) > mostBytes: failAsDamaged()
-    result = readFile(path.get)
+    if path.get.sizeOfAny > mostBytes: failAsDamaged()
+    result = path.get.readAny
   except OSError, IOError: failAsUnreadable(name)
 
 proc readCommentary(official: ReadOfficial): string =

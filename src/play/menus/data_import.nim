@@ -123,28 +123,30 @@ func shortenSeason(name: string): string =
 
 proc findImported(library: Library; kind: DataKind; source: string): Option[string] =
   ## The name of what an import would only write again, or "" for what has none; none if it is new.
-  ## A database is mended first, as when it is imported.
-  case kind
-  of databaseData:
-    try:
+  ## A database is mended first, as when it is imported. What cannot be read is new too.
+  result = none(string)
+  try:
+    case kind
+    of databaseData:
       let draft = openDraft(openOfficial(source))
       discard draft.moveClubs
-      library.findDatabase(draft)
-    except DatabaseError: none(string)
-  of photoData: library.findCollection(source)
-  of commentData: (if library.hasComments(source): some("") else: none(string))
-  of soundData: (if library.hasSounds(source): some("") else: none(string))
+      result = library.findDatabase(draft)
+    of photoData: result = library.findCollection(source)
+    of commentData: (if library.hasComments(source): result = some(""))
+    of soundData: (if library.hasSounds(source): result = some(""))
+  except DatabaseError, IOError: discard # The player hears of it when they import it.
 
 proc nameNew(found: FoundData; kind: DataKind): string =
   ## What is new, such as `Official 1996-97`, or "" if nobody can tell. A database that somebody has
   ## changed still has a season.
-  if kind notin {databaseData, photoData}: return ""
-  result = found.findKnownName({kind}).map(nameOfficial).get("")
-  if result != "" or kind == photoData: return
+  result = ""
+  if kind notin {databaseData, photoData}: return
   try:
+    result = found.findKnownName({kind}).map(nameOfficial).get("")
+    if result != "" or kind == photoData: return
     let draft = openDraft(openOfficial(found[kind]))
     result = tr("{season} (modified)", season = draft.guessSeason.nameSeason)
-  except DatabaseError: discard # The player hears of it when they import it.
+  except DatabaseError: discard # as above
 
 func listFiles*(files: openArray[string]): string = files.mapIt(it.toUpperAscii).joinNames
   ## Their names, as the player sees them in a folder.
@@ -170,7 +172,7 @@ func describe(task: DataImport): Finds =
       trCount(count, "There is no file {files} here.", "There are no files {files} here.",
               files = files)
     elif result.rows.len > 0: tr"Everything here has already been imported."
-    else: tr"Look for a folder with a database, photos or sounds of CM2."
+    else: tr"Look for a folder, ZIP file or ISO file with a database, photos or sounds of CM2."
 
 proc look(task: DataImport; folder: string): Finds =
   ## See what there is in a folder, and what of it is new.

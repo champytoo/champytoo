@@ -258,8 +258,27 @@ suite "importing game data":
     check not source.mayLookInto
     let start = newFolder().playAlone([source], importData, typed, doneTarget)
     check start.clicker.findPages("ChampyToo is not allowed to open this folder.").len == 1
-    check start.clicker.findPages("Look for a folder with a database").len == 1 # before it
+    check start.clicker.findPages("Look for a folder, ZIP file or ISO file").len == 1 # before it
     check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
+
+  test "looks into a ZIP file as if it were a folder":
+    let (folder, source) = (newFolder(), newFolder())
+    inventedFolder.zipFolder(source / "game.zip", inner = "CM2")
+    let start = folder.playAlone([source, "", noName & "Mine"], importData, typed,
+                                 firstPickTarget + 1, everything, yesTarget, doneTarget)
+    check start.clicker.findPages("game.zip ZIP file").len == 1
+    check start.clicker.findPages("Database ready to import").len == 1
+    let library = newGameStore(folder).library
+    let imported = library.open(library.listDatabases[0].folder)
+    for file in @databaseFiles & commentaryFile:
+      check imported(file) == openOfficial(inventedFolder)(file)
+    check library.listPhotos[0].countPhotos == Collection(folder: inventedFolder).countPhotos
+
+  test "says so if a ZIP file cannot be opened":
+    let source = newFolder()
+    writeFile(source / "game.zip", "no ZIP file")
+    let start = newFolder().playAlone([source], importData, typed, firstPickTarget + 1, doneTarget)
+    check start.clicker.findPages("This ZIP file cannot be opened.").len == 1
 
   test "begins where the player has their own folders":
     let start = newFolder().playAlone([], importData, doneTarget)

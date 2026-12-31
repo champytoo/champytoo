@@ -8,7 +8,7 @@ import ../../world/game_store
 import game_shelf, menus
 
 # --- From folder to folder ---
-# We only look into a folder when the player opens it.
+# We only look into a folder or an archive when the player opens it.
 
 type
   Finds* = object
@@ -50,6 +50,11 @@ proc listWays(folder: string): seq[Way] =
         result.add (drive, PickRow(name: tr("Drive {letter}", letter = drive[0])))
   for inner in folder.listFolders:
     result.add (inner, PickRow(name: inner.extractFilename.readable, note: tr"Folder"))
+  for archive in folder.listArchives:
+    let note = case archive.findKind.get
+      of zipArchive: tr"ZIP file"
+      of isoArchive: tr"ISO file"
+    result.add (archive, PickRow(name: archive.extractFilename.readable, note: note))
 
 proc askForAccess(display: Display; title: string) =
   ## Say that the program cannot see any files, and show where the player can change that.
@@ -64,6 +69,12 @@ proc lookInto(search: FolderSearch; folder: string): Finds =
   ## say that. A Mac asks the player only once, and then they have to know where it can be changed.
   result = search.look(folder)
   if folder.mayLookInto: return
+  let kind = folder.findKind
+  if kind.isSome:
+    result.advice = case kind.get
+      of zipArchive: tr"This ZIP file cannot be opened. It may be damaged or need a password."
+      of isoArchive: tr"This ISO file cannot be opened. It may be damaged."
+    return
   result.advice = tr"ChampyToo is not allowed to open this folder."
   if defined(macosx):
     result.rows.add PickRow(isFixed: true,
@@ -129,8 +140,7 @@ proc keep(display: Display; shelf: GameShelf; folder: string; game: OriginalGame
 proc describe(games: seq[OriginalGame]): Finds =
   ## What the page of a folder with these games says.
   result = Finds(subtitle: tr"Choose a Folder",
-    advice: tr("Look for a folder with saved games of CM2 97/98, 96/97 or 95/96. They appear in " &
-               "this list."))
+    advice: tr"Look for a folder or ZIP file with saved games of CM2 97/98, 96/97 or 95/96.")
   if games.len > 0:
     result.subtitle = tr"Choose a Saved Game"
     result.advice = tr"Choose the saved game to go on with."

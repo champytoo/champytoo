@@ -41,7 +41,8 @@ Get the latest version from the [Releases page](https://github.com/champytoo/cha
 For the full experience, you'll need the original files from one of the CM2 games. They are considered abandonware, so
 you can find them by searching online for "cm9798 abandonware" or "championship manager 2 abandonware".
 
-To add the original files, choose `Import Game Data` in the first menu, and then the folder that has them.
+To add the original files, choose `Import Game Data` in the first menu, and then the folder, ZIP file or ISO file
+that has them.
 
 You can play the game without any files from the original, using community-made database files. It will then play with
 the one background photo distributed with the game.

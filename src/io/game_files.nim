@@ -1,9 +1,11 @@
 ## The files of the player's copy of the game, and the folders of the computer. They are only ever
-## read.
+## read. Wherever a folder is meant, it can also be an archive, or a folder in one.
 
 import std/[algorithm, options, os, sequtils, strutils, tables]
-import databases
+import archives, databases
 import ../sim/start/entries
+
+export archives
 
 # --- Files of a folder ---
 
@@ -12,8 +14,8 @@ type GameFiles* = object
 
 proc openGameFiles*(folder: string): GameFiles =
   result = GameFiles()
-  for kind, file in walkDir(folder):
-    if kind in {pcFile, pcLinkToFile}: result.paths[file.extractFilename.toLowerAscii] = file
+  for (file, isFolder) in folder.walkFolder:
+    if not isFolder: result.paths[file.extractFilename.toLowerAscii] = file
 
 func findNames*(files: GameFiles; start, ending: string): seq[string] =
   ## All files whose names begin and end so, in small letters.
@@ -30,7 +32,7 @@ proc readIfPossible*(files: GameFiles; name: string): string =
   ## What is in a file that the program can do without: nothing if it is not there, or if it cannot
   ## be read.
   let path = files.findPath(name)
-  try: (if path.isSome: readFile(path.get) else: "")
+  try: (if path.isSome: path.get.readAny else: "")
   except IOError: ""
 
 # --- Official files ---
@@ -78,16 +80,23 @@ func missingFiles*(files: GameFiles): seq[string] =
   result = databaseFiles.filterIt(files.findPath(it).isNone)
   if files.hasOlderPlayers: result.keepItIf(it != playerFile)
 
+proc readPart(path, name: string): string =
+  ## One of the files. If a part of a database cannot be read, that raises a `DatabaseError`.
+  try: path.readAny
+  except IOError:
+    if name == commentaryFile: raise
+    raise (ref DatabaseError)(msg: "this file cannot be read: " & path, problem: noDatabase)
+
 proc openOfficial*(folder: string): ReadOfficial =
   ## The files in a folder.
   let files = openGameFiles(folder)
   func pathOf(name: string): string = files.findPath(name).get
   result = proc (name: string): string {.gcsafe.} =
     let path = files.findPath(name)
-    if path.isSome: return readFile(path.get)
+    if path.isSome: return path.get.readPart(name)
     if name == playerFile and files.hasOlderPlayers:
-      return joinDatabases(readFile(pathOf(olderPlayerFiles[0])),
-                           readFile(pathOf(olderPlayerFiles[1])))
+      let parts = olderPlayerFiles.mapIt(pathOf(it).readPart(name))
+      return joinDatabases(parts[0], parts[1])
     let ours = name.standIn
     if ours.isNone: raise newException(IOError, "there is no " & name & " in " & folder)
     ours.get
@@ -108,18 +117,17 @@ proc readSeason*(readOfficial: ReadOfficial): DatabaseSeason =
 # --- Folders of the computer ---
 # The player chooses one of them.
 
-proc mayLookInto*(folder: string): bool =
-  ## Does the system let the program see what is in a folder?
-  try:
-    for _ in walkDir(folder, checkDir = true): break
-    true
-  except OSError: false
-
 proc listFolders*(folder: string): seq[string] =
   ## The paths of the folders in one, by name, but for hidden ones. There are none in a folder that
   ## the program may not look into.
-  for kind, path in walkDir(folder):
-    if kind in {pcDir, pcLinkToDir} and not path.extractFilename.startsWith('.'): result.add path
+  for (path, isFolder) in folder.walkFolder:
+    if isFolder and not path.extractFilename.startsWith('.'): result.add path
+  result.sort(cmpIgnoreCase)
+
+proc listArchives*(folder: string): seq[string] =
+  ## The same for the ZIP files and ISO files in a folder.
+  for (path, _) in folder.walkFolder:
+    if path.findKind.isSome and not path.extractFilename.startsWith('.'): result.add path
   result.sort(cmpIgnoreCase)
 
 proc listDrives*(): seq[string] =
@@ -134,4 +142,4 @@ proc listDrives*(): seq[string] =
 proc findFolder*(typed: string): Option[string] =
   ## The full path of a folder, if there is such a one. A `~` at its beginning is the player's own.
   let folder = typed.expandTilde.absolutePath.normalizedPath
-  if dirExists(folder): some(folder) else: none(string)
+  if folder.hasFolder: some(folder) else: none(string)

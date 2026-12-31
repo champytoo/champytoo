@@ -25,11 +25,12 @@ func pack*(data: string): string =
   {.cast(noSideEffect).}: # it draws a random number, but only for another format than this
     compress(data, BestSpeed, dfZlib)
 
-func unpack*(data: string): string =
-  ## The data as they were. Raises a `StoredError` if they were not packed so.
+func unpack*(data: string; start = headSize): string =
+  ## The data as they were. Raises a `StoredError` if they were not packed so. What others have
+  ## packed may have no head, and then begins at the `start`.
   result = ""
-  if data.len <= headSize: raise newException(StoredError, "there is nothing in it")
-  try: result.inflate(cast[ptr UncheckedArray[uint8]](addr data[0]), data.len, headSize)
+  if data.len <= start: raise newException(StoredError, "there is nothing in it")
+  try: result.inflate(cast[ptr UncheckedArray[uint8]](addr data[0]), data.len, start)
   except ZippyError as error: raise newException(StoredError, error.msg)
 
 func takeUnpacked*(cursor: var Cursor; length: int): string =

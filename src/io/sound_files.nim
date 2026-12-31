@@ -91,8 +91,8 @@ func readSpeeches(list: string): Table[int, seq[Speech]] =
 proc findInner(folder, name: string): string =
   ## A folder within another, whatever letters its name has, or "".
   result = ""
-  for kind, path in walkDir(folder):
-    if kind in {pcDir, pcLinkToDir} and path.extractFilename.toLowerAscii == name: return path
+  for (path, isFolder) in folder.walkFolder:
+    if isFolder and path.extractFilename.toLowerAscii == name: return path
 
 proc openInner(folder, name: string): GameFiles =
   let inner = folder.findInner(name)
@@ -187,6 +187,7 @@ proc pack(packing: ptr Packing) {.thread.} =
       writeFile(packing.target / file.toPacked, files.readIfPossible(file).toOgg(speechRate))
     packing.isDone = true
   except CatchableError: discard # whoever waits for it sees that
+  forgetArchive()
 
 proc packVoices(source, target: string) =
   ## Raises an `IOError` if that is not possible.
@@ -206,7 +207,10 @@ proc copyRecordings*(source, target: string) =
   if list != "": writeFile(target / listFile, list)
   for name in [commentFolder, teamFolder]: packVoices(source.findInner(name), target / name)
   let noises = source.findInner(noiseFolder)
-  if noises != "": copyDir(noises, target / noiseFolder)
+  if noises == "": return
+  createDir(target / noiseFolder)
+  for (path, isFolder) in noises.walkFolder:
+    if not isFolder: path.copyAny(target / noiseFolder / path.extractFilename)
 
 proc listRecordings*(folder: string): seq[string] =
   ## Where all files of a folder are that a match needs to be heard.

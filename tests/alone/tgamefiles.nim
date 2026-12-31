@@ -1,6 +1,7 @@
 ## The folder with the player's copy of the game, when files are missing or damaged.
 
-import std/[options, os, sequtils, strutils]
+import std/[algorithm, options, os, sequtils, strutils, tables]
+import zippy/ziparchives
 import helpers/[invented_worlds, own_games, suites]
 import app/[photos, window_display]
 import io/[bytes, comments_file, databases, game_files, hall_of_fame_file, official_databases,
@@ -11,7 +12,8 @@ import sim/managers/manager_tables
 import ui/[menus, page, page_parts, pictures, squad]
 import world/soundness
 import sim/start/entries except Table
-from helpers/folders import newFolder, putUnreadable
+from std/times import initDuration, `+`
+from helpers/folders import isoFolder, newFolder, putUnreadable, zipFolder
 from world/game_store import SavedGameError
 
 # --- Missing files ---
@@ -224,3 +226,89 @@ suite "damaged recordings":
     removeFile(folder / "SND.LIS")
     putUnreadable(folder / "SND.LIS")
     check not openRecordings(folder).hasSpeeches
+
+# --- Archives ---
+
+proc zip(files: openArray[(string, string)]): string =
+  ## A ZIP file with these, by their names and contents.
+  result = newFolder() / "Game.ZIP"
+  writeFile(result, createZipArchive(files.toTable))
+
+proc damage(path, name: string) =
+  ## Change the first bytes of a file in a ZIP file, which come behind its name and a few facts.
+  const factsSize = 20
+  var contents = readFile(path)
+  let start = contents.find(name) + name.len + factsSize
+  for at in start ..< start + 4: contents[at] = '\xFF'
+  writeFile(path, contents)
+
+suite "archives":
+  const
+    listMark = "PK\1\2" ## in front of each file in the list of a ZIP file
+    text = "a comment, and a comment, and a comment"
+
+  test "have the same files as the folder from which they were made":
+    let folder = newFolder()
+    inventedFolder.zipFolder(folder / "a.zip", inner = "CM2")
+    inventedFolder.isoFolder(folder / "b.iso", inner = "CM2")
+    inventedFolder.isoFolder(folder / "c.ISO", inner = "CM2", hasLongNames = true)
+    check folder.listArchives == @[folder / "a.zip", folder / "b.iso", folder / "c.ISO"]
+    for archive in folder.listArchives:
+      check archive.mayLookInto and archive.listFolders == @[archive / "CM2"]
+      let inner = archive / "CM2"
+      check inner.hasFolder and not (archive / "CM3").hasFolder
+      check toSeq(inner.walkFolder).len == toSeq(walkDir(inventedFolder)).len
+      for kind, path in walkDir(inventedFolder):
+        if kind != pcFile: continue
+        check readAny(inner / path.extractFilename) == readFile(path)
+        check sizeOfAny(inner / path.extractFilename) == path.getFileSize
+      check inner.openGameFiles.missingFiles.len == 0
+
+  test "are read again when they have changed":
+    let path = zip({"a.txt": text})
+    check readAny(path / "a.txt") == text
+    writeFile(path, createZipArchive({"a.txt": "", "b.txt": text}.toTable))
+    path.setLastModificationTime(path.getLastModificationTime + initDuration(seconds = 2))
+    check readAny(path / "a.txt") == "" and readAny(path / "b.txt") == text
+
+  test "show neither what a Mac adds nor what would lead out of them":
+    let path = zip({"../a.txt": text, "__MACOSX/._b.txt": text, "C\\d.txt": text, "./e.txt": text})
+    check toSeq(path.walkFolder).sorted == @[(path / "C", true), (path / "e.txt", false)]
+    check readAny(path / "C" / "d.txt") == text
+
+  test "are told from folders with such a name":
+    let folder = newFolder()
+    createDir(folder / "a.zip" / "b")
+    writeFile(folder / "a.zip" / "c.txt", text)
+    copyFile(zip({"a.txt": text}), folder / "d.zip")
+    check folder.listFolders == @[folder / "a.zip"] and folder.listArchives == @[folder / "d.zip"]
+    check readAny(folder / "a.zip" / "c.txt") == text
+
+  test "cannot be opened if they are damaged, or need a password":
+    let whole = readFile(zip({"a.txt": text}))
+    let flagsAt = whole.find(listMark) + 8
+    var locked = whole
+    locked[flagsAt] = char(ord(locked[flagsAt]) or 1)
+    for contents in ["", "no ZIP file", whole[0 .. ^30], whole[whole.len div 2 .. ^1], locked]:
+      let path = newFolder() / "a.zip"
+      writeFile(path, contents)
+      check path.findKind == some(zipArchive) and not path.mayLookInto
+      check toSeq(path.walkFolder).len == 0
+      expect IOError: discard readAny(path / "a.txt")
+
+  test "cannot be opened if they are no ISO files, or are cut off":
+    let folder = newFolder()
+    inventedFolder.isoFolder(folder / "whole.iso", inner = "CM2")
+    let whole = readFile(folder / "whole.iso")
+    for size in [0, 2048, 16 * 2048, 17 * 2048, 19 * 2048, 20 * 2048]:
+      writeFile(folder / "part.iso", whole[0 ..< size])
+      check not mayLookInto(folder / "part.iso")
+    writeFile(folder / "part.iso", whole[0 .. ^4000])
+    check mayLookInto(folder / "part.iso") # and the files before that are still whole
+
+  test "say so if one of their files is damaged":
+    let path = zip({"tmdata.db1": text, "eng_mtch.txt": text})
+    for name in ["tmdata.db1", "eng_mtch.txt"]: path.damage(name)
+    let read = path.openOfficial
+    expect DatabaseError: discard read(teamFile)
+    expect IOError: discard read(commentaryFile)

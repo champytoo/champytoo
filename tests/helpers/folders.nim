@@ -1,7 +1,8 @@
 ## The folder with the files of the original, and folders for what the tests write.
 
-import std/[exitprocs, os, strutils, tempfiles]
-import io/game_files
+import std/[exitprocs, os, strutils, tables, tempfiles]
+import zippy/ziparchives
+import io/[bytes, game_files]
 import world/[game_library, game_store]
 from ../invented/invented_game import isInvented
 
@@ -48,6 +49,75 @@ proc bringGame*(folder, gameFolder: string) =
   discard library.duplicate(Collection(folder: gameFolder), name)
   library.bringComments(gameFolder)
   if gameFolder.isInvented: library.bringPhotos(name, gameFolder)
+
+proc zipFolder*(folder, zip: string; inner = "") =
+  ## Make a ZIP file with all files of a folder, which are in an `inner` folder there.
+  var files: Table[string, string]
+  for path in walkDirRec(folder, relative = true):
+    files[(inner / path).replace('\\', '/')] = readFile(folder / path)
+  writeFile(zip, createZipArchive(files))
+
+const (sectorSize, firstList) = (2048, 19) ## of an ISO file
+
+func pad(data: string): string = data & '\0'.repeat(-data.len and (sectorSize - 1))
+  ## Data to the end of a sector.
+
+func widen(name: string; isLong: bool): string =
+  ## Long names have two bytes for each letter.
+  result = ""
+  for letter in name: result.add (if isLong: "\0" & letter else: $letter)
+
+func toLine(name: string; sector, size: int; isFolder: bool): string =
+  ## A line in the list of a folder.
+  result = '\0'.repeat(33) & name
+  if result.len mod 2 == 1: result.add '\0'
+  result[0] = char(result.len)
+  result.write(2, uint32(sector))
+  result.write(10, uint32(size))
+  result[25] = char(ord(isFolder) * 2)
+  result[32] = char(name.len)
+
+func toList(lines: openArray[string]): string =
+  ## No line goes across the end of a sector.
+  result = ""
+  for line in lines:
+    if result.len mod sectorSize + line.len > sectorSize: result = result.pad
+    result.add line
+  result = result.pad
+
+func toVolume(outermost: string; isLong: bool): string =
+  ## What says where the outermost folder is.
+  result = '\0'.repeat(sectorSize)
+  result[0 .. 5] = (if isLong: "\2" else: "\1") & "CD001"
+  if isLong: result[88 .. 90] = "%/E"
+  result[156 .. 189] = outermost
+
+proc isoFolder*(folder, iso, inner: string; hasLongNames = false) =
+  ## Make an ISO file with the files right in a folder, which are in an `inner` folder there. With
+  ## long names, the short ones say something else.
+  var files: seq[string]
+  for kind, path in walkDir(folder):
+    if kind == pcFile: files.add path
+  let kinds = if hasLongNames: @[false, true] else: @[false]
+  let listSize = (files.len * 80 div sectorSize + 2) * sectorSize
+  let firstFile = firstList + kinds.len * (1 + listSize div sectorSize)
+  var (volumes, lists, data) = ("", "", "")
+  for isLong in kinds:
+    let outermost = firstList + lists.len div sectorSize
+    let around = @[toLine("\0", outermost, sectorSize, true),
+                   toLine("\1", outermost, sectorSize, true)]
+    volumes.add around[0].toVolume(isLong)
+    lists.add toList(around & toLine(inner.widen(isLong), outermost + 1, listSize, true))
+    var (lines, sector) = (around, firstFile)
+    for i, path in files:
+      let (name, size) = (path.extractFilename, int(path.getFileSize))
+      let shown = if hasLongNames and not isLong: "FILE" & $i else: name
+      lines.add toLine((shown & ";1").widen(isLong), sector, size, false)
+      sector += (size + sectorSize - 1) div sectorSize
+    lists.add lines.toList.alignLeft(listSize, '\0')
+  for path in files: data.add readFile(path).pad
+  writeFile(iso, ('\0'.repeat(16 * sectorSize) & volumes & pad("\xFFCD001"))
+    .alignLeft(firstList * sectorSize, '\0') & lists & data)
 
 type Access* = enum
   reading, writing
