@@ -91,7 +91,8 @@ func listControls*(clickables: Clickables; open: OpenPages): seq[Control] =
     let area = target.reachableArea
     result.add Control(number: target.number, x: area.x, y: area.y, width: area.width,
                        height: area.height, turnings: target.turnings,
-                       sideways: target.sideways, isEntry: target.isEntry,
+                       sideways: target.sideways, counters: target.counters,
+                       isEntry: target.isEntry,
                        isDraggable: target.isDraggable, repeats: target.repeats,
                        hasTwoWays: target.hasTwoWays, landing: target.landing)
 

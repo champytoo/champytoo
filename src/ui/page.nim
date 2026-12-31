@@ -4,7 +4,7 @@ import std/[options, strutils, tables]
 import ../sim/[calendar, clubs, lists]
 import areas, colors, controls, languages, lettering, wording
 export areas, colors, lettering
-export controls.Turning, controls.Opening
+export controls.Turning, controls.Counter, controls.Counters, controls.Opening
 
 type
   Picture* = enum
@@ -52,6 +52,8 @@ type
     landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
     turnings*: set[Turning] ## of the pages, for which a controller has buttons
     sideways*: set[Turning] ## of the pages, for who goes left or right from the end of a row
+    counters*: Option[Counters]
+      ## in the same row, with this one: a controller has buttons to press each from all of them
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string
@@ -250,6 +252,11 @@ func letTurnSideways*(page: var Page; previous, next: Option[int]) =
 
 func letTurn*(page: var Page; previous, next: int) = page.letTurn(some(previous), some(next))
   ## The same. A number may belong to no target.
+
+func letCount*(page: var Page; counters: Counters) =
+  ## The buttons with these numbers change two amounts side by side.
+  for target in page.targets.mitems:
+    if target.number in counters: target.counters = some(counters)
 
 func refuseRepeats*(page: Page) =
   ## Raise an error if two targets have the same number, as only the last of them could be clicked.

@@ -327,10 +327,12 @@ func addSkill(page: var Page; place: int; limits: SkillLimits) =
   let areas = rowAreas(place + 1, rowWeights)
   page.addPanel(areas[0])
   page.writeLeft(areas[0], "  " & searchedSkills[place].title, style(small, gold).onShade)
+  let first = firstLimitTarget + buttonsPerRow * place
   for i, column in buttonColumns:
-    page.addButton(areas[column], [buttonSigns[i]],
-                   some(firstLimitTarget + buttonsPerRow * place + i), style(small, cyan),
+    page.addButton(areas[column], [buttonSigns[i]], some(first + i), style(small, cyan),
                    box(darkBlue), repeats = true)
+  page.letCount([lessOfFirst: first, moreOfFirst: first + 1,
+                 lessOfSecond: first + 2, moreOfSecond: first + 3])
   for limit in Limit: page.addNumber(place, limit, limits, isNew = false)
 
 func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: SkillLimits): Page =

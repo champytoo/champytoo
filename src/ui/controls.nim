@@ -19,11 +19,16 @@ type
   Turning* = enum
     ## Where a button leads that turns the pages of a screen.
     toPreviousPage, toNextPage
+  Counter* = enum
+    ## A button that changes one of two amounts side by side, such as a minimum and a maximum.
+    lessOfFirst, moreOfFirst, lessOfSecond, moreOfSecond
+  Counters* = array[Counter, int] ## the numbers of these buttons
   Control* = object
     number*: int ## tells it apart
     x*, y*, width*, height*: int
     turnings*: set[Turning]
     sideways*: set[Turning] ## the same for who goes left or right from the end of a row of the list
+    counters*: Option[Counters] ## in the same row, with this one
     isEntry*: bool ## of a list, and not a button
     isDraggable*: bool
     repeats*: bool ## as long as the button is held

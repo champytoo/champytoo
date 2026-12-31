@@ -97,6 +97,8 @@ func lookAt*(visits: var Visits; page: ShownPage; pointer: Place): Option[Place]
 # row stays selected. At the end of a row of a list with nothing beside it, the directions go to its
 # other end, and from the last row of the screen to the first, also up and down in a list. On a
 # button that goes forward or back, the action command goes forward and the alternate command back.
+# In a row with two amounts, the commands of L1 and R1 hold the buttons for less and for more of the
+# first one, and those of L2 and R2 the buttons of the second one, whichever of them is selected.
 #
 # With the directions something is always selected: what the pointer is on, or else what is nearest
 # to it. On a new screen the pointer goes to the place to begin at, which `Visits` finds. It
@@ -129,6 +131,13 @@ type
     typesCapitals: bool
     visits: Visits
     turned: TurnedPage
+    counting: Option[Counting]
+  Counting = object
+    ## A button for less or for more of an amount that a command holds down.
+    command: Command
+    button: Control
+    page: int ## the number of the page
+    pointer: Place ## where it goes back to
   TurnedPage = object
     ## The page from which the player has gone to the one before or after it.
     isLeft: bool ## The next new page is the one that it was turned to.
@@ -279,6 +288,44 @@ func go(controller: var Controller; screen: Screen; direction: Direction;
   if events.isSome: events.get
   elif next.isSome: @[toMouse(screen.pointAt(next.get))] else: @[]
 
+func toCounter(command: Command): Option[Counter] =
+  ## The commands of L1 and R1 are for the first of two amounts, and those of L2 and R2 for the
+  ## second.
+  case command
+  of previousPageCommand: some(lessOfFirst)
+  of nextPageCommand: some(moreOfFirst)
+  of topCommand: some(lessOfSecond)
+  of bottomCommand: some(moreOfSecond)
+  else: none(Counter)
+
+func findCounter(controller: Controller; screen: Screen; command: Command): Option[Control] =
+  ## The button for less or for more that a command holds down, if one in the same row is selected.
+  result = none(Control)
+  let (counter, selected) = (command.toCounter, controller.findSelected(screen))
+  if counter.isNone or selected.isNone or selected.get.counters.isNone: return
+  let number = selected.get.counters.get[counter.get]
+  for control in screen.controls:
+    if control.number == number: return some(control)
+
+func count(controller: var Controller; screen: Screen; command: Command;
+           button: Control): seq[PlayerEvent] =
+  ## Hold a button for less or for more down, unless another one is.
+  if screen.mouse.buttons != {}: return @[]
+  controller.counting = some(Counting(command: command, button: button, page: screen.page.number,
+                                      pointer: (screen.mouse.x, screen.mouse.y)))
+  let (x, y) = button.middle
+  @[toMouse(MouseState(x: x, y: y)), toMouse(MouseState(x: x, y: y, buttons: {leftButton}))]
+
+func stopCounting(controller: var Controller; screen: Screen; command: Command): seq[PlayerEvent] =
+  ## Let that button go. The pointer goes back to what was selected, if the player is still there.
+  if controller.counting.isNone or controller.counting.get.command != command: return @[]
+  let counting = controller.counting.get
+  controller.counting = none(Counting)
+  result = screen.comeUp(leftButton)
+  if screen.page.number == counting.page and
+      (screen.mouse.x, screen.mouse.y) == counting.button.middle:
+    result.add toMouse(MouseState(x: counting.pointer.x, y: counting.pointer.y))
+
 func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
@@ -320,6 +367,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   let isTyping = screen.typing.isTyping
   let onlyTypes = isTyping and controller.findSelected(screen).isNone
   controller.turned.isLeft = false
+  let counter = controller.findCounter(screen, command)
+  if counter.isSome: return controller.count(screen, command, counter.get)
   case command
   of leftCommand, rightCommand, upCommand, downCommand:
     controller.held = command.toDirection
@@ -349,6 +398,8 @@ func release*(controller: var Controller; screen: Screen;
     @[]
   of actionCommand: screen.comeUp(leftButton)
   of alternateCommand: screen.comeUp(rightButton)
+  of previousPageCommand, nextPageCommand, topCommand, bottomCommand:
+    controller.stopCounting(screen, command)
   else: @[]
 
 func push(stick: StickPosition): float = min(1.0, hypot(stick.x, stick.y))

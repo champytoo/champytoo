@@ -5,7 +5,9 @@ import helpers/suites
 import app/[clickables, controller, navigation, player_input, steering]
 import sim/[clubs, games]
 import sim/teams/lineups
+import sim/transfers/search
 import ui/[areas, controls, display, lettering, page, pictures, typing]
+from ui/search as search_pages import findChange, skillLimitsPage
 from ui/tactics import Tactics, placeTarget, playerTarget, tacticsPage
 
 func follow(screen: var Screen; events: seq[PlayerEvent]) =
@@ -99,8 +101,10 @@ suite "the buttons and the stick":
     check controls.findAt(15, 12) == some(controls[1])
     check controls.findAt(50, 12).isNone
 
-suite "the shoulder buttons":
-  const pointer = MouseState(x: 5, y: 5)
+suite "the shoulder buttons and the triggers":
+  const
+    pointer = MouseState(x: 5, y: 5)
+    counting = [previousPageCommand, nextPageCommand, topCommand, bottomCommand]
   let screen = Screen(mouse: pointer, page: ShownPage(controls: @[
     Control(number: 1, x: 0, y: 0, width: 20, height: 20),
     Control(number: 2, x: 100, y: 200, width: 50, height: 20, turnings: {toNextPage})]))
@@ -121,6 +125,70 @@ suite "the shoulder buttons":
     other = screen
     other.typing.isTyping = true
     check controller.press(other, nextPageCommand).len == 0
+
+  test "hold - or + of two amounts, for who has selected any of these buttons":
+    var controls = @[Control(number: 5, x: 0, y: 40, width: 10, height: 10)]
+    for number in 1 .. 4:
+      controls.add Control(number: number, x: 40 * number, y: 0, width: 10, height: 10,
+                           counters: some([1, 2, 3, 4]))
+    for selected in controls[1 .. ^1]:
+      for i, command in counting:
+        var controller = Controller()
+        let (before, button) = (selected.middle, controls[i + 1].middle)
+        var screen = Screen(mouse: MouseState(x: before.x, y: before.y),
+                            page: ShownPage(controls: controls))
+        screen.mouse = controller.press(screen, command)[^1].mouse
+        check screen.mouse == MouseState(x: button.x, y: button.y, buttons: {leftButton})
+        for other in counting: # The others do nothing in the meantime.
+          if other == command: continue
+          check controller.press(screen, other).len == 0
+          check controller.release(screen, other).len == 0
+        let events = controller.release(screen, command)
+        check events.mapIt((it.mouse.x, it.mouse.y)) == [button, before]
+        check events.allIt(it.mouse.buttons == {})
+        check controller.release(screen, command).len == 0
+
+  test "do what they always do beside these buttons":
+    let controls = @[
+      Control(number: 1, x: 0, y: 0, width: 20, height: 20, counters: some([1, 1, 1, 1])),
+      Control(number: 2, x: 0, y: 40, width: 20, height: 20),
+      Control(number: 3, x: 0, y: 80, width: 20, height: 20)]
+    let screen = Screen(mouse: MouseState(x: 10, y: 50), page: ShownPage(controls: controls))
+    for (command, y) in {topCommand: 10, bottomCommand: 90}:
+      var controller = Controller()
+      check controller.press(screen, command).mapIt(it.mouse) == @[MouseState(x: 10, y: y)]
+      check controller.release(screen, command).len == 0
+
+  test "do not take the player back to a page that they have left while they held - or +":
+    var controller = Controller()
+    var screen = Screen(mouse: pointer, page: ShownPage(number: 1, controls: @[
+      Control(number: 1, x: 0, y: 0, width: 20, height: 20,
+              counters: some([1, 2, 1, 2])),
+      Control(number: 2, x: 40, y: 0, width: 20, height: 20)]))
+    screen.mouse = controller.press(screen, nextPageCommand)[^1].mouse
+    screen.page.number = 2
+    check controller.release(screen, nextPageCommand).mapIt(it.mouse) == @[MouseState(x: 50, y: 10)]
+
+  test "change each limit in a search for skills":
+    var (game, clickables) = (Game(), Clickables())
+    game.clubs.add Club(englishShortName: "Town")
+    let page = skillLimitsPage(readGameFonts().measure, game, ClubId(0), anySkills())
+    for target in page.targets: clickables.add target
+    let controls = clickables.listControls(OpenPages.default)
+    var changed = 0
+    for control in controls:
+      if control.counters.isNone: continue
+      let skill = findChange(control.number).skill
+      for (command, limit, step) in [(previousPageCommand, least, -1), (nextPageCommand, least, 1),
+                                     (topCommand, most, -1), (bottomCommand, most, 1)]:
+        var controller = Controller()
+        let (x, y) = control.middle
+        let mouse = controller.press(Screen(mouse: MouseState(x: x, y: y),
+                                            page: ShownPage(controls: controls)), command)[^1].mouse
+        let there = findChange(controls.findAt(mouse.x, mouse.y).get.number)
+        check (there.skill, there.limit, there.step) == (skill, limit, step)
+      inc changed
+    check changed == 4 * searchedSkills.len
 
 func restAt(controller: Controller; screen: Screen): seq[PlayerEvent] =
   ## What a controller does that forgets it at once.
