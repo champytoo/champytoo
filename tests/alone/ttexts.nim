@@ -1,6 +1,6 @@
 ## Letters, names, news and other languages.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, sets, strutils]
 import helpers/suites
 import io/[comments_file, game_files, hall_of_fame_file, texts, translations]
 import play/matches/match_show
@@ -230,9 +230,21 @@ suite "comments on a match in another language":
   test "stay those of the player's files until somebody has translated some":
     let own = @[CommentLine(number: 600, pause: longPause, goalParts: {PartNumber(0)},
                             text: "Goal for {1} !!|And {2} is beaten")]
-    check readEnglish.readLines == own
+    check readEnglish.readLines.filterIt(it.number == 600) == own
     speak(russian.readTranslations)
-    check readEnglish.readLines == own
+    check readEnglish.readLines.filterIt(it.number == 600) == own
+
+  test "are those of the program for what the player's files have no words for":
+    let (lines, ours) = (readEnglish.readLines, ownCommentary.readComments)
+    check lines.mapIt(it.number).toHashSet == ours.mapIt(it.number).toHashSet
+    for number in [455, 601]:
+      check lines.filterIt(it.number == number) == ours.filterIt(it.number == number)
+
+  test "are those for a plain goal, if the player's files know no other kinds":
+    let lines = readEnglish.readLines
+    for number in [606, 607]:
+      check lines.filterIt(it.number == number).mapIt(it.text) ==
+        @["Goal for {1} !!|And {2} is beaten"]
 
 suite "pages in another language":
   teardown: speak(Translations())

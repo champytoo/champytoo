@@ -12,6 +12,15 @@ import languages
 # --- Names ---
 # How the names of people are written where there is little room.
 
+func shortenSeason*(name: string): string =
+  ## `96/97` for `1996-97`, whatever stands beside it, and all other names as they are. The folders
+  ## of databases and photos cannot be called so.
+  var words = name.split(' ')
+  for word in words.mitems:
+    if word.len == 7 and word[4] == '-' and allCharsInSet(word[0 .. 3] & word[5 .. 6], Digits):
+      word = word[2 .. 3] & "/" & word[5 .. 6]
+  words.join(" ")
+
 type Named* = Player | Manager | ReportedName | Winner | Deal | PastTransfer
 
 func fullName*(person: Named): string =

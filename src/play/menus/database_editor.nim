@@ -444,7 +444,7 @@ proc prepare(editor: Editor; wantsDuplicate: bool): bool =
   if not editor.library.isOnlyOriginal(database): return true
   let answer = editor.display.confirmOrLeave(Message(
     heading: title(), title: tr"Original Database", expectsYes: true,
-    text: tr("<{name}> is your only copy of the original database.", name = database.name) &
+    text: tr("<{name}> is your only copy of the original database.", name = database.shownName) &
           " >" & tr"Do you want to edit a duplicate of it instead ?"))
   answer.isSome and (not answer.get or editor.duplicate)
 
@@ -452,13 +452,13 @@ proc prepare(editor: Editor; wantsDuplicate: bool): bool =
 
 proc save(editor: Editor) =
   ## Keep the changes, unless the player is sure that they do not want them.
-  let (name, folder) = (editor.database.name, editor.database.folder)
-  let files = openOfficial(folder)
+  let database = editor.database
+  let files = openOfficial(database.folder)
   while editor.draft.isChanged:
     if editor.display.confirm(Message(heading: title(), title: tr"Save Changes", expectsYes: true,
         text: tr("New games with the database <{name}> will have your changes. Your saved games " &
-                 "stay as they are.", name = name) & " >" & tr"Save your changes ?")):
-      try: editor.library.keep(name, editor.draft, files, files.readSeason)
+                 "stay as they are.", name = database.shownName) & " >" & tr"Save your changes ?")):
+      try: editor.library.keep(database.name, editor.draft, files, files.readSeason)
       except IOError, OSError: editor.tellNotSaved
     elif editor.display.confirm(Message(heading: title(), isLine: true,
         text: tr"Your changes will be lost forever. Proceed ?")): return
@@ -476,7 +476,7 @@ proc open(editor: Editor): bool =
 proc edit(editor: Editor) =
   ## Let the player change teams, players and managers until they are done.
   while true:
-    editor.display.show(databaseMenu(editor.display.lettering, editor.database.name,
+    editor.display.show(databaseMenu(editor.display.lettering, editor.database.shownName,
                                      toSeq(DatabaseKind).mapIt(it.trName)))
     let number = editor.display.ask
     case number

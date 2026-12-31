@@ -171,17 +171,17 @@ suite "importing game data":
     discard folder.playAlone([inventedFolder, "", noName & "Mine"], importData, typed, everything,
                              yesTarget, doneTarget)
     let again = folder.playAlone([inventedFolder], importData, typed)
-    for words in ["Database already imported: Mine", "Photos already imported: Mine",
-                  "Commentary text already imported"]:
+    for words in ["Database: Mine Already imported", "Photos: Mine Already imported",
+                  "Commentary Already imported"]:
       check again.clicker.findPages(words).len == 1
-    check again.clicker.findPages("ready to import").len == 0
+    check again.clicker.findPages("Ready to import").len == 0
     check not again.clicker.has(everything)
     let source = newFolder()
     copyDir(inventedFolder, source)
     writeFile(source / "ENG_MTCH.TXT", "another one")
     let other = folder.playAlone([source], importData, typed)
     check other.clicker.has(everything)
-    check other.clicker.findPages("Commentary text ready to import").len == 1
+    check other.clicker.findPages("Commentary Ready to import").len == 1
 
   test "asks when the first season is, also if the files are for the usual one":
     let folder = newFolder()
@@ -200,7 +200,7 @@ suite "importing game data":
     let start = folder.playAlone(@[source, "\b\b\b\b1066", "\b\b\b\b2026", ""] & @newGameNames,
       @[importData, typed, everything, doneTarget, yesTarget, doneTarget, doneTarget] &
         @newGameClicks)
-    check start.clicker.findPages("Database ready to import: 02/03 (modified)").len > 0
+    check start.clicker.findPages("Database: 02/03 (modified) Ready to import").len > 0
     check start.clicker.findPages("The files seem to be for 2002").len > 0
     check start.clicker.findPages("any year from 1995 to 2090").len == 1
     check start.clicker.findPages("Moved Clubs").len == 1
@@ -211,7 +211,7 @@ suite "importing game data":
       DatabaseSeason(first: 2026, inFiles: 2002)
     # It is known again, although some clubs were moved.
     let again = folder.playAlone([source], importData, typed, doneTarget)
-    check again.clicker.findPages("Database already imported: 26/27").len == 1
+    check again.clicker.findPages("Database: 26/27 Already imported").len == 1
 
   test "says so if a database is damaged, and brings the rest":
     let (folder, source) = (newFolder(), newFolder())
@@ -267,7 +267,7 @@ suite "importing game data":
     let start = folder.playAlone([source, "", noName & "Mine"], importData, typed,
                                  firstPickTarget + 1, everything, yesTarget, doneTarget)
     check start.clicker.findPages("game.zip ZIP file").len == 1
-    check start.clicker.findPages("Database ready to import").len == 1
+    check start.clicker.findPages("Database: 97/98 (modified) Ready to import").len == 1
     let library = newGameStore(folder).library
     let imported = library.open(library.listDatabases[0].folder)
     for file in @databaseFiles & commentaryFile:
@@ -320,7 +320,7 @@ suite "the photos of the versions before":
     let (folder, source) = (newFolder(), newOlderFolder())
     let start = folder.playAlone([source, noName & "Older"], importData, typed, everything,
                                  doneTarget)
-    check start.clicker.findPages("Photos ready to import").len > 0
+    check start.clicker.findPages("Photos Ready to import").len > 0
     check start.display.photos.current.startsWith("stadpic") # from now on, not that of the program
     let photos = newGameStore(folder).library.listPhotos
     check photos.mapIt(it.name) == ["Older"]
@@ -329,7 +329,7 @@ suite "the photos of the versions before":
       check Club(englishShortName: club).groundPhotos.anyIt(
         start.display.photos.has(Photo(file: it)))
     let again = folder.playAlone([source], importData, typed)
-    check again.clicker.findPages("Photos already imported: Older").len == 1
+    check again.clicker.findPages("Photos: Older Already imported").len == 1
 
 suite "several collections of photos":
   test "can be changed at any time":
@@ -384,7 +384,7 @@ suite "the page about the imported data":
     let seen = folder.play(@toPage & @[firstPickTarget, doneTarget, firstPickTarget + 1,
                                        doneTarget, firstPickTarget + 2]).clicker
     let teams = openInvented().files[teamRecords].len
-    check seen.findPages("Database: 1997-98").len > 0
+    check seen.findPages("Database: 97/98").len > 0
     check seen.findPages("Photos: Mine").len > 0
     check seen.findPages("It has " & $teams & " teams").len == 1
     check seen.findPages("It has the English, Italian, Spanish, German, French, Scottish, Dutch, " &

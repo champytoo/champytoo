@@ -6,6 +6,8 @@ GitHub.
 ## Unreleased
 
 - Game data and saved games can be imported from ZIP files and ISO files.
+- The commentary of the 95/96, 96/97 and 97/98 v2.81 versions can be imported.
+- Everything you import shows which version it comes from.
 
 ## 0.9.1 (2026-12-31)
 

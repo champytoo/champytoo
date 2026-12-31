@@ -52,13 +52,13 @@ const
   ownGoalHigh = 551
   mixUp = 552
 
-  plainGoal = 600
+  plainGoal* = 600
   cleanGoal = 601
   touchedGoal = 602
   goalByPenalty = 604
   ownGoal = 605
-  stunningGoal = 606
-  emphaticGoal = 607
+  stunningGoal* = 606 ## was a plain one before 97/98, and so was the next
+  emphaticGoal* = 607
   goalComments* = plainGoal .. emphaticGoal
   missFirst = 700
   penaltyMissedWide = 710

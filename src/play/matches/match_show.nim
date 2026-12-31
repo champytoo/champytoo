@@ -1,6 +1,6 @@
 ## Show a match while it is played: what happens, and the comments on it, as fast as wanted.
 
-import std/[options, sequtils, strutils, times]
+import std/[options, sequtils, sets, strutils, sugar, times]
 import ../../io/[comments_file, game_files]
 import ../../sim/matches/[contests, course, matches]
 import ../../ui/[comments, display, languages, page_parts, running_match]
@@ -21,11 +21,18 @@ proc translateOwnLines(): seq[CommentLine] =
 
 proc readLines*(official: ReadOfficial): seq[CommentLine] =
   ## The comments in the files of the game. Those are English, so another language has the program's
-  ## own ones, if somebody has translated them.
+  ## own ones, if somebody has translated them. These also say what the files have no words for: the
+  ## versions before 97/98 did not tell as much. What 97/98 calls a stunning or emphatic goal was a
+  ## plain one for them.
   if isTranslated():
     let translated = translateOwnLines()
     if translated != ownLines: return translated
-  official(commentaryFile).readComments
+  result = official(commentaryFile).readComments
+  let goals = result.filterIt(it.number == plainGoal)
+  for number in stunningGoal .. emphaticGoal:
+    if result.allIt(it.number != number): result.add goals.mapIt(it.dup(number = number))
+  let known = result.mapIt(it.number).toHashSet
+  result.add ownLines.filterIt(it.number notin known)
 
 # --- Match show ---
 # The match goes the same way when nobody watches, unless `changesMatch` is set.

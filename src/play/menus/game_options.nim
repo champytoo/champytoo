@@ -3,7 +3,7 @@
 
 import std/[options, os, sequtils, setutils, strutils, times]
 import ../../sim/games
-import ../../ui/[controls, display, input_help, languages, page_parts]
+import ../../ui/[controls, display, input_help, languages, names, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
 import data_import, menus
@@ -27,9 +27,9 @@ proc choosePhotos(display: Display; store: GameStore) =
   display.visit:
     while true:
       let photos = store.library.listPhotos
-      let current = store.findPhotos
-      let row = display.pick(photosView(photos.mapIt(it.name),
-                                        photos.filterIt(it.folder == current).mapIt(it.name).join,
+      let folder = store.findPhotos
+      let current = photos.filterIt(it.folder == folder).mapIt(it.shownName).join
+      let row = display.pick(photosView(photos.mapIt(it.shownName), current,
                                         fades = screenFades in preferences))
       if row.isNone: break
       if row.get == photos.len: preferences.toggle {screenFades}
@@ -65,7 +65,8 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
                            choices: if isInGame: game.choices else: display.settings.choices,
-                           photos: store.findPhotos.lastPathPart, window: display.window)
+                           photos: store.findPhotos.lastPathPart.shortenSeason,
+                           window: display.window)
     display.show(optionsPage(display.lettering, game, section, view))
     var number = none(int)
     while number.isNone and display.window.fillsScreen == view.window.fillsScreen:

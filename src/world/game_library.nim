@@ -10,7 +10,7 @@ import ../sim/start/entries
 
 type
   DataKind* = enum
-    databaseData = "Database", photoData = "Photos", commentData = "Commentary Text"
+    databaseData = "Database", photoData = "Photos", commentData = "Commentary"
     soundData = "Sounds"
   FoundData* = array[DataKind, string] ## the folder of each, or ""
 
@@ -23,7 +23,7 @@ proc has(folder: string; kind: DataKind): bool =
   of databaseData: files.missingFiles.len == 0
   of photoData:
     [usualPhotoStart, olderPhotoStart].anyIt(files.findNames(it, photoEnding).len > 0)
-  of commentData: files.findPath(commentaryFile).isSome
+  of commentData: files.findCommentary.isSome
   of soundData: folder.openRecordings.hasNoises or folder.openRecordings.hasSpeeches
 
 proc isAboveHome(folder: string): bool =
@@ -80,35 +80,44 @@ proc findPhotoFiles(folder: string): Table[string, string] =
 # The files of Championship Manager itself, so that nobody has to give them a name.
 
 const
-  knownDatabases = {
-    0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
-    0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xE52F407F602C368A'u64: "1997-98 v2.81",
-    0xC50DC722906E7548'u64: "1997-98"}
-    ## by the checksum of the teams, players and managers together. That of v2.81 has a second one,
-    ## as an import moves two of its clubs. The last one is that of v2.93.
-  knownPhotos = {0x3302BA1B6A2F980A'u64: "1997-98", 0x0D1EBA25673C41B1'u64: "1996-97",
-                 0xAF7FCF1E23E32313'u64: "1995-96"}
-    ## by that of the first one of these which is there
+  knownNames: array[DataKind, seq[(uint64, string)]] = [
+    @{0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
+      0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xE52F407F602C368A'u64: "1997-98 v2.81",
+      0xC50DC722906E7548'u64: "1997-98"},
+    @{0xAF7FCF1E23E32313'u64: "1995-96", 0x0D1EBA25673C41B1'u64: "1996-97",
+      0x3302BA1B6A2F980A'u64: "1997-98"},
+    @{0x6EA818C8AE04ABCA'u64: "1995-96", 0x1E28D1141B80EBF0'u64: "1996-97",
+      0x19FD3964D4D809ED'u64: "1997-98"},
+    @{0xFD2813731A3020DF'u64: "1995-96 & 1996-97"}]
+    ## by the checksum of what tells them from others. The database of v2.81 has a second one, as an
+    ## import moves two of its clubs. Those without a version are from v2.93, but v2.81 has the same
+    ## photos and comments.
   tellingPhotos = ["gen_1.pcx", "middlesb.pcx"]
     ## The photos of 95/96 and 96/97 are the same, but for the ground of Middlesbrough.
 
-proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
-  ## What a database is called, or if there is none, a collection of photos; none if it is not from
-  ## Championship Manager itself.
-  var (contents, names) = ("", @knownDatabases)
-  if databaseData in kinds:
-    let read = openOfficial(found[databaseData])
-    for file in databaseFiles: contents.add read(file)
-  else:
-    let photos = found[photoData].findPhotoFiles
+proc readTelling(kind: DataKind; folder: string): string =
+  ## Enough to know something by: all of the teams, players and managers, but only one photo.
+  case kind
+  of databaseData: databaseFiles.mapIt(openOfficial(folder)(it)).join
+  of photoData:
+    let photos = folder.findPhotoFiles
     let telling = tellingPhotos.filterIt(it in photos)
-    if telling.len > 0:
-      contents = photos[telling[0]].parentDir.openGameFiles.readIfPossible(telling[0])
-    names = @knownPhotos
-  let sum = contents.checksum
-  for (known, name) in names:
+    if telling.len == 0: ""
+    else: photos[telling[0]].parentDir.openGameFiles.readIfPossible(telling[0])
+  of commentData: openOfficial(folder)(commentaryFile)
+  of soundData: sound_files.readTelling(folder)
+
+proc findKnownName*(kind: DataKind; folder: string): Option[string] =
+  ## What something in a folder is called; none if it is not from Championship Manager itself.
+  let sum = kind.readTelling(folder).checksum
+  for (known, name) in knownNames[kind]:
     if known == sum: return some(name)
   none(string)
+
+proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
+  ## The same for the first one of several kinds, such as a database with photos.
+  result = none(string)
+  for kind in kinds: return kind.findKnownName(found[kind])
 
 # --- Library ---
 # The program's own folder for all this:
@@ -225,16 +234,13 @@ proc listFiles(entry: LibraryEntry): seq[string] =
   ## Where the files of this kind are. A folder can have others too, if players put them there
   ## themselves.
   let folder = entry.found.folder
-  proc find(names: varargs[string]): seq[string] =
-    let files = openGameFiles(folder)
-    result = @[]
-    for name in names:
-      let path = files.findPath(name)
-      if path.isSome: result.add path.get
+  let files = openGameFiles(folder)
   case entry.kind
-  of databaseData: find(concat(@databaseFiles, @olderPlayerFiles, @furtherFiles, @[seasonFile]))
+  of databaseData:
+    concat(@databaseFiles, @olderPlayerFiles, @furtherFiles, @[seasonFile])
+      .mapIt(files.findPath(it)).filterIt(it.isSome).mapIt(it.get)
   of photoData: toSeq(folder.findPhotoFiles.values)
-  of commentData: find(commentaryFile)
+  of commentData: (if files.findCommentary.isSome: @[files.findCommentary.get] else: @[])
   of soundData: folder.listRecordings
 
 template bring(library: Library; target: string; newFolder, fill: untyped) =
@@ -265,9 +271,7 @@ proc duplicate*(library: Library; database: Collection; name: string): Collectio
 
 proc findKnownName*(database: Collection): Option[string] =
   ## The same for a database that was brought in.
-  var found = default(FoundData)
-  found[databaseData] = database.folder
-  found.findKnownName({databaseData})
+  databaseData.findKnownName(database.folder)
 
 proc isOnlyOriginal*(library: Library; database: Collection): bool =
   ## Is it a database of Championship Manager itself that nobody has changed, and are all others
@@ -313,6 +317,13 @@ proc hasComments*(library: Library; source: string): bool =
   let copied = library.folderOf(commentData)
   copied.has(commentData) and
     openOfficial(copied)(commentaryFile) == openOfficial(source)(commentaryFile)
+
+proc hasNewerComments*(library: Library; source: string): bool =
+  ## Are the comments that were brought in those of a later version of Championship Manager?
+  let ours = library.find(commentData)
+  if ours == "": return false
+  let (here, there) = (commentData.findKnownName(ours), commentData.findKnownName(source))
+  here.isSome and there.isSome and here.get > there.get
 
 proc bringSounds*(library: Library; source: string) =
   library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder)

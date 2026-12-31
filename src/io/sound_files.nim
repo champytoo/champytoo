@@ -221,6 +221,11 @@ proc listRecordings*(folder: string): seq[string] =
     let inner = folder.findInner(name)
     if inner != "": result.add toSeq(walkDirRec(inner))
 
+proc readTelling*(folder: string): string =
+  ## What tells these recordings from others, also in a copy, where the voices are packed.
+  let recordings = folder.openRecordings
+  openGameFiles(folder).readIfPossible(listFile) & recordings.noises.join
+
 proc isCopied*(source, copy: string): bool =
   ## Is all that can be heard in a folder in this copy of one? Voices are told by their names, as
   ## packing changes them a little.

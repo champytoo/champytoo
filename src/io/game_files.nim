@@ -47,6 +47,7 @@ const
   (teamFile*, playerFile*, managerFile*) = ("tmdata.db1", "players.db1", "mgdata.db1")
   databaseFiles* = [teamFile, playerFile, managerFile]
   commentaryFile* = "eng_mtch.txt"
+  olderCommentaryFile = "mtchdsc1.txt" ## in the versions before 2.93
   ownCommentary* = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
   (extraNamesFile*, oldHallFile*) = ("exnmes.txt", "hiscores.bin")
@@ -75,6 +76,11 @@ func hasOlderPlayers(files: GameFiles): bool =
   files.findPath(playerFile).isNone and
     olderPlayerFiles.allIt(files.findPath(it).isSome)
 
+func findCommentary*(files: GameFiles): Option[string] =
+  ## Where the comments on matches are.
+  result = files.findPath(commentaryFile)
+  if result.isNone: result = files.findPath(olderCommentaryFile)
+
 func missingFiles*(files: GameFiles): seq[string] =
   ## What a folder lacks for a new game: the teams, the players or the managers.
   result = databaseFiles.filterIt(files.findPath(it).isNone)
@@ -92,7 +98,7 @@ proc openOfficial*(folder: string): ReadOfficial =
   let files = openGameFiles(folder)
   func pathOf(name: string): string = files.findPath(name).get
   result = proc (name: string): string {.gcsafe.} =
-    let path = files.findPath(name)
+    let path = if name == commentaryFile: files.findCommentary else: files.findPath(name)
     if path.isSome: return path.get.readPart(name)
     if name == playerFile and files.hasOlderPlayers:
       let parts = olderPlayerFiles.mapIt(pathOf(it).readPart(name))

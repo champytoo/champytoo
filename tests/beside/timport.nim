@@ -168,6 +168,15 @@ suite "the files of the original":
     let found = gameFolder.findData
     for kinds in [{databaseData}, {photoData}, {databaseData, photoData}]:
       check found.findKnownName(kinds) == some("1997-98")
+    check commentData.findKnownName(gameFolder) == some("1997-98")
+
+  test "have the same comments as v2.81, where the file has another name":
+    let (folder, older) = (newFolder(), newFolder())
+    writeFile(older / "MTCHDSC1.TXT", readFile(gameFolder / commentaryFile))
+    let library = newGameStore(folder).library
+    library.bringComments(older)
+    check library.hasComments(gameFolder) and library.hasComments(older)
+    check not library.hasNewerComments(older)
 
   test "are imported without a question about the first season":
     let folder = newFolder()
@@ -175,7 +184,7 @@ suite "the files of the original":
     let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [gameFolder], clicks,
                                          gameFolder = "").clicker
     check clicker.findPages("In which year does the first season begin").len == 0
-    check clicker.findPages("Database ready to import: Official 97/98").len == 1
+    check clicker.findPages("Database: Official 97/98 Ready to import").len == 1
     let library = newGameStore(folder).library
     for collections in [library.listDatabases, library.listPhotos]:
       check collections.mapIt(it.name) == @["Official 1997-98"]
