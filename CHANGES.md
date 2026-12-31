@@ -3,7 +3,7 @@
 What is new in each release. When a version is released, its part of this page becomes the text of the release on
 GitHub.
 
-## Unreleased
+## 0.9.2 (2026-12-31)
 
 - Game data and saved games can be imported from ZIP files and ISO files.
 - The commentary of the 95/96, 96/97 and 97/98 v2.81 versions can be imported.
