@@ -21,11 +21,14 @@ Your saved games stay when you replace an older version.
   "Open Anyway".
 - **Windows** (10 or later): the `.zip`. Unpack it and start `ChampyToo.exe`. If Windows warns you, press "More info"
   and "Run anyway".
-- **Linux and Steam Deck**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with
-  an ARM processor. Before you start it the first time, right-click it, open its properties, and tick the box that lets
-  it run as a program. `chmod +x` does the same.
-- **Android** (8 or later, with a 64-bit ARM processor): the `.apk`. Open it on the device. Android first asks you to
-  allow the app that you open it with, such as your browser, to install others.
+- **Steam Deck**: the `.AppImage` with `x86_64` in its name. In Desktop Mode, right-click it, open its properties, and
+  tick the box that lets it run as a program. Then right-click it again and choose "Add to Steam". From then on it is in
+  your library as a non-Steam game, also in Gaming Mode.
+- **Linux**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with an ARM
+  processor. Before you start it the first time, right-click it, open its properties, and tick the box that lets it run
+  as a program. `chmod +x` does the same.
+- **Android** (8 or later): the `.apk`. Open it on the device. Android first asks you to allow the app that you open it
+  with, such as your browser, to install others.
 """
 
 version = sys.argv[1]
