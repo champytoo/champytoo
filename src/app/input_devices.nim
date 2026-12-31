@@ -118,11 +118,16 @@ func toPlayerEvents(text: string): seq[PlayerEvent] =
   for letter in text.runes:
     if letter.isTypeable: result.add toKey(letter.code)
 
-proc changeButton(devices: var InputDevices; event: MouseButtonEvent; isDown: bool) =
-  ## Remember that a mouse button went down or came up.
+proc toPlayerEvents(devices: var InputDevices; event: MouseButtonEvent): seq[PlayerEvent] =
+  ## What a button of the mouse does when it goes down or comes up. Many have one on the side to go
+  ## back.
+  devices.moveMouse(event.x, event.y)
+  devices.trust = isMoved
   let button = event.button.toButton
-  if button.isNone: return
-  if isDown: devices.mouse.buttons.incl button.get else: devices.mouse.buttons.excl button.get
+  if button.isSome:
+    if event.down: devices.mouse.buttons.incl button.get else: devices.mouse.buttons.excl button.get
+  result = @[toMouse(devices.mouse)]
+  if event.down and event.button == BUTTON_X1: result.add toKey(backKey)
 
 func toCommand(number: uint8): Option[Command] =
   case number
@@ -289,11 +294,7 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
   of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
     if devices.followMouse(event.motion.x, event.motion.y): result.add toMouse(devices.mouse)
-  of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
-    devices.moveMouse(event.button.x, event.button.y)
-    devices.trust = isMoved
-    devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
-    result.add toMouse(devices.mouse)
+  of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP: result = devices.toPlayerEvents(event.button)
   of EVENT_MOUSE_WHEEL: result.add event.wheel.toPlayerEvent
   of fingerChanges: result = devices.followFinger(event).toSeq
   of EVENT_GAMEPAD_ADDED:

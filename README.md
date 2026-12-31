@@ -14,7 +14,7 @@ extensible by the fans.
 - Almost 100 bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
 - Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
   shader and customized fonts.
-- Deeply integrated support for controller, keyboard, and touch input.
+- Deeply integrated support for controller, keyboard, and touch input, as well as expanded mouse controls.
 - Support for any season and feature of CM2, including commentary and the editor. You can import your saves from any CM2
   version.
 - More content: play with extra commentary from the original game that was never used, or play with more players

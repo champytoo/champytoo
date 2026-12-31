@@ -285,6 +285,14 @@ suite "the window":
     check events.len == 1 and events[0].kind == keyEvent and events[0].code == backKey.code
     check window[].state.device == touchDevice
 
+  test "the button of a mouse to go back does that once, and clicks on nothing":
+    for change in [EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP]:
+      pushButton(change, BUTTON_X1, 300, 300)
+    let events = window[].nextEvents
+    check events.filterIt(it.kind == keyEvent).mapIt(it.code) == [backKey.code]
+    check events.filterIt(it.kind == mouseEvent).allIt(it.mouse.buttons == {})
+    check window[].state.device == mouseDevice
+
   test "Select changes the speed when it comes up, unless it was held with Start to quit":
     pushGamepadButton(GAMEPAD_BUTTON_BACK, isDown = true)
     check window[].nextEvents.len == 0

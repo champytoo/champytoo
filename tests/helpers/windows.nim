@@ -66,6 +66,7 @@ proc pushButton*(kind: EventType; button: uint8; x, y: float) =
   var event: Event
   event.`type` = kind
   event.button.button = button
+  event.button.down = kind == EVENT_MOUSE_BUTTON_DOWN
   event.button.windowID = onlyWindow()
   event.button.x = x
   event.button.y = y
