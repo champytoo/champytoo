@@ -366,8 +366,9 @@ Debian, change the checksum of its image and the day of its packages together, i
 
 1. Raise the version in `champytoo.nimble`. Put it, with today's date and the address of its page, into `<releases>` of
    `tools/packages/io.github.champytoo.champytoo.metainfo.xml` too.
-2. Describe in [CHANGES.md](../CHANGES.md) what this release changes for players. Nothing else goes there, and nobody
-   needs to touch it between releases. Its part about a version becomes the text of the release on GitHub, and
+2. Describe in [CHANGES.md](../CHANGES.md) what this release changes for players. Nothing else goes there. Changes since
+   the last release may already be under "Unreleased". Replace that heading with the version and today's date, such as
+   `## 0.9.1 (2027-01-31)`. Its part about a version becomes the text of the release on GitHub, and
    `tools/packages/notes.py` adds how to install the game. `git log v0.9.0..` lists all changes since a version.
 3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/record/keep_saves.nim 0.9`,
    with the version. Then let `tests/alone/toldersaves.nim` open it too.

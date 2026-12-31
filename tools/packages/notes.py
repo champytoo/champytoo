@@ -30,9 +30,10 @@ Your saved games stay when you replace an older version.
 
 version = sys.argv[1]
 changes = (Path(__file__).parents[2] / "CHANGES.md").read_text(encoding="utf-8")
-found = re.search(rf"^## {re.escape(version)}\n(.*?)(?=^## |\Z)", changes, re.MULTILINE | re.DOTALL)
+heading = rf"^## {re.escape(version)} \(\d{{4}}-\d\d-\d\d\)\n"
+found = re.search(heading + r"(.*?)(?=^## |\Z)", changes, re.MULTILINE | re.DOTALL)
 if not found:
-    sys.exit(f"CHANGES.md says nothing about {version}")
+    sys.exit(f"CHANGES.md has no part about {version}, with its date in the heading: ## {version} (YYYY-MM-DD)")
 text = re.sub(r"(?<=\S)\n *(?=[^\s#|-])", " ", found[1].strip() + "\n" + INSTALLATION.rstrip())
 documents = f"https://github.com/champytoo/champytoo/blob/v{version}/"
 print(re.sub(r"\]\((?!https?:)", f"]({documents}", text))

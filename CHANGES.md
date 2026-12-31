@@ -7,6 +7,6 @@ GitHub.
 
 - The "4" in small texts, such as those in the blue boxes of Game Options, is less lopsided.
 
-## 0.9.0
+## 0.9.0 (2026-12-31)
 
 - This is the initial public release.
