@@ -377,7 +377,19 @@ MEDIUM_DRAWINGS = {'a': '''
 ..#.#..
 ..#.#..
 .#...#.
-#.....#'''}
+#.....#''', '4': '''
+.....#.
+....##.
+...#.#.
+...#.#.
+..#..#.
+..#..#.
+.#...#.
+.#...#.
+#######
+.....#.
+.....#.
+.....#.'''}
 # The same in Cyrillic and Greek.
 for letter, alike in {'a': 'а', 'c': 'с', 'e': 'е', 'x': 'х', 'C': 'С', 'O': 'ОΟ'}.items():
     MEDIUM_DRAWINGS.update(dict.fromkeys(alike, MEDIUM_DRAWINGS[letter]))

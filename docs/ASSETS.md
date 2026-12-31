@@ -74,12 +74,13 @@ and of `large.bdf` and the "t" of `small.bdf` are one pixel wider than the origi
 the "6" and the "9" of `tiny.bdf` and `small.bdf` the hook is as round as the bowl, and leaves it without a corner. The
 "C", "G", "O", "Q", "c", "h" and "n" of `medium.bdf` and the "b", "c", "d", "e", "g", "h", "m", "n", "o", "p", "q" and
 "u" of `large.bdf` are rounder than the original's, and the "u" of `small.bdf` has no step at the bottom. The leg of the
-"R" of `medium.bdf` is straight, as the original's looked wavy. The "C", "G", "O", "Q", "c" and "e" of `title.bdf` are
-rounder than the original's too, and its "s" has no thin points at its ends, of which the upper one is round. Its "c" is
-as open as its "C". Its "G" has a stroke that goes inward, as in the smaller fonts, which the original's does not have.
-Its stem is one pixel thinner below that. Its "t" has the stem in the middle of the stroke across it, as in the
-original. The nub of its "1" is three pixels high, and two in the original. In the letters of `title.bdf` with a stem
-and a curve, such as "m" and "p", there was a hole of one pixel at the top or the bottom, which is filled now.
+"R" of `medium.bdf` is straight, as the original's looked wavy. Its "4" has a pointed top, and the bar is one row higher
+than in Wine's, as in the original. The "C", "G", "O", "Q", "c" and "e" of `title.bdf` are rounder than the original's
+too, and its "s" has no thin points at its ends, of which the upper one is round. Its "c" is as open as its "C". Its "G"
+has a stroke that goes inward, as in the smaller fonts, which the original's does not have. Its stem is one pixel
+thinner below that. Its "t" has the stem in the middle of the stroke across it, as in the original. The nub of its "1"
+is three pixels high, and two in the original. In the letters of `title.bdf` with a stem and a curve, such as "m" and
+"p", there was a hole of one pixel at the top or the bottom, which is filled now.
 
 **In four of the fonts the program puts one more pixel between some letters**, such as the "y" and "w" of "Haywood",
 because their slanted strokes would touch. The original does not do that. `lettersWithGaps` in `src/io/fonts.nim` has
