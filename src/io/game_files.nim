@@ -56,6 +56,8 @@ const
     ## of a database, which can do without them
   pitchFile* = "pitch.gfx" ## a picture
   photoEnding* = ".pcx"
+  (usualPhotoStart*, olderPhotoStart*) = ("gen_", "stadpic")
+    ## of the photos that can be behind any page, and of those in the versions before
   noCareers = "\0\0" ## how many there are
 
 func standIn(name: string): Option[string] =

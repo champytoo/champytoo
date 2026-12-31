@@ -340,8 +340,8 @@ suite "the photos behind the pages":
     photos.areFixed = false
 
   test "are of national teams in the summer of a tournament":
-    for (year, month, day, series) in [(1998, 6, 1, "INT_"), (1998, 7, 15, "INT_"),
-                                       (1998, 7, 16, "GEN_"), (1997, 6, 20, "GEN_"),
-                                       (1998, 5, 31, "GEN_")]:
+    for (year, month, day, series) in [(1998, 6, 1, "int_"), (1998, 7, 15, "int_"),
+                                       (1998, 7, 16, "gen_"), (1997, 6, 20, "gen_"),
+                                       (1998, 5, 31, "gen_")]:
       photos.choose(anyPhoto, some(Date(year: year, month: month, day: day)))
       check photos.current.startsWith(series)

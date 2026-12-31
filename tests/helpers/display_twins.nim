@@ -170,6 +170,9 @@ proc dropInput*(twin: Twin) =
   twin.window.hands.wait(some(DurationZero))
   while twin.window.hands.hasMoved: twin.window.hands.moveOn
 
+func currentPhoto(twin: Twin): string = string(twin.computer.memory.keepPhoto).toLowerAscii
+  ## The file behind the original's pages, in small letters as ChampyToo writes it.
+
 proc knowState*(twin: Twin) =
   ## Tell ChampyToo's display what the game would tell it.
   let memory = twin.computer.memory
@@ -177,7 +180,7 @@ proc knowState*(twin: Twin) =
   twin.window.openPages = [clubPages: int(counts[3]), playerPages: int(counts[2]),
                            managerPages: int(counts[1])]
   twin.window.photos.areFixed = memory.read(photoStaysAt, uint8) != 0
-  twin.window.photos.current = string(memory.keepPhoto)
+  twin.window.photos.current = twin.currentPhoto
   twin.window.photos.chance = memory.readRandom
 
 proc takePhoto*(twin: Twin) =
@@ -186,7 +189,7 @@ proc takePhoto*(twin: Twin) =
   ## of the original, if that is right but for this.
   let photos = twin.window.photos
   let chosen = photos.current
-  photos.current = string(twin.computer.memory.keepPhoto)
+  photos.current = twin.currentPhoto
   photos.loaded = ""
   let clean = photos.load.picture.pixels
   photos.current = chosen
@@ -250,9 +253,9 @@ template showBoth(twin: Twin; hostShow, windowShow: untyped) =
   hostShow
   twin.takePhoto
   windowShow
-  let photo = string(twin.computer.memory.keepPhoto)
-  expect(cmpIgnoreCase(photo, twin.window.photos.current) == 0, "has the photo ",
-         twin.window.photos.current, ", not ", photo)
+  let photo = twin.currentPhoto
+  expect(twin.window.photos.current == photo, "has the photo ", twin.window.photos.current,
+         ", not ", photo)
 
 proc askInVain(twin: Twin) =
   ## Let ChampyToo's display do what it can while a button is still held.

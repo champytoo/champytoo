@@ -118,6 +118,23 @@ proc newPhotosWith(file, contents: string): Photos =
   result = newPhotos(openGameFiles(folder), Random())
   result.choose(Photo(file: photoFile))
 
+suite "photos of any version":
+  proc newFolderWith(photos: openArray[string]): string =
+    result = newFolder()
+    for photo in photos: writeFile(result / photo & ".pcx", toPcx(1, 1, "\1"))
+
+  test "are behind the pages at once, and behind any that wants none of its own":
+    let photos = newPhotos(openGameFiles(newFolder()), Random())
+    for (series, count) in {"stadpic": 5, "gen_": 48}:
+      let names = toSeq(1 .. count).mapIt(series & $it) & "arsenal"
+      photos.useFiles(openGameFiles(newFolderWith(names)))
+      check photos.current.startsWith(series)
+      photos.choose(Photo(file: "arsenal.pcx"))
+      photos.choose(Photo(file: "bobby.pcx")) # which is not there
+      check photos.current == "arsenal.pcx"
+      photos.choose(anyPhoto)
+      check photos.current.startsWith(series)
+
 suite "damaged photos":
   let own = newPhotos(openGameFiles(newFolder()), Random()).load
 

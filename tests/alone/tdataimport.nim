@@ -4,9 +4,9 @@ import std/[options, os, sequtils, strutils]
 import helpers/[folders, invented_worlds, own_games, suites]
 import app/[photos, window_display]
 import io/[databases, game_files, official_databases]
-import sim/games
+import sim/[clubs, games]
 import sim/start/[entries, team_intake]
-import ui/[display, game_options, list_pages, menus, messages, page, page_parts]
+import ui/[display, game_options, list_pages, menus, messages, page, page_parts, pictures]
 import world/[database_drafts, game_store]
 
 # --- Made up mistakes ---
@@ -287,6 +287,30 @@ suite "several databases":
   test "are not asked about if there is only one":
     let start = newFolderWith("2030").playAlone(newGameNames, newGameClicks)
     check start.clicker.findPages("Choose a Database").len == 0
+
+suite "the photos of the versions before":
+  proc newOlderFolder(): string =
+    ## A folder with such photos, which have other names and are in two places.
+    result = newFolder()
+    createDir(result / "STADPICS")
+    for name in ["STADPIC1", "STADPIC2", "STADPIC3", "STADPIC4", "STADPIC5", "SPURS",
+                 "STADPICS/ARSENAL", "STADPICS/WEST_HA2"]:
+      copyFile(inventedFolder / "GEN_1.PCX", result / name & ".PCX")
+
+  test "are imported with those of the grounds, under the names that pages look for":
+    let (folder, source) = (newFolder(), newOlderFolder())
+    let start = folder.playAlone([source, noName & "Older"], importData, typed, everything,
+                                 doneTarget)
+    check start.clicker.findPages("Photos ready to import").len > 0
+    check start.display.photos.current.startsWith("stadpic") # from now on, not that of the program
+    let photos = newGameStore(folder).library.listPhotos
+    check photos.mapIt(it.name) == ["Older"]
+    check photos[0].countPhotos == 8
+    for club in ["Arsenal", "Tottenham", "West Ham"]:
+      check Club(englishShortName: club).groundPhotos.anyIt(
+        start.display.photos.has(Photo(file: it)))
+    let again = folder.playAlone([source], importData, typed)
+    check again.clicker.findPages("Photos already imported: Older").len == 1
 
 suite "several collections of photos":
   test "can be changed at any time":

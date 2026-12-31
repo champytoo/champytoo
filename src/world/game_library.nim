@@ -2,7 +2,7 @@
 ## comments on matches, and sounds. All of it is copied, so that it does not matter what becomes of
 ## the folders that it came from.
 
-import std/[algorithm, options, os, sequtils, strutils]
+import std/[algorithm, options, os, sequtils, strutils, tables]
 import ../io/[databases, game_files, sealed_files, sound_files]
 import ../sim/start/entries
 
@@ -14,15 +14,15 @@ type
     soundData = "Sounds"
   FoundData* = array[DataKind, string] ## the folder of each, or ""
 
-const
-  usualPhotoStart = "gen_" ## of those that can be behind any page
-  (mostFolders, mostDepth) = (300, 3) ## to look into, so that it does not take long
+const (mostFolders, mostDepth) = (300, 3)
+  ## to look into, so that it does not take long
 
 proc has(folder: string; kind: DataKind): bool =
   let files = openGameFiles(folder)
   case kind
   of databaseData: files.missingFiles.len == 0
-  of photoData: files.findNames(usualPhotoStart, photoEnding).len > 0
+  of photoData:
+    [usualPhotoStart, olderPhotoStart].anyIt(files.findNames(it, photoEnding).len > 0)
   of commentData: files.findPath(commentaryFile).isSome
   of soundData: folder.openRecordings.hasNoises or folder.openRecordings.hasSpeeches
 
@@ -60,6 +60,22 @@ proc findMissing*(folder: string): seq[string] =
     let missing = openGameFiles(current).missingFiles
     if missing.len in 1 ..< databaseFiles.len: return missing
 
+# --- Photos ---
+
+const
+  groundFolder = "stadpics" ## where 95/96 and 96/97 have the photos of the grounds
+  newerNames = {"spurs.pcx": "tottenha.pcx", "west_ha2.pcx": "west_ham.pcx"}.toTable
+    ## what 97/98 calls the photos of two grounds. The pages look for these names.
+
+proc findPhotoFiles(folder: string): Table[string, string] =
+  ## Where all photos of a folder and the picture of the pitch are, by their names in the library.
+  result = initTable[string, string]()
+  let grounds = folder.listFolders.filterIt(cmpIgnoreCase(it.lastPathPart, groundFolder) == 0)
+  for place in folder & grounds:
+    let files = openGameFiles(place)
+    for file in files.findNames("", photoEnding) & files.findNames(pitchFile, ""):
+      discard result.hasKeyOrPut(newerNames.getOrDefault(file, file), files.findPath(file).get)
+
 # --- Known files ---
 # The files of Championship Manager itself, so that nobody has to give them a name.
 
@@ -70,8 +86,11 @@ const
     0xC50DC722906E7548'u64: "1997-98"}
     ## by the checksum of the teams, players and managers together. That of v2.81 has a second one,
     ## as an import moves two of its clubs. The last one is that of v2.93.
-  knownPhotos = {0x3302BA1B6A2F980A'u64: "1997-98"} ## by that of the first one
-  firstPhoto = "gen_1.pcx"
+  knownPhotos = {0x3302BA1B6A2F980A'u64: "1997-98", 0x0D1EBA25673C41B1'u64: "1996-97",
+                 0xAF7FCF1E23E32313'u64: "1995-96"}
+    ## by that of the first one of these which is there
+  tellingPhotos = ["gen_1.pcx", "middlesb.pcx"]
+    ## The photos of 95/96 and 96/97 are the same, but for the ground of Middlesbrough.
 
 proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
   ## What a database is called, or if there is none, a collection of photos; none if it is not from
@@ -81,7 +100,10 @@ proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
     let read = openOfficial(found[databaseData])
     for file in databaseFiles: contents.add read(file)
   else:
-    contents = openGameFiles(found[photoData]).readIfPossible(firstPhoto)
+    let photos = found[photoData].findPhotoFiles
+    let telling = tellingPhotos.filterIt(it in photos)
+    if telling.len > 0:
+      contents = photos[telling[0]].parentDir.openGameFiles.readIfPossible(telling[0])
     names = @knownPhotos
   let sum = contents.checksum
   for (known, name) in names:
@@ -199,13 +221,6 @@ proc rename*(collection: Collection; name: string) =
 proc delete*(collection: Collection) = removeDir(collection.folder)
   ## Raises an `OSError` if that is not possible.
 
-proc findPhotoFiles(folder: string): seq[string] =
-  ## All photos of a folder, and the picture of the pitch.
-  result = @[]
-  let files = openGameFiles(folder)
-  for file in files.findNames("", photoEnding) & files.findNames(pitchFile, ""):
-    result.add files.findPath(file).get
-
 proc listFiles(entry: LibraryEntry): seq[string] =
   ## Where the files of this kind are. A folder can have others too, if players put them there
   ## themselves.
@@ -218,7 +233,7 @@ proc listFiles(entry: LibraryEntry): seq[string] =
       if path.isSome: result.add path.get
   case entry.kind
   of databaseData: find(concat(@databaseFiles, @olderPlayerFiles, @furtherFiles, @[seasonFile]))
-  of photoData: folder.findPhotoFiles
+  of photoData: toSeq(folder.findPhotoFiles.values)
   of commentData: find(commentaryFile)
   of soundData: folder.listRecordings
 
@@ -277,13 +292,13 @@ proc countBytes*(entry: LibraryEntry): BiggestInt =
 
 proc bringPhotos*(library: Library; name, source: string) =
   library.bring(library.folderOf(photoData, name), folder):
-    for path in source.findPhotoFiles: copyFile(path, folder / path.extractFilename.toLowerAscii)
+    for name, path in source.findPhotoFiles: copyFile(path, folder / name)
 
 proc findCollection*(library: Library; source: string): Option[string] =
   ## What the collection with exactly these photos is called, if it was brought in. It is enough if
   ## their names and sizes are the same.
   proc measure(folder: string): seq[(string, BiggestInt)] =
-    folder.findPhotoFiles.mapIt((it.extractFilename.toLowerAscii, it.getFileSize)).sorted
+    toSeq(folder.findPhotoFiles.pairs).mapIt((it[0], it[1].getFileSize)).sorted
   let wanted = source.measure
   for folder in library.folderOf(photoData).listFolders:
     if folder.measure == wanted: return some(folder.lastPathPart)

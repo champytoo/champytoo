@@ -21,8 +21,10 @@ type
 
 const
   unusedPlace = '\x10' ## of the palette: such pixels have the color before it
-  usualPhotos = Photo(series: "GEN_", count: 48)
+  usualPhotos = Photo(series: usualPhotoStart, count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
+  olderPhotos = Photo(series: olderPhotoStart, count: 5)
+    ## of 95/96 and 96/97, which have no others but those of the grounds
   ownPhoto = staticRead("../../assets/photos/background.pcx")
     ## behind the pages as long as there is none of the game's
 
@@ -39,14 +41,6 @@ proc newPhotos*(files: GameFiles; chance: Random): Photos =
 proc has*(photos: Photos; photo: Photo): bool = photos.files.findPath(photo.file).isSome
   ## Is there such a file?
 
-proc useFiles*(photos: Photos; files: GameFiles) =
-  ## Take them from another copy of the game from now on.
-  photos.files = files
-  photos.loaded = ""
-  if files.findPath(photos.current).isNone:
-    photos.current = ""
-    photos.shown = ownPhoto.readPhoto
-
 func isTournamentTime(today: Date): bool =
   ## Is it the summer of a World Cup or a European Championship?
   today.year mod 2 == 0 and (today.month == 6 or today.month == 7 and today.day < 16)
@@ -55,7 +49,9 @@ proc nameFile(photos: Photos; photo: Photo; today: Option[Date]): string =
   ## The file of a photo that a page wants; "" if any will do that is there already.
   var photo = photo
   if photo.isAny:
-    photo = if today.isSome and today.get.isTournamentTime: tournamentPhotos else: usualPhotos
+    photo = if photos.files.findNames(usualPhotoStart, photoEnding).len == 0: olderPhotos
+            elif today.isSome and today.get.isTournamentTime: tournamentPhotos
+            else: usualPhotos
   if photo.count > 0: photo.series & $(photos.chance.below(photo.count) + 1) & photoEnding
   else: photo.file
 
@@ -63,7 +59,17 @@ proc choose*(photos: Photos; photo: Photo; today = none(Date)) =
   ## Let a photo be behind the pages from now on, if it is there and none is fixed.
   let file = photos.nameFile(photo, today)
   if file == "" or photos.files.findPath(file).isNone: return
-  if photo.isAlwaysShown or not photos.areFixed: photos.current = file
+  if photo.isAlwaysShown or not photos.areFixed: photos.current = file.toLowerAscii
+
+proc useFiles*(photos: Photos; files: GameFiles) =
+  ## Take them from another copy of the game from now on. If the current one is not there, any other
+  ## is behind the pages until one of them wants its own.
+  photos.files = files
+  photos.loaded = ""
+  if files.findPath(photos.current).isNone:
+    photos.current = ""
+    photos.shown = ownPhoto.readPhoto
+    photos.choose(anyPhoto)
 
 proc load*(photos: Photos): PhotoPicture =
   ## The current photo, or the program's own if it cannot be read. It is only read when it is
