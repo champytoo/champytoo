@@ -36,8 +36,8 @@ Some things are odd, but we leave them as they are:
   Technique, strength, set pieces and playing off the ball are not on it. So prices and wages leave them out, although
   they matter in a match.
 
-  *Why it stays:* Nothing shows that the makers forgot these four. If they counted, the prices and wages of nearly all
-  players would change, and the game is balanced for the ones that it has.
+  *Why it stays:* Nothing shows that the makers forgot these four. If they counted, nearly all prices and wages would
+  change, and the game is balanced around the current ones.
 
 ## What has been fixed
 
