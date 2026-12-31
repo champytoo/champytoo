@@ -4,7 +4,7 @@ import std/[options, strutils, tables]
 import ../sim/[calendar, clubs, lists]
 import areas, colors, controls, languages, lettering, wording
 export areas, colors, lettering
-export controls.Turning, controls.Counter, controls.Counters, controls.Opening
+export controls.Control, controls.Opening, controls.Steps, controls.Way
 
 type
   Picture* = enum
@@ -36,25 +36,14 @@ type
     ## What a box is filled with.
     isGlass*: bool ## the photo can be seen through it
     color*: PaletteColor
-  Target* = object
-    ## An area that can be clicked.
-    number*: int ## tells them apart
-    area*: Area
+  Target* = object of Control
+    ## An area that can be clicked, and what is there.
     box*: Option[BoxColor]
     club*: Option[ClubId] ## whose page it opens
     player*: Option[PlayerId]
     manager*: Option[ManagerId]
-    isDraggable*: bool
     isResting*: bool ## it counts only while something is dragged
     isHint*: bool ## to point at it is enough
-    repeats*: bool ## as long as the button is held
-    hasTwoWays*: bool ## back with its left half, and forward with its right one
-    landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
-    turnings*: set[Turning] ## of the pages, for which a controller has buttons
-    sideways*: set[Turning] ## of the pages, for who goes left or right from the end of a row
-    counters*: Option[Counters]
-    amount*: Option[Amount]
-      ## in the same row, with this one: a controller has buttons to press each from all of them
   Photo* = object
     ## What is behind a page. If nothing else is said, the photo of the page before stays.
     file*: string
@@ -239,33 +228,14 @@ func addTextBox*(page: var Page; area: Area; text: string; style: Style; box: Bo
   page.addBox(area, box)
   page.writeCentered(area, [text], style.onBox(box))
 
-func letTurn*(page: var Page; previous, next: Option[int]) =
-  ## The targets with these numbers turn the pages of the screen, and no others.
-  for target in page.targets.mitems:
-    target.turnings = {}
-    if some(target.number) == previous: target.turnings.incl toPreviousPage
-    if some(target.number) == next: target.turnings.incl toNextPage
+func letTurn*(page: var Page; previous, next: int) =
+  ## The buttons with these numbers turn the pages of the screen, if they are there.
+  page.opening.turns = [some(previous), some(next)]
 
-func letTurnSideways*(page: var Page; previous, next: Option[int]) =
-  ## The same for who goes left from the first column of a list, or right from the last one.
+func letStep*(page: var Page; less, more: int) =
+  ## The buttons with these numbers change an amount, which is between them.
   for target in page.targets.mitems:
-    if some(target.number) == previous: target.sideways.incl toPreviousPage
-    if some(target.number) == next: target.sideways.incl toNextPage
-
-func letTurn*(page: var Page; previous, next: int) = page.letTurn(some(previous), some(next))
-  ## The same. A number may belong to no target.
-
-func letChange*(page: var Page; amount: Amount) =
-  ## The buttons with these numbers change one amount, which is between them.
-  for target in page.targets.mitems:
-    if target.number in [amount.less, amount.more]: target.amount = some(amount)
-
-func letCount*(page: var Page; counters: Counters) =
-  ## The buttons with these numbers change two amounts side by side.
-  for target in page.targets.mitems:
-    if target.number in counters: target.counters = some(counters)
-  page.letChange((counters[lessOfFirst], counters[moreOfFirst]))
-  page.letChange((counters[lessOfSecond], counters[moreOfSecond]))
+    if target.number in [less, more]: target.steps = [some(less), some(more)]
 
 func refuseRepeats*(page: Page) =
   ## Raise an error if two targets have the same number, as only the last of them could be clicked.
@@ -276,7 +246,7 @@ func refuseRepeats*(page: Page) =
       raise newException(ValueError, "two targets have the number " & $target.number & ": " &
         $areas[target.number] & ", " & $target.area)
 
-func isEntry*(target: Target): bool =
+func isListed*(target: Target): bool =
   ## Is it an entry of a list? Those have no boxes.
   target.box.isNone and not target.isHint and target.landing.isNone
 
@@ -286,7 +256,7 @@ func findOpening*(page: Page): Opening =
   result = page.opening
   if result.start.isSome: return
   for target in page.targets:
-    if target.isEntry and not target.isResting:
+    if target.isListed and not target.isResting:
       result.start = some(target.number)
       return
 
@@ -303,7 +273,7 @@ func addArrows*(page: var Page; area: Area; background: PaletteColor; lighter = 
     page.addLine(right - arrowWidth, top, right, middle, color)
     page.addLine(right, middle, right - arrowWidth, bottom, color)
   for target in page.targets.mitems:
-    if target.area == area: target.hasTwoWays = true
+    if target.area == area: target.steps = [some(target.number), some(target.number)]
 
 func splitRows*(text: string): array[2, string] =
   ## A text in two rows, at the space that is nearest to its middle, or where it has a line break.

@@ -138,7 +138,7 @@ func tablePage*(lettering: Lettering; game: Game; parts: seq[TablePart]; shown: 
   # The way through all pages, which the page count follows too.
   result.letTurn(previous = if isTop: previousTableTarget else: otherPartTarget,
                  next = if isTop and not part.isWhole: otherPartTarget else: nextTableTarget)
-  result.opening = Opening(screen: "Tables", start: some(firstClubTarget))
+  (result.opening.screen, result.opening.start) = ("Tables", some(firstClubTarget))
 
 # --- Club tables ---
 # The tables of clubs: how they have played lately, and how many come to see them.

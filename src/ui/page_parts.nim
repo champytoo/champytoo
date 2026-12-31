@@ -113,8 +113,8 @@ func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int;
                   previousPage = none(int); nextPage = none(int)) =
   ## Let a controller go through the tabs with these numbers as if they were pages. If the tab that
   ## is shown has pages itself, these buttons lead to those around the one of now, which come first.
-  page.letTurn(if previousPage.isSome: previousPage else: tabs.tabBeside(shown, -1),
-               if nextPage.isSome: nextPage else: tabs.tabBeside(shown, 1))
+  page.opening.turns = [if previousPage.isSome: previousPage else: tabs.tabBeside(shown, -1),
+                        if nextPage.isSome: nextPage else: tabs.tabBeside(shown, 1)]
 
 func addSections*(page: var Page; sections: Sections) =
   ## The tabs of these below the title. A controller goes through them too, but not through the tabs
@@ -254,7 +254,7 @@ func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount:
   page.write(columns[2], amount)
   page.addStep(3, "+", more)
   page.addStep(4, "=", startAgain)
-  page.letChange((stepper.first + ord(less), stepper.first + ord(more)))
+  page.letStep(stepper.first + ord(less), stepper.first + ord(more))
 
 func showAmount*(page: var Page; row: Area; stepper: Stepper; amount: string) =
   ## Write another amount where the old one is.

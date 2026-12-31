@@ -37,9 +37,8 @@ proc showCredits(menus: Menus) =
     if number == doneTarget: return
     if number notin [backTarget, nextTarget]: continue
     # A controller goes back from the first page too, which has only one of these buttons.
-    let isForward = display.turning.get(if number == nextTarget: toNextPage else: toPreviousPage) ==
-      toNextPage
-    shown = display.turnPage(shown, countCreditsPages(menus.version), if isForward: 1 else: -1)
+    let way = display.turning.get(if number == nextTarget: goesOn else: goesBack)
+    shown = display.turnPage(shown, countCreditsPages(menus.version), way.step)
 
 proc showOptions*(menus: Menus) =
   ## Show the menu until the player leaves it.

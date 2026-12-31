@@ -18,10 +18,6 @@ func placeAt*(grip: Grip; mouse: MouseState): Area =
   ## Where it is when the pointer is there.
   area(mouse.x - grip.x, mouse.y - grip.y, grip.area.width, grip.area.height)
 
-func middle*(area: Area): tuple[x, y: int] =
-  ## What is below this counts when it is let go.
-  (area.x + area.width div 2, area.y + area.height div 2)
-
 # --- Hands ---
 # They take what the player does one step after the other. So a click that comes while the game
 # computes is not lost, and each press is seen before its release.

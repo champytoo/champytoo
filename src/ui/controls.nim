@@ -16,26 +16,22 @@ func clicked*[T: enum](buttons: typedesc[T]; number: int; first = 0): T =
 # What can be clicked on the page that is shown, for whoever plays without a mouse.
 
 type
-  Turning* = enum
-    ## Where a button leads that turns the pages of a screen.
-    toPreviousPage, toNextPage
-  Counter* = enum
-    ## A button that changes one of two amounts side by side, such as a minimum and a maximum.
-    lessOfFirst, moreOfFirst, lessOfSecond, moreOfSecond
-  Counters* = array[Counter, int] ## the numbers of these buttons
-  Amount* = tuple[less, more: int] ## the numbers of the two buttons that change it
-  Control* = object
+  Way* = enum
+    ## Of all that goes step by step: to the page or the choice before and to the next one, or to
+    ## less and to more of an amount.
+    goesBack, goesOn
+  Steps* = array[Way, Option[int]]
+    ## The numbers of the buttons that lead one step that way. One button can do both, with arrows
+    ## on its halves.
+  Control* {.inheritable, pure.} = object
+    ## What a player can go to or click.
     number*: int ## tells it apart
-    x*, y*, width*, height*: int
-    turnings*: set[Turning]
-    sideways*: set[Turning] ## the same for who goes left or right from the end of a row of the list
-    counters*: Option[Counters] ## in the same row, with this one
-    amount*: Option[Amount] ## that this button changes
-    isEntry*: bool ## of a list, and not a button
+    area*: Area
+    steps*: Steps ## of the amount that it changes, or of its own choices
     isDraggable*: bool
     repeats*: bool ## as long as the button is held
-    hasTwoWays*: bool ## A click on its left half goes back, and one on its right half forward.
     landing*: Option[Area] ## where that will be which is dropped on it, if not on all of it
+    isEntry*: bool ## of a list, and not a button
   Opening* = object
     ## What a page has for somebody without a mouse, such as where they begin.
     screen*: string ## Pages with the same one are one screen, on which the selection stays where it
@@ -48,6 +44,8 @@ type
       ## the number of a button there that Enter does not press, as many a player presses it again
       ## and again to get through the pages before
     takesPath*: bool ## What is typed here is a folder, whose path has signs that names do not have.
+    turns*: Steps ## through the pages or tabs of the screen
+    columns*: Steps ## the same for who goes left or right from the end of a row of the list
   ShownPage* = object
     number*: int ## counts all pages, so that a new one is noticed
     controls*: seq[Control]
@@ -56,9 +54,25 @@ type
     swapsButtons*: bool ## those of a controller
     touch*: TouchInput ## what the player wants it to do
 
-func middle*(control: Control): tuple[x, y: int] =
-  ## The middle of a control.
-  (control.x + control.width div 2, control.y + control.height div 2)
+func step*(way: Way): int = (if way == goesOn: 1 else: -1)
+
+func x*(control: Control): int = control.area.x
+
+func y*(control: Control): int = control.area.y
+
+func width*(control: Control): int = control.area.width
+
+func height*(control: Control): int = control.area.height
+
+func middle*(control: Control): tuple[x, y: int] = control.area.middle
+
+func hasArrows*(control: Control): bool =
+  ## Does a click on its left half go back, and one on its right half forward?
+  control.steps == [some(control.number), some(control.number)]
+
+func changesAmount*(control: Control): bool =
+  ## Is it one of the two buttons for less and for more?
+  control.steps != default(Steps) and not control.hasArrows
 
 # --- Mouse ---
 # The mouse, on the picture of 640x480.

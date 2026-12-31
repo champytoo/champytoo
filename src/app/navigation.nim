@@ -2,6 +2,7 @@
 
 import std/[options, sequtils]
 import ../ui/controls
+from ../ui/areas import covers
 import player_input
 
 const
@@ -14,9 +15,6 @@ type Lean* = Option[Direction]
   ## Where the player has gone before, across the direction of now. Of two controls that are as
   ## close as each other, the one on that side counts.
 
-func covers(control: Control; x, y: int): bool =
-  x in control.x ..< control.x + control.width and y in control.y ..< control.y + control.height
-
 func find*(controls: seq[Control]; number: int): Option[Control] =
   for control in controls:
     if control.number == number: return some(control)
@@ -25,18 +23,19 @@ func find*(controls: seq[Control]; number: int): Option[Control] =
 func findAt*(controls: seq[Control]; x, y: int): Option[Control] =
   ## The control that a click at a place would count for.
   for control in controls:
-    if control.covers(x, y): return some(control)
+    if control.area.covers(x, y): return some(control)
   none(Control)
 
-func findAmount*(controls: seq[Control]; x, y: int): Option[Amount] =
-  ## The amount at a place, which can also be on one of its two buttons.
-  for less in controls:
-    if less.amount.isNone or less.number != less.amount.get.less: continue
-    let more = controls.find(less.amount.get.more)
-    if more.isSome and x in less.x ..< more.get.x + more.get.width and
-        y in less.y ..< less.y + less.height:
-      return less.amount
-  none(Amount)
+func findSteps*(controls: seq[Control]; x, y: int): Steps =
+  ## What can be changed at a place: an amount, also between its two buttons, or the choices of a
+  ## button. None if there is nothing.
+  for control in controls:
+    if control.steps[goesBack] != some(control.number): continue
+    let last = controls.find(control.steps[goesOn].get(control.number))
+    if last.isSome and x in control.x ..< last.get.x + last.get.width and
+        y in control.y ..< control.y + control.height:
+      return control.steps
+  default(Steps)
 
 func isAcross*(control, other: Control): bool =
   ## Does it reach from one side of the other to its other side, or further?
@@ -45,7 +44,7 @@ func isAcross*(control, other: Control): bool =
 func narrowed*(control, other: Control): Control =
   ## Only the part of a control that is above or below the other one.
   result = control
-  (result.x, result.width) = (other.x, other.width)
+  (result.area.x, result.area.width) = (other.x, other.width)
 
 func gap(place, start, size: int): int =
   ## How far a place is from a stretch along one axis; 0 inside it.
@@ -75,6 +74,14 @@ func isBeside(one, other: Control): bool =
   ## Are they in the same row?
   one.middle.y in other.y ..< other.y + other.height or
     other.middle.y in one.y ..< one.y + one.height
+
+func amountsBeside*(controls: seq[Control]; control: Control): seq[Steps] =
+  ## All amounts in the row of a button that changes one of them.
+  result = @[]
+  if not control.changesAmount: return
+  for other in controls:
+    if other.changesAmount and other.isBeside(control) and other.steps notin result:
+      result.add other.steps
 
 func gapBetween(start, size, otherStart, otherSize: int): int =
   ## How far two stretches along one axis are from each other; 0 if they touch.

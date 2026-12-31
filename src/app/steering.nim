@@ -190,7 +190,7 @@ func hold(finger: var Fingertip; button: MouseButton): PlayerEvent =
 
 func meaningOfSwipe(page: ShownPage; isToRight: bool): Command =
   ## Only during a match there are no pages to turn.
-  if page.controls.anyIt(it.turnings != {}):
+  if page.controls.anyIt(some(it.number) in page.opening.turns):
     if isToRight: previousPageCommand else: nextPageCommand
   elif isToRight: fasterCommand
   else: slowerCommand
@@ -261,16 +261,16 @@ func countSteps(wheel: var Wheel): int =
   result = int(wheel.uncounted / size + (1 - almostNotch) * sgn(wheel.uncounted).float)
   wheel.uncounted -= result.float * size
 
-func turnPage(wheel: var Wheel; roll: Roll): Option[Turning] =
-  ## The page to turn to, if any.
+func turnPage(wheel: var Wheel; roll: Roll): Option[Way] =
+  ## Where to turn the page, if it is to be turned.
   let step = abs(roll.notches)
   if wheel.isSmooth and wheel.turned.isSome:
     if roll.at - wheel.turned.get > ownTime:
       wheel.slowest = some(min(step, wheel.slowest.get(step)))
-    return none(Turning)
-  if abs(wheel.rolled) < almostNotch: return none(Turning)
+    return none(Way)
+  if abs(wheel.rolled) < almostNotch: return none(Way)
   wheel.turned = some(roll.at)
-  some(if roll.notches < 0: toPreviousPage else: toNextPage)
+  some(if roll.notches < 0: goesBack else: goesOn)
 
 func turn*(wheel: var Wheel; roll: Roll): WheelTurn =
   ## What it means that the wheel has turned.

@@ -346,4 +346,4 @@ func teamFixturesPage*(lettering: Lettering; game: Game; view: TeamView): Page =
   result.addBottom(ord(previousScreen), ord(nextScreen))
   result.letTurnTabs([ord(playedDaysButton), ord(wholeSeasonButton)], ord(view.kind.button))
   if view.pageCount > 1:
-    result.letTurnSideways(some(ord(previousScreen)), some(ord(nextScreen)))
+    result.opening.columns = [some(ord(previousScreen)), some(ord(nextScreen))]

@@ -91,7 +91,7 @@ func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int;
   let parts = toSeq(firstPageTarget ..< firstPageTarget + count)
   let part = firstPageTarget + shown - 1
   page.letTurnTabs(parts, part)
-  page.letTurnSideways(parts.tabBeside(part, -1), parts.tabBeside(part, 1))
+  page.opening.columns = [parts.tabBeside(part, -1), parts.tabBeside(part, 1)]
 
 func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: TeamKind) =
   ## The names on this page of the list, each with where the team is from.

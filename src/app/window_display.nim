@@ -234,7 +234,7 @@ proc findClicked(display: WindowDisplay): Option[int] =
                                          onlyHints = display.hands.held == {})
   if target.isNone: return none(int)
   let isLeft = target.get.area.isOnLeft(mouse.x) or
-    target.get.hasTwoWays and rightButton in display.hands.held
+    target.get.hasArrows and rightButton in display.hands.held
   display.click(target.get)
   display.wasLeft = isLeft
   some(target.get.number)
@@ -310,11 +310,11 @@ method wasRightButton(display: WindowDisplay): bool = display.hands.pressedLast 
 
 method wasLeftHalf(display: WindowDisplay): bool = display.wasLeft
 
-method turning(display: WindowDisplay): Option[Turning] =
+method turning(display: WindowDisplay): Option[Way] =
   case display.hands.pressedLast
-  of previousPageButton: some(toPreviousPage)
-  of nextPageButton: some(toNextPage)
-  of leftButton, rightButton: none(Turning)
+  of previousPageButton: some(goesBack)
+  of nextPageButton: some(goesOn)
+  of leftButton, rightButton: none(Way)
 
 # --- Texts ---
 

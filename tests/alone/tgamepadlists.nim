@@ -28,18 +28,18 @@ suite "a page that a shoulder button leads to":
     result = ShownPage(number: number, opening: Opening(screen: name, start: some(leftList)))
     for (first, x, count) in [(leftList, 0, rowsLeft), (rightList, 300, rowsRight)]:
       for row in 0 ..< count:
-        result.controls.add Control(number: first + row, x: x, y: listTop + row * rowHeight,
-                                    width: 300, height: rowHeight)
-    for i, turning in [toPreviousPage, toNextPage]:
-      result.controls.add Control(number: pageButtons + i, x: 200 + 100 * i, y: 210, width: 100,
-                                  height: 30, turnings: {turning})
+        result.controls.add Control(number: first + row,
+                                    area: area(x, listTop + row * rowHeight, 300, rowHeight))
+    for way in Way:
+      let number = pageButtons + ord(way)
+      result.controls.add Control(number: number, area: area(200 + 100 * ord(way), 210, 100, 30))
+      result.opening.turns[way] = some(number)
 
   func pageOf(number, rowsLeft, rowsRight: int): ShownPage =
     ## The same with buttons that the left and the right lead to from the end of a row.
     result = page(number, rowsLeft, rowsRight)
-    for control in result.controls.mitems:
-      control.isEntry = control.number >= leftList
-      swap(control.turnings, control.sideways)
+    for control in result.controls.mitems: control.isEntry = control.number >= leftList
+    swap(result.opening.turns, result.opening.columns)
 
   proc show(controller: var Controller; screen: var Screen; page: ShownPage): int =
     ## The number of what is selected when the page is there.
@@ -105,7 +105,7 @@ suite "a page that a shoulder button leads to":
 
 suite "the triggers":
   func row(number, x, y: int; height = 20): Control =
-    Control(number: number, x: x, y: y, width: 90, height: height)
+    Control(number: number, area: area(x, y, 90, height))
   # Two columns with a row in the first that cannot be chosen, below a bar and above another.
   let screen = Screen(page: ShownPage(controls: @[
     row(1, 0, 10, height = 31), row(2, 0, 100), row(3, 0, 121, height = 21), row(4, 0, 163),
@@ -129,9 +129,9 @@ suite "the triggers":
 suite "the directions in a list":
   # Two columns of teams, the second with a row less, and two buttons above and below.
   func row(number, x, y: int; width = 90): Control =
-    Control(number: number, x: x, y: y, width: width, height: 20, isEntry: true)
+    Control(number: number, area: area(x, y, width, 20), isEntry: true)
   func button(number, x, y: int): Control =
-    Control(number: number, x: x, y: y, width: 100, height: 30)
+    Control(number: number, area: area(x, y, 100, 30))
   let screen = Screen(page: ShownPage(controls: @[
     button(1, 0, 10), button(2, 100, 10), button(3, 0, 300), button(4, 100, 300),
     row(10, 0, 100), row(11, 0, 120), row(12, 0, 140), row(20, 100, 100), row(21, 100, 120)]))
@@ -159,7 +159,7 @@ suite "the directions in a list":
     check screen.walk(10, rightCommand, rightCommand) == [20, 10] # the buttons are above and below
     check screen.walk(11, leftCommand, leftCommand) == [21, 11]
     var other = screen
-    other.page.controls.add Control(number: 5, x: 200, y: 130, width: 40, height: 30)
+    other.page.controls.add Control(number: 5, area: area(200, 130, 40, 30))
     check other.walk(10, rightCommand, rightCommand) == [20, 5]
 
   test "lead up from the first row to a button below the list, if there is none above":
@@ -172,12 +172,12 @@ suite "the directions in a list":
     var uneven = lonely
     for control in uneven.page.controls.mitems:
       control.isEntry = true
-      if control.number == 11: control.width -= 40
+      if control.number == 11: control.area.width -= 40
     check uneven.walk(10, downCommand, downCommand, upCommand) == [11, 12, 11]
 
   test "lead to each row also if they lie over each other by a pixel":
-    let rows = toSeq(0 .. 4).mapIt(Control(number: it, y: 21 * it, width: 90, height: 22,
-                                           isEntry: true))
+    let rows = toSeq(0 .. 4).mapIt(
+      Control(number: it, area: area(0, 21 * it, 90, 22), isEntry: true))
     let screen = Screen(page: ShownPage(controls: rows))
     check screen.walk(0, downCommand, downCommand, downCommand, downCommand) == [1, 2, 3, 4]
     check screen.walk(4, upCommand, upCommand, upCommand, upCommand) == [3, 2, 1, 0]
@@ -197,7 +197,7 @@ suite "the directions in a list":
     # Four boxes above three, each of which begins below the middle of one.
     var controls = @[0, 1, 2, 3].mapIt(button(it, 100 * it, 100))
     controls.add @[0, 1, 2].mapIt(button(10 + it, 50 + 100 * it, 200))
-    controls[^2].width -= 3 # so that its middle is a little further away
+    controls[^2].area.width -= 3 # so that its middle is a little further away
     let screen = Screen(page: ShownPage(controls: controls))
     check screen.walk(0, rightCommand, downCommand) == [1, 11]
     check screen.walk(3, leftCommand, downCommand) == [2, 11]
@@ -206,7 +206,7 @@ suite "the directions in a list":
 
   test "stay in the column where the player was, past a button that is as wide as all":
     let controls = @[button(1, 0, 0), button(2, 0, 100), button(3, 300, 0), button(4, 300, 100),
-                     Control(number: 5, y: 150, width: 400, height: 30)]
+                     Control(number: 5, area: area(0, 150, 400, 30))]
     let screen = Screen(page: ShownPage(controls: controls))
     check screen.walk(3, upCommand, upCommand, upCommand) == [5, 4, 3]
     check screen.walk(1, upCommand, upCommand, upCommand) == [5, 2, 1]
@@ -297,7 +297,7 @@ suite "what a controller selects":
         check squad.press(button, leftCommand) == buttons[(i + buttons.high) mod buttons.len]
 
   test "can go forward and back on the button for the topic of a squad, and on no other there":
-    check pages[2].controls.filterIt(it.hasTwoWays).mapIt(it.number) == [ord(topicButton)]
+    check pages[2].controls.filterIt(it.hasArrows).mapIt(it.number) == [ord(topicButton)]
 
   test "stays in the row of a squad for who goes to the left or right":
     let squad = pages[2]
@@ -315,12 +315,11 @@ suite "what a controller selects":
 # Which buttons lead to the page before and after, for the shoulder buttons of a controller.
 
 type
-  Way = tuple[back, on: Option[int]] ## the numbers of the buttons, if there are any
   TurningDisplay = ref object of Display
     ## One where the last click came from a controller, if `way` says so.
-    way: Option[Turning]
+    way: Option[Way]
 
-method turning(display: TurningDisplay): Option[Turning] = display.way
+method turning(display: TurningDisplay): Option[Way] = display.way
 
 const
   (first, second) = (CompetitionId(0), CompetitionId(1))
@@ -328,13 +327,13 @@ const
   linesOfGroup = 4
   toClubInfo = [ord(squadsItem), 0, ord(generalButton)]
 
-func findWay(page: Page): Way =
-  func find(turning: Turning): Option[int] =
-    let targets = page.targets.filterIt(turning in it.turnings)
-    if targets.len == 0: none(int) else: some(targets[0].number)
-  (find(toPreviousPage), find(toNextPage))
+func findSteps(page: Page): Steps =
+  ## The buttons that turn its pages, if they are there.
+  result = default(Steps)
+  for way, number in page.opening.turns:
+    if page.targets.anyIt(some(it.number) == number): result[way] = number
 
-func way(back, on: int): Way = (some(back), some(on))
+func steps(back, on: int): Steps = [some(back), some(on)]
 
 proc turnThroughClubInfo(): seq[int] =
   ## What somebody clicks who turns the pages about a club until the first one is back.
@@ -345,7 +344,8 @@ proc turnThroughClubInfo(): seq[int] =
     (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
     clicker.skipsNews = true
     clicker.decide = proc (clicker: Clicker) =
-      let next = clicker.exchange.readControls.filterIt(toNextPage in it.turnings)
+      let page = clicker.exchange.readPage
+      let next = page.controls.filterIt(some(it.number) == page.opening.turns[goesOn])
       if not hasBegun and not clicker.isAtMenu: clicker.click(doneTarget)
       elif not hasBegun:
         hasBegun = true
@@ -372,38 +372,36 @@ suite "the way through the pages of a screen":
       if count > mostLines:
         result.add TablePart(competition: first, first: count - mostLines, count: mostLines)
       result.add TablePart(competition: second, count: linesOfGroup, isWhole: true)
-    proc ways(count: int): seq[Way] =
+    proc turns(count: int): seq[Steps] =
       result = @[]
       let parts = list(count)
       let table = LeagueTable(lines: newSeq[Standing](count))
       for shown in 0 .. parts.high:
-        result.add tablePage(lettering, game, parts, shown, table, overall).findWay
-    check ways(linesOfDivision) == [way(previousTableTarget, otherPartTarget),
-                                    way(otherPartTarget, nextTableTarget),
-                                    way(previousTableTarget, nextTableTarget)]
-    check ways(linesOfGroup)[0] == way(previousTableTarget, nextTableTarget)
+        result.add tablePage(lettering, game, parts, shown, table, overall).findSteps
+    check turns(linesOfDivision) == [steps(previousTableTarget, otherPartTarget),
+                                    steps(otherPartTarget, nextTableTarget),
+                                    steps(previousTableTarget, nextTableTarget)]
+    check turns(linesOfGroup)[0] == steps(previousTableTarget, nextTableTarget)
 
   test "goes through the list of teams, which has a button for each page":
     var game = Game()
     for number in 1 .. 2 * teamsPerPage + 1:
       game.clubs.add Club(englishShortName: "Town " & $number)
     let teams = toSeq(game.clubs.ids)
-    proc way(shown: int): Way =
-      teamChoicePage(lettering, game, TeamRequest(kind: humanTeams), teams, shown).findWay
-    check way(1) == way(firstPageTarget + 2, firstPageTarget + 1)
-    check way(2) == (some(firstPageTarget), some(firstPageTarget + 2))
-    check way(3) == way(firstPageTarget + 1, firstPageTarget)
+    proc way(shown: int): Steps =
+      teamChoicePage(lettering, game, TeamRequest(kind: humanTeams), teams, shown).findSteps
+    check way(1) == steps(firstPageTarget + 2, firstPageTarget + 1)
+    check way(2) == steps(firstPageTarget, firstPageTarget + 2)
+    check way(3) == steps(firstPageTarget + 1, firstPageTarget)
 
   test "goes through the kinds of teams, and through the parts of the list to the side":
     var game = Game()
     for number in 1 .. 2 * teamsPerPage: game.clubs.add Club(englishShortName: "Town " & $number)
     let teams = toSeq(game.clubs.ids)
     let page = teamChoicePage(lettering, game, TeamRequest(kind: representedTeams), teams, 1)
-    check page.findWay == way(firstKindTarget + ord(nonLeagueTeams) - ord(representedTeams),
+    check page.findSteps == steps(firstKindTarget + ord(nonLeagueTeams) - ord(representedTeams),
                               firstKindTarget + 1)
-    let aside = page.targets.filterIt(it.sideways != {})
-    check aside.mapIt(it.number) == [firstPageTarget + 1]
-    check aside[0].sideways == {toPreviousPage, toNextPage} # as there are only two
+    check page.opening.columns == steps(firstPageTarget + 1, firstPageTarget + 1) # of only two
 
   test "leaves the same team of the list selected, or the last one of a shorter page":
     const (teamsOnLast, chosen) = (18, teamsPerPage - 5) # in the third column, and the last has two
@@ -430,9 +428,9 @@ suite "the way through the pages of a screen":
       check show(shown) == selected
 
   test "goes through the credits":
-    check creditsPage(lettering, Game(), "", 1).findWay == way(credits.nextTarget,
+    check creditsPage(lettering, Game(), "", 1).findSteps == steps(credits.nextTarget,
         credits.nextTarget)
-    check creditsPage(lettering, Game(), "", 2).findWay == way(backTarget, credits.nextTarget)
+    check creditsPage(lettering, Game(), "", 2).findSteps == steps(backTarget, credits.nextTarget)
 
   test "goes through the parts of the page of a player, and through all pages of his career":
     var game = Game(today: some(Date(year: 1997, month: 7, day: 1)))
@@ -441,14 +439,14 @@ suite "the way through the pages of a screen":
     game.players.add games.Player(secondName: "Lovelace", club: some(town), nation: some(town),
                                     born: Date(year: 1970, month: 1, day: 1))
     let career = repeat(CareerSeason(year: 1996, club: some(town)), 13) # on two pages
-    proc way(topic: PlayerTopic; shown = 1): Way =
+    proc way(topic: PlayerTopic; shown = 1): Steps =
       playerPage(lettering, game, PlayerView(player: PlayerId(0), topic: topic,
                                              career: CareerView(career: career,
-                                                 shown: shown))).findWay
-    check way(skillsTopic) == way(ord(careerTopic), ord(conditionTopic))
-    check way(PlayerTopic.transferTopic) == way(ord(contractTopic), ord(careerTopic))
-    check way(careerTopic) == way(ord(PlayerTopic.transferTopic), player.nextTarget)
-    check way(careerTopic, shown = 2) == way(player.previousTarget, ord(skillsTopic))
+                                                 shown: shown))).findSteps
+    check way(skillsTopic) == steps(ord(careerTopic), ord(conditionTopic))
+    check way(PlayerTopic.transferTopic) == steps(ord(contractTopic), ord(careerTopic))
+    check way(careerTopic) == steps(ord(PlayerTopic.transferTopic), player.nextTarget)
+    check way(careerTopic, shown = 2) == steps(player.previousTarget, ord(skillsTopic))
 
   test "goes through what there is to know about a club, in a game that is played":
     check turnThroughClubInfo() == toSeq(1 .. ord(high(InfoTopic))) & 0
@@ -457,7 +455,7 @@ suite "the way through the pages of a screen":
     let display = TurningDisplay()
     proc turned(shown, step: int): int = display.turnPage(shown, count = 3, step)
     check [turned(1, -1), turned(1, 1), turned(3, 1)] == [1, 2, 3]
-    display.way = some(toNextPage)
+    display.way = some(goesOn)
     check [turned(1, -1), turned(1, 1), turned(3, 1)] == [3, 2, 1]
     check display.turnPage(1, count = 1, step = 1) == 1
     check display.turnPage(1, count = 0, step = 1) == 1

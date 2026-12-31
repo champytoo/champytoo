@@ -4,7 +4,7 @@ import std/[math, options, times]
 import ../sim/[clubs, lists]
 import controls, messages, page, page_parts, preferences, sounds
 
-export controls.Turning, controls.clicked, preferences
+export controls.Way, controls.clicked, controls.step, preferences
 
 # --- Ending ---
 # Why a game ended.
@@ -163,9 +163,9 @@ method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
 proc stepOfClick*(display: Display): int = (if display.wasLeftHalf: -1 else: 1)
   ## Where the last click on a button with arrows leads: to the choice before, or to the next one.
 
-method turning*(display: Display): Option[Turning] {.base, gcsafe.} =
+method turning*(display: Display): Option[Way] {.base, gcsafe.} =
   ## Was it made with a button of a controller that turns the pages?
-  none(Turning)
+  none(Way)
 
 proc turnPage*(display: Display; shown, count, step: int): int =
   ## The page to show after a step, from 1. Beyond the first and the last there is none, but the

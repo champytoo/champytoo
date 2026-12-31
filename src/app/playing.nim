@@ -101,7 +101,7 @@ func selected(playing: Playing): Option[Area] =
   let control = playing.controller.findSelected(playing.screen)
   if control.isNone: none(Area)
   elif control.get.landing.isSome: control.get.landing
-  else: some(area(control.get.x, control.get.y, control.get.width, control.get.height))
+  else: some(control.get.area)
 
 func hasPointer(playing: Playing): bool =
   ## Is the pointer shown? Nobody needs it who goes from one control to the next, and sees the glow,

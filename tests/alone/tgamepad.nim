@@ -95,8 +95,8 @@ suite "the buttons and the stick":
     check use.follow(@[moved, clicked, moved, away], place).len == 4 and not use.isController
 
   test "selects what a click would count for":
-    let controls = @[Control(number: 1, x: 10, y: 10, width: 5, height: 5),
-                     Control(number: 2, x: 0, y: 0, width: 50, height: 50)]
+    let controls = @[Control(number: 1, area: area(10, 10, 5, 5)),
+                     Control(number: 2, area: area(0, 0, 50, 50))]
     check controls.findAt(12, 12) == some(controls[0])
     check controls.findAt(15, 12) == some(controls[1])
     check controls.findAt(50, 12).isNone
@@ -106,8 +106,12 @@ suite "the shoulder buttons and the triggers":
     pointer = MouseState(x: 5, y: 5)
     counting = [previousPageCommand, nextPageCommand, topCommand, bottomCommand]
   let screen = Screen(mouse: pointer, page: ShownPage(controls: @[
-    Control(number: 1, x: 0, y: 0, width: 20, height: 20),
-    Control(number: 2, x: 100, y: 200, width: 50, height: 20, turnings: {toNextPage})]))
+    Control(number: 1, area: area(0, 0, 20, 20)),
+    Control(number: 2, area: area(100, 200, 50, 20))],
+    opening: Opening(turns: [none(int), some(2)])))
+  let amounts = toSeq(1 .. 4).mapIt(Control( # two of them in one row
+    number: it, area: area(40 * it, 0, 20, 20),
+    steps: if it < 3: [some(1), some(2)] else: [some(3), some(4)]))
 
   test "click what turns the pages, and leave the pointer where it is":
     var controller = Controller()
@@ -127,14 +131,11 @@ suite "the shoulder buttons and the triggers":
     check controller.press(other, nextPageCommand).len == 0
 
   test "hold - or + of two amounts, for who has selected any of these buttons":
-    var controls = @[Control(number: 5, x: 0, y: 40, width: 10, height: 10)]
-    for number in 1 .. 4:
-      controls.add Control(number: number, x: 40 * number, y: 0, width: 10, height: 10,
-                           counters: some([1, 2, 3, 4]))
-    for selected in controls[1 .. ^1]:
+    let controls = Control(number: 5, area: area(0, 40, 20, 20)) & amounts
+    for selected in amounts:
       for i, command in counting:
         var controller = Controller()
-        let (before, button) = (selected.middle, controls[i + 1].middle)
+        let (before, button) = (selected.middle, amounts[i].middle)
         var screen = Screen(mouse: MouseState(x: before.x, y: before.y),
                             page: ShownPage(controls: controls))
         screen.mouse = controller.press(screen, command)[^1].mouse
@@ -149,25 +150,21 @@ suite "the shoulder buttons and the triggers":
         check controller.release(screen, command).len == 0
 
   test "do what they always do beside these buttons":
-    let controls = @[
-      Control(number: 1, x: 0, y: 0, width: 20, height: 20, counters: some([1, 1, 1, 1])),
-      Control(number: 2, x: 0, y: 40, width: 20, height: 20),
-      Control(number: 3, x: 0, y: 80, width: 20, height: 20)]
-    let screen = Screen(mouse: MouseState(x: 10, y: 50), page: ShownPage(controls: controls))
+    let controls = amounts & @[Control(number: 5, area: area(40, 40, 20, 20)),
+                               Control(number: 6, area: area(40, 80, 20, 20))]
+    let screen = Screen(mouse: MouseState(x: 50, y: 50), page: ShownPage(controls: controls))
     for (command, y) in {topCommand: 10, bottomCommand: 90}:
       var controller = Controller()
-      check controller.press(screen, command).mapIt(it.mouse) == @[MouseState(x: 10, y: y)]
+      check controller.press(screen, command).mapIt(it.mouse) == @[MouseState(x: 50, y: y)]
       check controller.release(screen, command).len == 0
 
   test "do not take the player back to a page that they have left while they held - or +":
     var controller = Controller()
-    var screen = Screen(mouse: pointer, page: ShownPage(number: 1, controls: @[
-      Control(number: 1, x: 0, y: 0, width: 20, height: 20,
-              counters: some([1, 2, 1, 2])),
-      Control(number: 2, x: 40, y: 0, width: 20, height: 20)]))
+    var screen = Screen(mouse: MouseState(x: 50, y: 10),
+                        page: ShownPage(number: 1, controls: amounts))
     screen.mouse = controller.press(screen, nextPageCommand)[^1].mouse
     screen.page.number = 2
-    check controller.release(screen, nextPageCommand).mapIt(it.mouse) == @[MouseState(x: 50, y: 10)]
+    check controller.release(screen, nextPageCommand).mapIt(it.mouse) == @[MouseState(x: 90, y: 10)]
 
   test "change each limit in a search for skills":
     var (game, clickables) = (Game(), Clickables())
@@ -177,7 +174,7 @@ suite "the shoulder buttons and the triggers":
     let controls = clickables.listControls(OpenPages.default)
     var changed = 0
     for control in controls:
-      if control.counters.isNone: continue
+      if not control.changesAmount: continue
       let skill = findChange(control.number).skill
       for (command, limit, step) in [(previousPageCommand, least, -1), (nextPageCommand, least, 1),
                                      (topCommand, most, -1), (bottomCommand, most, 1)]:
@@ -196,8 +193,8 @@ func restAt(controller: Controller; screen: Screen): seq[PlayerEvent] =
   forgetful.rest(screen)
 
 suite "what a controller has selected":
-  let controls = @[Control(number: 1, x: 100, y: 100, width: 50, height: 20),
-                   Control(number: 2, x: 100, y: 200, width: 50, height: 20)]
+  let controls = @[Control(number: 1, area: area(100, 100, 50, 20)),
+                   Control(number: 2, area: area(100, 200, 50, 20))]
   proc at(x, y: int; buttons: set[MouseButton] = {}): Screen =
     Screen(page: ShownPage(controls: controls), mouse: MouseState(x: x, y: y, buttons: buttons))
 
@@ -236,7 +233,7 @@ suite "what a controller has selected":
 
   test "goes forward with A and back with X, if it has two ways":
     var (controller, both) = (Controller(), at(400, 300))
-    both.page.controls[1].hasTwoWays = true
+    both.page.controls[1].steps = [some(2), some(2)]
     for (command, isForward) in [(actionCommand, true), (alternateCommand, false)]:
       let events = controller.press(both, command)
       let clicks = events.filterIt(it.mouse.buttons != {})
@@ -253,7 +250,7 @@ suite "what a controller has selected":
     check Controller().restAt(screen).len == 0
 
   test "is a button of that page only for who points at it with the stick":
-    let cancel = Control(number: 1, x: 480, y: 445, width: 150, height: 30)
+    let cancel = Control(number: 1, area: area(480, 445, 150, 30))
     var screen = Screen(page: ShownPage(controls: @[cancel]), mouse: MouseState(x: 500, y: 450),
                         typing: Typing(isTyping: true))
     var controller = Controller()
@@ -267,8 +264,8 @@ suite "what a controller has selected":
 
 suite "a front menu":
   # Two items, of which the second is guarded.
-  const (first, second) = (Control(number: 1, x: 0, y: 0, width: 50, height: 50),
-                           Control(number: 2, x: 100, y: 0, width: 50, height: 50))
+  const (first, second) = (Control(number: 1, area: area(0, 0, 50, 50)),
+                           Control(number: 2, area: area(100, 0, 50, 50)))
 
   func menu(selected: Control; isHome = true): Screen =
     let (x, y) = selected.middle
@@ -331,10 +328,10 @@ suite "a path":
 
 suite "where a controller begins on a new page":
   # A list of three, and the button to leave.
-  let controls = @[Control(number: 1, x: 0, y: 100, width: 90, height: 20),
-                   Control(number: 2, x: 0, y: 120, width: 90, height: 20),
-                   Control(number: 3, x: 0, y: 140, width: 90, height: 20),
-                   Control(number: 99, x: 0, y: 440, width: 600, height: 30)]
+  let controls = @[Control(number: 1, area: area(0, 100, 90, 20)),
+                   Control(number: 2, area: area(0, 120, 90, 20)),
+                   Control(number: 3, area: area(0, 140, 90, 20)),
+                   Control(number: 99, area: area(0, 440, 600, 30))]
 
   type Player = object
     ## Somebody who sees one page after the other.

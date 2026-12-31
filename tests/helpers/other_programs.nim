@@ -10,6 +10,7 @@ import ../host/[computer, devices, original, processor, snapshot]
 import original_saves/[original_memory, stored_games]
 import sim/bugs
 import ui/controls
+from ui/areas import area
 
 type
   Places = object
@@ -94,7 +95,7 @@ proc controls*(program: AnyProgram): seq[Control] =
     template read(at: int): int =
       int(program.computer.memory.read(table + Address(number * controlSize + at), int16))
     if read(activeAt) != 0:
-      result.add Control(number: number, x: read(0), y: read(2), width: read(4), height: read(6))
+      result.add Control(number: number, area: area(read(0), read(2), read(4), read(6)))
 
 proc controlNumbers*(program: AnyProgram): seq[int] = program.controls.mapIt(it.number)
 

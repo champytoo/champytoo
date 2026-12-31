@@ -73,8 +73,7 @@ proc turn(organizer: Organizer; parts: seq[TablePart]; number, shown: int): Opti
   ## parts and around.
   if number in [previousTableTarget, nextTableTarget, otherPartTarget] and
       organizer.display.turning.isSome:
-    let step = if organizer.display.turning == some(toNextPage): 1 else: -1
-    return some(euclMod(shown + step, parts.len))
+    return some(euclMod(shown + organizer.display.turning.get.step, parts.len))
   case number
   of previousTableTarget: parts.previousTable(shown)
   of nextTableTarget: parts.nextTable(shown)

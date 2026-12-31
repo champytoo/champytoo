@@ -67,6 +67,9 @@ func upTo*(first, last: Area): Area =
   ## A cell of a row together with all up to another one.
   area(first.x, first.y, last.x + last.width - first.x, first.height)
 
+func middle*(area: Area): tuple[x, y: int] =
+  (area.x + area.width div 2, area.y + area.height div 2)
+
 func isOnLeft*(area: Area; x: int): bool = x <= area.x + area.width div 2
   ## Is this on the left half?
 

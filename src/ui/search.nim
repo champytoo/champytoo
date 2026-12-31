@@ -331,8 +331,7 @@ func addSkill(page: var Page; place: int; limits: SkillLimits) =
   for i, column in buttonColumns:
     page.addButton(areas[column], [buttonSigns[i]], some(first + i), style(small, cyan),
                    box(darkBlue), repeats = true)
-  page.letCount([lessOfFirst: first, moreOfFirst: first + 1,
-                 lessOfSecond: first + 2, moreOfSecond: first + 3])
+  for limit in Limit: page.letStep(first + 2 * ord(limit), first + 2 * ord(limit) + 1)
   for limit in Limit: page.addNumber(place, limit, limits, isNew = false)
 
 func skillLimitsPage*(lettering: Lettering; game: Game; team: ClubId; limits: SkillLimits): Page =

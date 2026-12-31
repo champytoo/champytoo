@@ -179,8 +179,8 @@ suite "a game of many seasons":
     check pages.mapIt(it.says(first)) == [false, true, true, false]
     check pages[1].says("1st") and not pages[0].says("1st")
     # A controller turns these pages first, and then goes to the next topic.
-    let onward = pages.mapIt(it.targets.filterIt(toNextPage in it.turnings).mapIt(it.number))
-    check onward[0 .. 1] == @[@[earlierSeasonsTarget], @[ord(attendanceTopic)]]
+    check pages[0].opening.turns[goesOn] == some(earlierSeasonsTarget)
+    check pages[1].opening.turns[goesOn] == some(ord(attendanceTopic))
 
   test "keeps all awards":
     let world = newOldWorld()

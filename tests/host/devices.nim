@@ -391,8 +391,8 @@ func readField(memory: OriginalMemory; number: int; offset: uint32): int =
 
 func readControl*(memory: OriginalMemory; number: int): Control =
   ## A control, whether it is in force or not.
-  Control(number: number, x: memory.readField(number, 0), y: memory.readField(number, 2),
-          width: memory.readField(number, 4), height: memory.readField(number, 6))
+  template read(offset: uint32): int = memory.readField(number, offset)
+  Control(number: number, area: area(read(0), read(2), read(4), read(6)))
 
 func isActive(memory: OriginalMemory; number: int): bool =
   memory.readField(number, activeAt) != 0

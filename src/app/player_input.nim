@@ -90,7 +90,7 @@ type
     at*: float ## in seconds since the program began
   WheelTurn* = object
     ## What the wheel means. It depends on the place of the pointer which of the two counts.
-    page*: Option[Turning] ## the page to turn to, if any
+    page*: Option[Way] ## where to turn the page, if that is meant
     steps*: int ## by how many to change an amount, less than none if the wheel turns up
   PlayerEventKind* = enum
     mouseEvent, wheelEvent, touchEvent, keyEvent, commandBegun, commandEnded, stickMoved,
