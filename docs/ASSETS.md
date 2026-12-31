@@ -41,7 +41,8 @@ numbers.
 "k" of `small.bdf`, with the original's in view. These two digits of Wine have a straight slanted stroke, and now it is
 a hook as in `medium.bdf`. Wine's "2" has a square curve, its "C" is narrow, its "S" is square, its "P" and "R" have a
 large bowl, and the upper arm of its "k" is bent. The "y" of `tiny.bdf` was drawn anew too, one pixel wider and with
-slanted strokes, as that of Wine looks like a narrow "u" with a tail.
+slanted strokes, as that of Wine looks like a narrow "u" with a tail. Its "&" is two pixels wider than that of Wine and
+the original's, which look squeezed.
 
 **Some letters of `large.bdf` were changed**, also with accents, to look like the original's. The "a", "e", "s" and "S"
 of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted

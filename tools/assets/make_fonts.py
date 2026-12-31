@@ -67,7 +67,15 @@ which also has the terms of both.'''}
 NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LUCIDA]
 
 # Letters that are drawn anew, for each font. `docs/ASSETS.md` says what was wrong with those of its source.
-TINY_DRAWINGS = {'6': '''
+TINY_DRAWINGS = {'&': '''
+..##...
+.#..#..
+.#..#..
+..##...
+.#.#..#
+#...##.
+#...##.
+.###..#''', '6': '''
 .###.
 #...#
 #....
@@ -1549,10 +1557,14 @@ def close_joints(font, letters):
 
 
 def give_room(font, letters):
-    """Make letters one pixel wider, also below accents, as their new drawings begin one pixel further left."""
-    return {number: (width + 1, {(x + 1, y) for x, y in pixels})
-            if unicodedata.normalize('NFD', chr(number))[0] in letters else (width, pixels)
-            for number, (width, pixels) in font.items()}
+    """Make letters wider, also below accents, by one pixel for each time that they are named. Their new drawings
+    begin one pixel further left."""
+    result = dict(font)
+    for number, (width, pixels) in font.items():
+        room = letters.count(unicodedata.normalize('NFD', chr(number))[0])
+        if room > 0:
+            result[number] = width + room, {(x + 1, y) for x, y in pixels}
+    return result
 
 
 def mend(font, misshapen=MISSHAPEN, unusable=UNUSABLE):
@@ -1669,7 +1681,7 @@ def write_both(name, font, source, others, other_source=LIBERATION):
 
 def main():
     sources, original = Path(sys.argv[1]), Path(sys.argv[2])
-    for name, height, size, wider, drawings in (('tiny', 13, 12, '', TINY_DRAWINGS),
+    for name, height, size, wider, drawings in (('tiny', 13, 12, '&&', TINY_DRAWINGS),
                                                 ('small', 16, 14, 'rt', SMALL_DRAWINGS),
                                                 ('medium', 20, 16, 'r', MEDIUM_DRAWINGS)):
         font = redraw(give_room(read_wine(height), wider), drawings)
