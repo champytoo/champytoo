@@ -9,6 +9,7 @@ GitHub.
 - The commentary of the 95/96, 96/97 and 97/98 v2.81 versions can be imported.
 - Everything you import shows which version it comes from.
 - The spoken commentary no longer stays silent at about half of the goals.
+- There are more sentences for goals when you have not imported the original commentary.
 
 ## 0.9.1 (2026-12-31)
 
