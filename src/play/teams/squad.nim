@@ -189,5 +189,5 @@ proc showSquad*(pages: TeamPages; team: ClubId) =
     let number = pages.waitForClick(squad)
     if number == doneTarget: return
     elif number == ord(topicButton):
-      topic = topic.turned(if display.wasLeftHalf: -1 else: 1)
+      topic = topic.turned(display.stepOfClick)
     else: pages.follow(squad, number)

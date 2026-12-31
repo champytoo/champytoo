@@ -31,27 +31,28 @@ proc choosePhotos(display: Display; store: GameStore) =
                                         photos.filterIt(it.folder == current).mapIt(it.name).join,
                                         fades = screenFades in preferences))
       if row.isNone: break
-      if row.get == photos.len: preferences[screenFades] = screenFades notin preferences
+      if row.get == photos.len: preferences.toggle {screenFades}
       else:
         display.settings.photos = photos[row.get].name
         store.keepSettings(display.settings)
         display.usePhotos(photos[row.get].folder)
 
 proc change(display: Display; store: GameStore; game: Game; option: GameOption;
-            sounds: set[Preference]) =
+            sounds: FoundSounds) =
   ## Do what a click on the button of an option does.
   template settings: untyped = display.settings
-  template switch(all, one: untyped) = all[one] = one notin all
+  let step = display.stepOfClick
   case option
-  of payRisesOption: switch(settings.choices, fullBonuses)
-  of playerCountOption: switch(settings.choices, allPlayers)
-  of speedOption: settings.matchSpeed = settings.matchSpeed.next
-  of crowdOption: settings.preferences.change(crowdSounds, sounds)
-  of commentsOption: settings.preferences.change(spokenComments, sounds)
+  of payRisesOption: settings.choices.toggle {fullBonuses}
+  of playerCountOption: settings.choices.toggle {allPlayers}
+  of speedOption: settings.matchSpeed = settings.matchSpeed.turned(step)
+  of crowdOption: settings.preferences.toggle {crowdSounds}
+  of commentsOption:
+    settings.commentary = settings.commentary.turned(step, sounds.commentaries)
   of screenOption: display.fillScreen(not display.window.fillsScreen)
   of photosOption: display.choosePhotos(store)
   of crtOption: display.chooseCrtLook(game)
-  of skillsOption: settings.preferences.change(skillColors, sounds)
+  of skillsOption: settings.skillScale = settings.skillScale.turned(step)
 
 proc showOptions(display: Display; store: GameStore; game: Game; section: OptionsSection;
                  isInGame: bool): int =
@@ -74,12 +75,13 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
 
 proc changeTouch(display: Display) =
   ## Turn touch input on or off. Who taps on `Off` could never tap on it again, so they are asked.
-  let touch = display.settings.touch.next
+  let step = display.stepOfClick
+  let touch = display.settings.touch.turned(step)
   if touch == neverTouch and display.window.device == touchDevice and
       not display.confirm(Message(heading: optionsTitle(), title: tr"Touch Input Off",
         text: tr("You can only turn it on again with a controller, a mouse or a keyboard. Turn " &
                  "it off ?"))):
-    display.settings.touch = touch.next
+    display.settings.touch = touch.turned(step)
   else: display.settings.touch = touch
 
 proc showControls(display: Display; sections: Sections): int =
@@ -92,7 +94,7 @@ proc showControls(display: Display; sections: Sections): int =
     result = display.ask
     if result == doneTarget or sections.has(result): return
     case result
-    of swapTarget: display.settings.preferences.change(swappedButtons, {})
+    of swapTarget: display.settings.preferences.toggle {swappedButtons}
     of touchTarget: display.changeTouch
     else: help.device = InputDevice.clicked(result)
 

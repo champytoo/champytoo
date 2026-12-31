@@ -7,61 +7,37 @@ from areas import Area
 type
   Preference* = enum
     screenFades ## The screen goes dark and comes back when another photo is behind the next page.
-    skillColors ## The skills of a player have the colors of a `SkillScale`.
     crowdSounds ## The crowd and the referee can be heard in a match.
-    spokenComments ## Somebody comments on it.
-    extraComments ## They also say what was recorded for older versions, but never used.
     swappedButtons ## Those of a controller, see `ControllerLayout`.
-    cyanSkills ## Good skills are cyan, for whoever cannot tell green from orange.
+  Commentary* = enum
+    ## What somebody says about a match.
+    noCommentary = "Off", originalCommentary = "Original"
+    extraCommentary = "Extra" ## also what was recorded for older versions, but never used
   SkillScale* = enum
-    ## From poor skills to good ones, with orange and yellow in between.
-    noScale = "Off", redToGreen = "Red to green", redToCyan = "Red to cyan"
+    ## The colors of a player's skills, from poor ones to good ones. Orange and yellow are between.
+    noScale = "Off", redToGreen = "Red to green"
+    redToCyan = "Red to cyan" ## for whoever cannot tell green from orange
   MatchSpeed* = enum
     ## How fast a match goes that somebody watches, with its comments.
     normalSpeed = "Normal", fastSpeed = "Fast (2x)", fasterSpeed = "Faster (4x)",
     fastestSpeed = "Fastest (8x)"
-
   TouchInput* = enum
     ## When the game follows a finger on the screen. Who holds a device with a controller can touch
     ## its screen without wanting to.
     touchWithoutController = "On without a controller", alwaysTouch = "On", neverTouch = "Off"
 
-const
-  soundPreferences* = {crowdSounds, spokenComments} ## They need the files of an older version.
-  speedUps*: array[MatchSpeed, int] = [1, 2, 4, 8] ## so many times as fast
+  FoundSounds* = object
+    ## What can be heard with the recordings that there are.
+    hasCrowd*: bool
+    commentaries*: set[Commentary] = {noCommentary}
 
-func next*(speed: MatchSpeed): MatchSpeed =
-  ## The next one up. After the fastest comes the first again.
-  if speed == high(MatchSpeed): low(MatchSpeed) else: succ(speed)
+const speedUps*: array[MatchSpeed, int] = [1, 2, 4, 8] ## so many times as fast
 
 func faster*(speed: MatchSpeed): MatchSpeed =
   if speed == high(MatchSpeed): speed else: succ(speed)
 
 func slower*(speed: MatchSpeed): MatchSpeed =
   if speed == low(MatchSpeed): speed else: pred(speed)
-
-func next*(touch: TouchInput): TouchInput =
-  if touch == high(TouchInput): low(TouchInput) else: succ(touch)
-
-func skillScale*(preferences: set[Preference]): SkillScale =
-  if skillColors notin preferences: noScale
-  elif cyanSkills in preferences: redToCyan
-  else: redToGreen
-
-func change*(preferences: var set[Preference]; preference: Preference;
-             sounds: set[Preference]) =
-  ## Turn something on or off. Two of them have another choice in between: the colors of skills, and
-  ## the comments if what is extra is one of the sounds.
-  let further = case preference
-    of skillColors: some(cyanSkills)
-    of spokenComments: some(extraComments)
-    else: none(Preference)
-  if further.isSome:
-    if preference in preferences and further.get in {cyanSkills} + sounds - preferences:
-      preferences.incl further.get
-      return
-    preferences.excl further.get
-  if preference in preferences: preferences.excl preference else: preferences.incl preference
 
 # --- The look of a CRT ---
 # The picture can look as on a monitor of 1997, if the graphics card can do that.
@@ -111,7 +87,9 @@ type
     place*: Area ## on the desktop, in the units of the system
     fillsScreen*: bool ## until the player wants the window back
   Settings* = object
-    preferences*: set[Preference] = {skillColors}
+    preferences*: set[Preference]
+    skillScale*: SkillScale = redToGreen
+    commentary*: Commentary
     matchSpeed*: MatchSpeed ## which the player can also change during a match
     touch*: TouchInput
     crt*: CrtSettings

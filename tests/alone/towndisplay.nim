@@ -69,6 +69,18 @@ suite "ChampyToo's display":
     check not studio.display.wasLeftHalf
     check studio.script.isOver
 
+  test "goes back on a button with arrows also with a right click on its right half":
+    let studio = newStudio()
+    var page = newPage(studio.display.lettering)
+    page.addButton(one, [""], some(4), style(tiny, white), box(gray))
+    page.addArrows(one, gray)
+    studio.display.show(page)
+    const right = area(one.x + one.width div 2 + 2, one.y, one.width div 2 - 2, one.height)
+    for (button, step) in {leftButton: 1, rightButton: -1}:
+      studio.script.click(right, button)
+      check studio.display.ask == 4
+      check studio.display.stepOfClick == step
+
   test "refuses two buttons with the same number, but not one that takes the place of another":
     let studio = newStudio()
     expect ValueError: studio.show(button(4, one), button(4, other))

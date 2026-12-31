@@ -237,7 +237,7 @@ proc letTypeWords(page: var SearchPage; before: Criteria): Step =
 proc choose(page: var SearchPage; question: Question): Step =
   ## Change the answer to a question. It counts from the next search on, but words do at once.
   let before = page.search.criteria
-  page.search.criteria.turn(question, if page.display.wasLeftHalf: -1 else: 1)
+  page.search.criteria.turn(question, page.display.stepOfClick)
   if question == wordsQuestion and page.search.criteria.hasWords: return page.letTypeWords(before)
   page.showAnswers({question})
   wait

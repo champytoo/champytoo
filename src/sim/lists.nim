@@ -79,6 +79,11 @@ func turned*[T: enum | bool](value: T; steps: int): T =
   ## The same in a circle: the first one comes after the last. Negative steps go back.
   T.withNumber(floorMod(ord(value) + steps, ord(high(T)) + 1))
 
+func turned*[T: enum](value: T; step: int; choices: set[T]): T =
+  ## The same by one place, forward or back, to the next one of these choices. There has to be one.
+  result = value.turned(step)
+  while result notin choices: result = result.turned(step)
+
 func numbered*[T: enum](values: typedesc[T]; number: int): Option[T] =
   ## The value with a number, where the first has 0. None if there are not so many.
   if number in ord(low(T)) .. ord(high(T)): some(T.withNumber(number)) else: none(T)

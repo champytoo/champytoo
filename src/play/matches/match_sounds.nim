@@ -22,12 +22,19 @@ type MatchSounds* = ref object
 proc newMatchSounds*(display: Display; store: GameStore): MatchSounds =
   MatchSounds(display: display, store: store)
 
-proc wants(sounds: MatchSounds; preference: Preference): bool =
-  sounds != nil and sounds.recordings != nil and preference in sounds.display.settings.preferences
+proc hasCrowd(sounds: MatchSounds): bool =
+  ## Does the player hear the crowd?
+  sounds != nil and sounds.recordings != nil and
+    crowdSounds in sounds.display.settings.preferences
+
+proc hasCommentary(sounds: MatchSounds): bool =
+  sounds != nil and sounds.recordings != nil and
+    sounds.display.settings.commentary != noCommentary
 
 proc open(sounds: MatchSounds) =
   ## Get the recordings ready, if the player wants to hear anything.
-  if sounds.display.settings.preferences * {spokenComments, crowdSounds} == {}: return
+  let settings = sounds.display.settings
+  if crowdSounds notin settings.preferences and settings.commentary == noCommentary: return
   if sounds.recordings != nil and dirExists(sounds.folder): return
   let folder = sounds.store.library.findSounds
   (sounds.folder, sounds.recordings) = (folder, openRecordings(folder))
@@ -51,7 +58,7 @@ proc play(sounds: MatchSounds; kind: SoundKind; noise: Noise) =
 
 proc beginCrowd*(sounds: MatchSounds) =
   ## A part of the match begins. As in version 96/97, the murmur ends with it.
-  if sounds.wants(crowdSounds): sounds.play(crowdBegins, crowdNoise)
+  if sounds.hasCrowd: sounds.play(crowdBegins, crowdNoise)
 
 proc fallSilent*(sounds: MatchSounds) =
   ## A part of the match is over, or somebody has left it.
@@ -60,16 +67,16 @@ proc fallSilent*(sounds: MatchSounds) =
 proc makeNoise*(sounds: MatchSounds; comment: Comment) =
   ## Let the crowd and the referee be heard with a comment. The blinking of a goal does so again and
   ## again, and thus gets the loudest cheers.
-  if not sounds.wants(crowdSounds) or sounds.display.settings.matchSpeed != normalSpeed: return
+  if not sounds.hasCrowd or sounds.display.settings.matchSpeed != normalSpeed: return
   for noise in comment.noisesOn: sounds.play(noiseBegins, noise)
 
 proc speak(sounds: MatchSounds; trail: sink seq[int]; teams: seq[string]) =
   ## Say something about the last one of these comments. The same one is not said twice in a row.
-  if not sounds.wants(spokenComments) or sounds.display.settings.matchSpeed != normalSpeed or
+  if not sounds.hasCommentary or sounds.display.settings.matchSpeed != normalSpeed or
       sounds.lastNumber == some(trail[^1]): return
   sounds.lastNumber = some(trail[^1])
-  let speeches = sounds.recordings.speechesOn(trail, hasName = teams.len > 0,
-                                              withExtras = sounds.wants(extraComments))
+  let withExtras = sounds.display.settings.commentary == extraCommentary
+  let speeches = sounds.recordings.speechesOn(trail, hasName = teams.len > 0, withExtras)
   if speeches.len == 0: return
   let speech = speeches[sounds.chance.below(speeches.len)]
   let team = if teams.len > 0: teams[sounds.chance.below(teams.len)] else: ""
@@ -97,7 +104,7 @@ proc passMinute*(sounds: MatchSounds) =
 
 proc restOfSpeech*(sounds: MatchSounds): Duration =
   ## How long somebody goes on speaking.
-  if sounds.wants(spokenComments): max(sounds.speechEnds - sounds.display.time, DurationZero)
+  if sounds.hasCommentary: max(sounds.speechEnds - sounds.display.time, DurationZero)
   else: DurationZero
 
 proc endSpeech*(sounds: MatchSounds) =

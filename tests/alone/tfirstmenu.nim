@@ -240,7 +240,7 @@ suite "the preferences of a player":
 
   test "change on the same pages before a game and in it, and stay for all games":
     let folder = newFolder()
-    check newGameStore(folder).settings.preferences == {skillColors}
+    check newGameStore(folder).settings == Settings()
     let first = folder.play(newGameNames, @[toOptions, displaySection.targetOf, ord(photosOption),
                                             fades, doneTarget, ord(skillsOption),
                                             ord(skillsOption),
@@ -248,6 +248,7 @@ suite "the preferences of a player":
                                             doneTarget] &
                                    @newGameClicks & @look)
     check first.display.settings.preferences == {screenFades}
+    check first.display.settings.skillScale == noScale
     check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
@@ -255,16 +256,20 @@ suite "the preferences of a player":
                                    ord(photosOption), fades, doneTarget, doneTarget,
                                    ord(saveItem), yesTarget, doneTarget])
     check second.display.settings.preferences == {}
+    check second.display.settings.skillScale == noScale
     check second.display.settings.matchSpeed == fastSpeed
     check newGameStore(folder).settings.preferences == {}
 
-  test "let the skills of players have two scales of colors, or none":
-    var preferences = Settings().preferences
-    check preferences.skillScale == redToGreen
-    for scale in [redToCyan, noScale, redToGreen]:
-      preferences.change(skillColors, sounds = {})
-      check preferences.skillScale == scale
-    check preferences == Settings().preferences
+  test "that have more than two choices go on to the next one":
+    proc choose(section: OptionsSection; option: GameOption; count: int): Settings =
+      let folder = newFolder()
+      let clicks = @[toOptions, section.targetOf] & ord(option).repeat(count)
+      discard folder.playUntilClosed(newAutosave(""), [], clicks & doneTarget,
+                                     gameFolder = inventedFolder)
+      newGameStore(folder).settings
+    for count, scale in [redToGreen, redToCyan, noScale, redToGreen]:
+      check choose(displaySection, skillsOption, count).skillScale == scale
+    check choose(matchesSection, speedOption, count = 3).matchSpeed == fastestSpeed
 
   test "tell the window at once how to look like a CRT, and also after the next start":
     let folder = newFolder()
@@ -336,13 +341,18 @@ suite "the preferences of a player":
     check newGameStore(folder).settings == Settings()
 
 suite "the pages of the options":
+  const allSounds = FoundSounds(hasCrowd: true,
+                                commentaries: {Commentary.low .. Commentary.high})
   let lettering = readGameFonts().measure
   test "have room for all options, whatever is chosen and can be":
     for isOn in [false, true]:
       let view = OptionsView(
-        settings: Settings(preferences: if isOn: {Preference.low .. Preference.high} else: {}),
+        settings: Settings(
+          preferences: if isOn: {Preference.low .. Preference.high} else: {},
+          skillScale: if isOn: high(SkillScale) else: noScale,
+          commentary: if isOn: high(Commentary) else: noCommentary),
         choices: if isOn: {fullBonuses, allPlayers} else: {}, isInGame: isOn,
-        sounds: if isOn: soundPreferences else: {}, canShowCrt: isOn, canLeaveScreen: isOn)
+        sounds: if isOn: allSounds else: FoundSounds(), canShowCrt: isOn, canLeaveScreen: isOn)
       for section in [newGamesSection, matchesSection, displaySection]:
         lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself
 

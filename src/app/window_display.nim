@@ -233,7 +233,8 @@ proc findClicked(display: WindowDisplay): Option[int] =
   let target = display.clickables.findAt(mouse.x, mouse.y, display.openPages,
                                          onlyHints = display.hands.held == {})
   if target.isNone: return none(int)
-  let isLeft = target.get.area.isOnLeft(mouse.x)
+  let isLeft = target.get.area.isOnLeft(mouse.x) or
+    target.get.hasTwoWays and rightButton in display.hands.held
   display.click(target.get)
   display.wasLeft = isLeft
   some(target.get.number)

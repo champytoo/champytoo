@@ -157,8 +157,11 @@ method wasRightButton*(display: Display): bool {.base, gcsafe.} =
   false
 
 method wasLeftHalf*(display: Display): bool {.base, gcsafe.} =
-  ## Was it on the left half of its target?
+  ## Was it on the left half of its target? On a button with arrows a right click counts as that.
   true
+
+proc stepOfClick*(display: Display): int = (if display.wasLeftHalf: -1 else: 1)
+  ## Where the last click on a button with arrows leads: to the choice before, or to the next one.
 
 method turning*(display: Display): Option[Turning] {.base, gcsafe.} =
   ## Was it made with a button of a controller that turns the pages?

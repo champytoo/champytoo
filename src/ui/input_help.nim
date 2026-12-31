@@ -113,10 +113,11 @@ func listControllerRows(controller: ControllerLayout): seq[HelpRow] =
     (tr"Up, down in a text", tr"Change the letter"),
     (tr"Right, left in a text", tr"Add a letter, or delete one")]
 
-func addSwitch(page: var Page; number: int; text, value: string) =
+func addSwitch(page: var Page; number: int; text, value: string; hasArrows = false) =
   ## Something about a device that the player can change.
   page.addButton(switchArea, [text & ": " & value], some(number), style(tiny, silver),
                  box(darkBlue))
+  if hasArrows: page.addArrows(switchArea, darkBlue, lighter = 4)
 
 func addSwitch(page: var Page; help: InputHelp) =
   case help.device
@@ -125,7 +126,8 @@ func addSwitch(page: var Page; help: InputHelp) =
       of playStationController: tr"Swap Cross/Circle and Square/Triangle"
       of otherController, xboxController, nintendoController, steamController: tr"Swap A/B and X/Y"
     page.addSwitch(swapTarget, buttons, onOrOff(help.controller.isSwapped))
-  of touchDevice: page.addSwitch(touchTarget, tr"Touch input", help.touch.trName)
+  of touchDevice: page.addSwitch(touchTarget, tr"Touch input", help.touch.trName,
+                                  hasArrows = true)
   of mouseDevice, keyboardDevice: discard
 
 func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;

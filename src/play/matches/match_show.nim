@@ -118,7 +118,7 @@ func findSpeed(show: MatchShow; key: char): Option[MatchSpeed] =
     return if key != ' ': none(MatchSpeed)
            else: some(if speed == normalSpeed: fastSpeed else: normalSpeed)
   case key
-  of ' ': some(speed.next)
+  of ' ': some(speed.turned(1))
   of '+': some(speed.faster)
   of '-': some(speed.slower)
   else: none(MatchSpeed)

@@ -73,7 +73,9 @@ func has*(clicker: Clicker; number: int): bool =
   clicker.exchange.readControls.anyIt(it.number == number)
 
 proc moveTo(clicker: Clicker; control: Control; buttons: set[MouseButton]) =
-  let (x, y) = control.middle
+  ## On a button with arrows that is the half that goes forward.
+  var (x, y) = control.middle
+  if control.hasTwoWays: x += control.width div 4
   clicker.inputs.addLast PlayerInput(kind: mouseInput,
                                      mouse: MouseState(x: x, y: y, buttons: buttons))
 

@@ -145,8 +145,7 @@ proc readSettings*(folder: string): Settings =
   if fileExists(folder / settingsFile):
     return readKept[Settings](folder / settingsFile, settingsSignature)
   Settings(
-    preferences: readKept[set[Preference]](folder / "preferences", "ChampyToo preferences\n",
-                                           usual = Settings().preferences),
+    preferences: readKept[set[Preference]](folder / "preferences", "ChampyToo preferences\n"),
     matchSpeed: readKept[MatchSpeed](folder / "match-speed", "ChampyToo match speed\n"),
     crt: readKept[CrtSettings](folder / "crt-look", "ChampyToo look of a CRT\n"),
     photos: (try: readFile(folder / "photo-collection").strip except IOError: ""),
@@ -205,15 +204,15 @@ proc findPhotos*(store: GameStore): string =
   let wanted = store.settings.photos
   store.library.findPhotos(wanted)
 
-proc findSounds*(store: GameStore): set[Preference] =
+proc findSounds*(store: GameStore): FoundSounds =
   ## Which sounds there are.
-  result = {}
+  result = FoundSounds()
   let folder = store.library.findSounds
   if folder == "": return
   let recordings = openRecordings(folder)
-  if recordings.hasNoises: result.incl crowdSounds
-  if recordings.hasSpeeches: result.incl spokenComments
-  if recordings.hasExtras: result.incl extraComments
+  result.hasCrowd = recordings.hasNoises
+  if recordings.hasSpeeches: result.commentaries.incl originalCommentary
+  if recordings.hasExtras: result.commentaries.incl extraCommentary
 
 proc open*(store: GameStore) =
   ## Read what is there.

@@ -131,8 +131,8 @@ proc undo(pages: TeamPages; session: var Session) =
                     matchBefore: session.matchBefore)
 
 proc turn(display: Display; choice, count: int): int =
-  ## The next of so many choices, or the one before it if the left half was clicked.
-  floorMod(choice + (if display.wasLeftHalf: -1 else: 1), count)
+  ## The next of so many choices, or the one before it.
+  floorMod(choice + display.stepOfClick, count)
 
 proc showRules(pages: TeamPages; fixture: Fixture) =
   ## Show how a match is decided.

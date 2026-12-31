@@ -96,6 +96,7 @@ const
   arrowMargin = 6 ## above and below
   arrowWidth = 6
   arrowDistance = 4 ## from the sides of the button
+  roomOfArrow* = arrowDistance + arrowWidth
   besideEdge = 2 ## between the edge of an area and a text that begins there
   anyPhoto* = Photo(isAny: true)
 
@@ -289,11 +290,12 @@ func findOpening*(page: Page): Opening =
       result.start = some(target.number)
       return
 
-func addArrows*(page: var Page; area: Area; background: PaletteColor) =
+func addArrows*(page: var Page; area: Area; background: PaletteColor; lighter = 1) =
   ## Let each half of a button lead another way, and show that. The button has to be there already.
+  ## The arrows are so many shades `lighter` than it, which has to be more on a dark one.
   let (top, bottom) = (area.y + arrowMargin, area.y + area.height - arrowMargin - 1)
   let middle = area.y + area.height div 2
-  for i, color in [background.lighten(1), background.darken(2)]:
+  for i, color in [background.lighten(lighter), background.darken(2)]:
     let left = area.x + arrowDistance + i
     let right = area.x + area.width - 1 - arrowDistance - i
     page.addLine(left + arrowWidth, top, left, middle, color)

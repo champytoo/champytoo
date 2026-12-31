@@ -191,10 +191,12 @@ let olderGame = writeSounds()
 
 type Listener = Watcher
 
-proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arsenal"): Listener =
+proc newListener(commentary = originalCommentary; hearsCrowd = false; speed = normalSpeed;
+                 home = "Arsenal"): Listener =
   ## Somebody at a match that is about to begin.
   result = newWatcher(speed)
-  result.show.display.settings.preferences = preferences
+  result.show.display.settings.commentary = commentary
+  if hearsCrowd: result.show.display.settings.preferences.incl crowdSounds
   result.show.lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
   let folder = newFolder()
@@ -220,7 +222,7 @@ proc heard(listener: Listener; kind: SoundKind): seq[string] =
 
 suite "spoken comments":
   test "have the name of the team before or after them, where one belongs":
-    let listener = newListener({spokenComments})
+    let listener = newListener()
     var spoken: seq[string]
     for _ in 1 .. 30:
       discard listener.say(corner)
@@ -230,41 +232,41 @@ suite "spoken comments":
     for speech in ["cA", "Ah", "S"]: check speech in spoken
 
   test "leave out what needs a name if there is no recording of it":
-    let listener = newListener({spokenComments}, home = "Nobody Rovers")
+    let listener = newListener(home = "Nobody Rovers")
     discard listener.say(corner)
     check listener.heard(speechBegins).len == 0
     discard listener.say(kickOff)
     check listener.heard(speechBegins) == ["S"]
 
   test "stay on the page until they are over, and never shorter than without a voice":
-    let listener = newListener({spokenComments})
+    let listener = newListener()
     check listener.say(goal) in 4000 .. 4010
     check listener.say(kickOff) in longComment .. longComment + 10
 
   test "are not said twice in a row, nor when the number had another meaning":
-    let listener = newListener({spokenComments})
+    let listener = newListener()
     for _ in 1 .. 2: discard listener.say(kickOff)
     discard listener.say(lostBall)
     check listener.heard(speechBegins) == ["S"]
 
   test "are for the normal speed only, and end when the match goes faster":
-    let fast = newListener({spokenComments, crowdSounds}, fastSpeed)
+    let fast = newListener(hearsCrowd = true, speed = fastSpeed)
     check fast.say(goal) in longComment div 2 .. longComment div 2 + 10
     check fast.exchange.takeSounds.mapIt(it.kind) == [crowdBegins]
-    let listener = newListener({spokenComments})
+    let listener = newListener()
     listener.script.press(space, initDuration(seconds = 1))
     check listener.say(goal) < 2000
     check listener.exchange.takeSounds.mapIt(it.kind) == [speechBegins, speechEnds]
 
   test "are only there if the player wants them":
-    let listener = newListener({})
+    let listener = newListener(noCommentary)
     check listener.say(goal) in longComment .. longComment + 10
     listener.show.sounds.fallSilent
     check listener.exchange.takeSounds.len == 0
 
 suite "the crowd and the referee":
   test "leave the murmur when the match goes faster, until it ends":
-    let listener = newListener({crowdSounds, spokenComments})
+    let listener = newListener(hearsCrowd = true)
     listener.script.press(space, initDuration(milliseconds = 500)) # while somebody speaks
     for number in [kickOff, goal, corner]: discard listener.say(number)
     check listener.show.display.settings.matchSpeed == fastSpeed
@@ -274,7 +276,7 @@ suite "the crowd and the referee":
     check listener.exchange.takeSounds.mapIt(it.kind) == [allEnds]
 
   test "go with the comments, and with the match until it ends":
-    let listener = newListener({crowdSounds})
+    let listener = newListener(noCommentary, hearsCrowd = true)
     discard listener.say(goal)
     discard listener.say(kickOff)
     listener.show.sounds.fallSilent
@@ -309,11 +311,11 @@ suite "extra comments":
     heard.sorted.deduplicate(isSorted = true).join(" ")
 
   test "are only said if the player wants them":
-    check "x" notin newListener({spokenComments}).hearOften(corner)
-    check "x" in newListener({spokenComments, extraComments}).hearOften(corner)
+    check "x" notin newListener().hearOften(corner)
+    check "x" in newListener(extraCommentary).hearOften(corner)
 
   test "are not heard any more in the next match when the player has deleted them":
-    var listener = newListener({spokenComments})
+    var listener = newListener()
     let store = newGameStore(newFolder())
     store.library.bringSounds(olderGame)
     listener.show.sounds = newMatchSounds(listener.show.display, store)
@@ -324,12 +326,12 @@ suite "extra comments":
       if canHear: removeDir(store.library.findSounds)
 
   test "can need others before them":
-    let listener = newListener({spokenComments, extraComments})
+    let listener = newListener(extraCommentary)
     check listener.hearOften(cornerTaken, comesToNothing) == "y"
     check listener.hearOften(comesToNothing) == ""
 
   test "say so when nothing happens for long":
-    let listener = newListener({spokenComments, extraComments})
+    let listener = newListener(extraCommentary)
     discard listener.say(kickOff)
     for _ in 1 .. 9: listener.show.beginMinute(Match())
     check listener.heard(speechBegins) == ["S"]
@@ -341,7 +343,7 @@ proc hearFirstMatch(): seq[SoundKind] =
   let folder = newFolder()
   createDir(folder / "data" / "sounds")
   copyRecordings(olderGame, folder / "data" / "sounds")
-  let listener = newListener(soundPreferences + {extraComments})
+  let listener = newListener(extraCommentary, hearsCrowd = true)
   folder.bringGame(inventedFolder)
   newGameStore(folder).keepSettings(listener.show.display.settings)
   var heard: seq[SoundKind]
@@ -405,7 +407,8 @@ suite "the folder with the recordings":
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
     let after = folder.start(@[startTargets[importDataItem], actionTarget, doneTarget] & @options)
     for switch in switches: check after.clicker.has(switch)
-    check after.display.settings.preferences == {skillColors} + soundPreferences
+    check crowdSounds in after.display.settings.preferences
+    check after.display.settings.commentary == originalCommentary
     let copied = folder / "data" / "sounds"
     for noise in Noise:
       check openRecordings(copied).noise(noise) == openRecordings(olderGame).noise(noise)
@@ -437,19 +440,19 @@ suite "the folder with the recordings":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
     let original = folder.start(@options & switches[1])
-    check original.display.settings.preferences == {skillColors, spokenComments}
+    check original.display.settings.commentary == originalCommentary
     check original.clicker.findPages("Original").len > 0
     let extra = folder.start(@options & switches[1])
-    check extra.display.settings.preferences == {skillColors, spokenComments, extraComments}
+    check extra.display.settings.commentary == extraCommentary
     check extra.clicker.findPages("Extra").len > 0
-    check folder.start(@options & switches[1]).display.settings.preferences == {skillColors}
+    check folder.start(@options & switches[1]).display.settings.commentary == noCommentary
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
     newGameStore(folder).library.bringSounds(olderGame)
-    for (clicks, expected) in {@options & switches[0]: {skillColors, crowdSounds},
-                               @options & switches[0]: {skillColors}, @options: {skillColors}}:
-      check folder.start(clicks).display.settings.preferences == expected
+    for (clicks, isOn) in {@options & switches[0]: true, @options & switches[0]: false,
+                           @options: false}:
+      check (crowdSounds in folder.start(clicks).display.settings.preferences) == isOn
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()

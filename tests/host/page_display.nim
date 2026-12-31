@@ -340,7 +340,7 @@ method askForKey(display: HostDisplay; typed: string): TypedKey =
 proc newHostDisplay*(computer: Computer): Display =
   ## A display that the original draws.
   result = HostDisplay(computer: computer, lettering: computer.disk.game.readOriginalFonts.measure)
-  result.settings.preferences = {} # The original has none of them.
+  result.settings.skillScale = noScale # as in the original
   if computer.watch != nil: result = computer.watch(computer, result)
 
 proc showMessage*(computer: Computer; message: Message) =

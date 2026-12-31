@@ -32,10 +32,6 @@ const
   firstPlaceTarget* = 10
   firstClubTarget = 30
 
-func next*(record: RecordKind): RecordKind =
-  ## The one that a click leads to.
-  if record == high(RecordKind): low(RecordKind) else: succ(record)
-
 func countOnly(line: Standing; kind: RecordKind): Record =
   let balance = case kind
     of overall: line.total

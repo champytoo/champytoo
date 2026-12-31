@@ -104,7 +104,7 @@ func following*(day: YearDay; step: DayStep): DayStep =
   ## What comes after a step. The date has changed already when a day has ended.
   result = step
   while true:
-    result = if result == high(DayStep): low(DayStep) else: succ(result)
+    result = result.turned(1)
     if result.happens(day): return
 
 # --- Days ahead ---

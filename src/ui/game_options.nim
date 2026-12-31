@@ -45,13 +45,14 @@ type
     settings*: Settings
     choices*: set[GameChoice] ## of the game, or for new ones
     isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
-    sounds*: set[Preference] ## Only those can be turned on that there are.
+    sounds*: FoundSounds ## Only those can be turned on that there are.
     canShowCrt*: bool ## Can the graphics card do that?
     canLeaveScreen*: bool ## Can the game have a window?
     fillsScreen*: bool
   OptionText = object
     name, explanation, value: string
     isFixed: bool ## It can only be read.
+    hasArrows: bool ## There are more than two choices, so that a click can lead two ways.
 
 const
   optionsOf: array[OptionsSection, set[GameOption]] = [
@@ -64,7 +65,7 @@ const
   mostHeight = 126 ## of an option
   (headHeight, textGap, lineHeight, margin) = (28, 8, 19, 8)
   valueWidth = 130
-  besideValue = 8 ## at least, between the text of a button and its sides
+  besideValue = 8 ## at least, between the text of a button and its sides or arrows
 
 func describe(choice: GameChoice; view: OptionsView): OptionText =
   let isTaken = choice in view.choices
@@ -90,33 +91,30 @@ func describe(choice: GameChoice; view: OptionsView): OptionText =
   result.explanation.add (if view.isInGame: tr"This was decided before the game began."
                           else: tr"This is for new games only.")
 
-func describe(sound: Preference; name, explanation: string; view: OptionsView): OptionText =
-  ## A kind of sounds, which needs an older version of the game.
-  result = OptionText(name: name, explanation: explanation,
-                      value: onOrOff(sound in view.settings.preferences * view.sounds),
-                      isFixed: sound notin view.sounds)
-  if result.isFixed:
-    result.explanation = tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
-                            button = importDataItem.trName)
-  elif sound == spokenComments and sound in view.settings.preferences:
-    result.value = if extraComments in view.settings.preferences:
-                     tr("Extra", context = "spoken commentary")
-                   else: tr("Original", context = "spoken commentary")
+func orMissing(sounds: OptionText; areThere: bool): OptionText =
+  ## An option about sounds. They need an older version of the game.
+  if areThere: return sounds
+  OptionText(name: sounds.name, value: onOrOff(false), isFixed: true,
+    explanation: tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
+                    button = importDataItem.trName))
 
 func describe(option: GameOption; view: OptionsView): OptionText =
   case option
   of payRisesOption: fullBonuses.describe(view)
   of playerCountOption: allPlayers.describe(view)
   of speedOption: OptionText(
-    name: tr"Match speed", value: view.settings.matchSpeed.trName,
+    name: tr"Match speed", value: view.settings.matchSpeed.trName, hasArrows: true,
     explanation: tr"During a match, the space bar changes it, or Select on a controller.")
-  of crowdOption: crowdSounds.describe(
-    tr"Crowd and referee sounds",
-    tr"In faster matches, only the murmur of the crowd can be heard.", view)
-  of commentsOption: spokenComments.describe(
-    tr"Spoken commentary",
-    tr("Only heard at normal match speed. Extra includes commentary that was " &
-       "recorded but never used in the original."), view)
+  of crowdOption: OptionText(
+    name: tr"Crowd and referee sounds", value: onOrOff(crowdSounds in view.settings.preferences),
+    explanation: tr"In faster matches, only the murmur of the crowd can be heard.")
+    .orMissing(areThere = view.sounds.hasCrowd)
+  of commentsOption: OptionText(
+    name: tr"Spoken commentary", value: view.settings.commentary.trName,
+    hasArrows: view.sounds.commentaries.len > 2,
+    explanation: tr("Only heard at normal match speed. Extra includes commentary that was " &
+                    "recorded but never used in the original."))
+    .orMissing(areThere = view.sounds.commentaries.len > 1)
   of screenOption: OptionText(
     name: tr"Full screen", value: onOrOff(view.fillsScreen), isFixed: not view.canLeaveScreen,
     explanation: if view.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
@@ -130,8 +128,7 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     explanation: if view.canShowCrt: tr"Render the game the way a 1997 monitor would."
                  else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
   of skillsOption: OptionText(
-    name: tr"Color-coded player skills",
-    value: view.settings.preferences.skillScale.trName,
+    name: tr"Color-coded player skills", value: view.settings.skillScale.trName, hasArrows: true,
     explanation: tr"From poor skills to good ones. Cyan helps with red-green color blindness.")
 
 func addOption(page: var Page; place: Area; text: OptionText; target: int) =
@@ -139,12 +136,14 @@ func addOption(page: var Page; place: Area; text: OptionText; target: int) =
   ## error if there are so many boxes that the text does not fit into this one.
   page.addShade(place)
   let inner = place.inside(margin)
-  let width = max(valueWidth, page.lettering.width(text.value, medium) + 2 * besideValue)
+  let beside = besideValue + (if text.hasArrows: roomOfArrow else: 0)
+  let width = max(valueWidth, page.lettering.width(text.value, medium) + 2 * beside)
   page.writeLeft(area(inner.x, inner.y, inner.width - width, headHeight), text.name,
                  style(large, softYellow))
-  page.addButton(area(inner.x + inner.width - width, inner.y, width, headHeight), [text.value],
-                 if text.isFixed: none(int) else: some(target), style(medium, silver),
-                 box(if text.isFixed: gray else: darkBlue))
+  let button = area(inner.x + inner.width - width, inner.y, width, headHeight)
+  page.addButton(button, [text.value], if text.isFixed: none(int) else: some(target),
+                 style(medium, silver), box(if text.isFixed: gray else: darkBlue))
+  if text.hasArrows: page.addArrows(button, darkBlue, lighter = 4)
   let words = area(inner.x, inner.y + headHeight + textGap, inner.width, lineHeight)
   let room = (place.y + place.height - words.y) div lineHeight
   if page.addParagraphs(words, text.explanation, style(medium, silver), room) > room and

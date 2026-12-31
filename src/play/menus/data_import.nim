@@ -253,10 +253,14 @@ proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option
 proc use(task: DataImport; kinds: set[DataKind]; name: string) =
   ## Whoever has looked for photos or sounds wants to see or to hear them.
   let store = task.shelf.store
-  if photoData in kinds: task.display.settings.photos = name
+  template settings: untyped = task.display.settings
+  if photoData in kinds: settings.photos = name
   if soundData in kinds:
-    task.display.settings.preferences.incl store.findSounds * soundPreferences
-  store.keepSettings(task.display.settings)
+    let sounds = store.findSounds
+    if sounds.hasCrowd: settings.preferences.incl crowdSounds
+    if settings.commentary == noCommentary and originalCommentary in sounds.commentaries:
+      settings.commentary = originalCommentary
+  store.keepSettings(settings)
   task.shelf.lookAgain
 
 func describeRest(task: DataImport; kinds: set[DataKind]): string =

@@ -102,7 +102,7 @@ proc showTables*(organizer: Organizer; competition: CompetitionId; club: Option[
     while organizer.turn(parts, number, shown).isNone: number = display.ask
     shown = organizer.turn(parts, number, shown).get
     if number == doneTarget: return
-    elif number == recordTarget: record = record.next
+    elif number == recordTarget: record = record.turned(1)
     elif number in firstPlaceTarget ..< firstPlaceTarget + part.count:
       display.showProgress(game, part.competition, table, part.first + number - firstPlaceTarget)
 
