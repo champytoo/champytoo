@@ -6,7 +6,6 @@ import sdl
 const
   appName* = "champytoo"
   usualFolder = "profile" ## with the saved games, the settings and what the player has imported
-  oldFolder = "port" ## as it was called before the first release
 
 proc saveFolder*(): string =
   ## The app's own folder, which the system chooses.
@@ -16,11 +15,6 @@ proc saveFolder*(): string =
   $path
 
 proc savedGamesFolder*(): string = saveFolder() / usualFolder
-
-proc renameOldFolder*(parent: string) =
-  ## Let somebody who has played before the first release keep everything.
-  let (old, new) = (parent / oldFolder, parent / usualFolder)
-  if old.dirExists and not new.dirExists: moveDir(old, new)
 
 proc autosavePath*(): string = savedGamesFolder() / "autosave"
 

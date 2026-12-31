@@ -5,7 +5,6 @@ from std/strutils import contains, endsWith, join, startsWith
 import helpers/[invented_worlds, own_games, suites]
 import app/[clickables, exchange, navigation, player_input]
 from app/sdl import version
-import io/[sealed_files, stored_values]
 import sim/[games, random]
 import sim/competitions/outcomes
 import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering,
@@ -231,9 +230,6 @@ suite "the options of a game":
     check later.world.game.choices == {}
     check newGameStore(folder).settings.choices == {fullBonuses}
 
-type OldPreference {.pure.} = enum
-  screenFades, crtLook ## The look of a CRT could only be on or off once.
-
 suite "the preferences of a player":
   const
     fades = firstPickTarget + 1 ## on the page about photos, below the only collection
@@ -323,22 +319,6 @@ suite "the preferences of a player":
     let store = newGameStore(folder)
     check store.settings == Settings()
     check store.settings.crt.effects(isSoftScreen = false) == classicEffects
-
-  test "are still there from the versions that had a file for each kind":
-    let folder = newFolder()
-    for (name, title, value) in [
-        ("preferences", "preferences", toStored({OldPreference.screenFades, crtLook})),
-        ("match-speed", "match speed", toStored(fastestSpeed)),
-        ("crt-look", "look of a CRT", toStored(CrtSettings(look: noLook))),
-        ("game-options", "game options", toStored({fullBonuses}))]:
-      writeFile(folder / name, seal(value, "ChampyToo " & title & "\n", version = 1))
-    writeFile(folder / "photo-collection", "Mine")
-    let before = newGameStore(folder)
-    check before.settings == Settings(preferences: {screenFades}, matchSpeed: fastestSpeed,
-                                      crt: CrtSettings(look: noLook), photos: "Mine",
-                                      choices: {fullBonuses})
-    before.keepSettings(Settings()) # from now on only the new file counts
-    check newGameStore(folder).settings == Settings()
 
 suite "the pages of the options":
   const allSounds = FoundSounds(hasCrowd: true,

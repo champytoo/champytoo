@@ -10,7 +10,6 @@ import sim/[games, random]
 import sim/managers/manager_tables
 import ui/[menus, page, page_parts, pictures, squad]
 import world/soundness
-import app/folders as app_folders
 import sim/start/entries except Table
 from helpers/folders import newFolder, putUnreadable
 from world/game_store import SavedGameError
@@ -208,18 +207,3 @@ suite "damaged recordings":
     removeFile(folder / "SND.LIS")
     putUnreadable(folder / "SND.LIS")
     check not openRecordings(folder).hasSpeeches
-
-# --- The program's own folder ---
-
-suite "the folder of the program":
-  test "gets its new name with all that is in it, but never replaces another":
-    let parent = newFolder()
-    createDir(parent / "port")
-    writeFile(parent / "port" / "game-1.save", "old")
-    renameOldFolder(parent)
-    check readFile(parent / "profile" / "game-1.save") == "old"
-    check not dirExists(parent / "port")
-    createDir(parent / "port")
-    renameOldFolder(parent)
-    check dirExists(parent / "port")
-    check readFile(parent / "profile" / "game-1.save") == "old"
