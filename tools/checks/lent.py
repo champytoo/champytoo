@@ -25,7 +25,6 @@ from copies import readable, read_sources
 
 LENDERS = ('src/play/', 'src/world/')   # rules get all they need, and the app only draws
 ALLOWED = {
-    'src/play/whole_game.nim: start -> src/play/menus/game_shelf.nim: newShelf (seq)',
     # It only asks whether a player is injured.
     'src/world/guests.nim: colonanonymous_ -> canPlay_1 (seq_)',
 }

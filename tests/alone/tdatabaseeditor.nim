@@ -254,18 +254,13 @@ suite "the database editor":
     discard folder.play([""], [edit, firstRowButtonTarget, doneTarget])
     check library.listDatabases.mapIt(it.name) == @["Mine", "Mine edited", "Mine edited 2"]
 
-  test "only lists databases that the player has imported":
+  test "says so if there is no database yet":
     let folder = newFolder()
-    proc open(clicks: varargs[int]): Clicker =
-      folder.playUntilClosed(newAutosave(folder / "autosave"), [], @[edit] & @clicks,
-                             gameFolder = inventedFolder).clicker
-    let without = open()
+    let without = folder.play([], [edit])
     check without.findPages("There is no database yet.").len == 1
     check without.findPages("Choose a Database").len == 0
     discard folder.bring
-    let one = open(doneTarget)
-    check one.findPages("Choose a Database").len == 1 and one.findPages("Mine").len == 1
-    check one.findPages(inventedFolder.lastPathPart).len == 0
+    check folder.play([], [edit, doneTarget]).findPages("Choose a Database").len == 1
 
   test "keeps no changes if the player does not want that":
     let folder = newFolder()

@@ -10,7 +10,7 @@ import sim/matches/[contests, course]
 import ui/[comments, controls, display, draw_commands, game_options, lettering, menus, page,
            page_parts, running_match, sounds]
 import world/game_store
-from helpers/folders import homeVariable, newFolder
+from helpers/folders import bringGame, homeVariable, newFolder
 
 # --- Speed ---
 # How fast a match goes that somebody watches, and how they change that.
@@ -197,7 +197,9 @@ proc newListener(preferences: set[Preference]; speed = normalSpeed; home = "Arse
   result.show.display.settings.preferences = preferences
   result.show.lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
-  result.show.sounds = newMatchSounds(result.show.display, newGameStore(newFolder(), olderGame))
+  let folder = newFolder()
+  copyDir(olderGame, folder / "data" / "sounds") # as they are: an import would compress them
+  result.show.sounds = newMatchSounds(result.show.display, newGameStore(folder))
   var contest = newContest({})
   contest.clubOf(homeSide).shortName = home
   contest.clubOf(homeSide).longName = home
@@ -340,7 +342,8 @@ proc hearFirstMatch(): seq[SoundKind] =
   createDir(folder / "data" / "sounds")
   copyRecordings(olderGame, folder / "data" / "sounds")
   let listener = newListener(soundPreferences + {extraComments})
-  newGameStore(folder, inventedFolder).keepSettings(listener.show.display.settings)
+  folder.bringGame(inventedFolder)
+  newGameStore(folder).keepSettings(listener.show.display.settings)
   var heard: seq[SoundKind]
   let game = folder.playLeading(newGameNames, newGameClicks, gameFolder = inventedFolder,
     isDone = proc (clicker: Clicker; world: World): bool =

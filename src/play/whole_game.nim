@@ -112,7 +112,6 @@ type
   WholeGame = ref object
     parts: GameParts
     world*: World
-    places: seq[string] ## that may have games of the original
     store: GameStore
     autosave: Autosave
     kept: set[Bug] ## of the original, because the player wants them
@@ -145,14 +144,12 @@ proc putTogether(game: WholeGame) =
   doors.quitGame = proc () = raise newException(PlayerQuit, "the player quits")
   doors.quitProgram = proc () = raise newException(ProgramQuit, "the player quits")
 
-proc newWholeGame*(display: WindowDisplay; gameFolder, saveFolder: string; luck: Random;
-                   autosave: Autosave; places: seq[string] = @[]; kept: set[Bug] = {}): WholeGame =
-  ## Put everything together. A copy of the original can be in one folder, or it is "". What the
-  ## player saves or brings goes into the other. Games of the original are looked for in the
-  ## `places` first, and its bugs can be `kept`.
-  result = WholeGame(world: World(random: luck), places: places,
-                     store: newGameStore(saveFolder, gameFolder), autosave: autosave, kept: kept,
-                     display: display)
+proc newWholeGame*(display: WindowDisplay; saveFolder: string; luck: Random; autosave: Autosave;
+                   kept: set[Bug] = {}): WholeGame =
+  ## Put everything together. What the player saves or brings goes into the folder. Bugs of the
+  ## original can be `kept`.
+  result = WholeGame(world: World(random: luck), store: newGameStore(saveFolder),
+                     autosave: autosave, kept: kept, display: display)
   display.settings = result.store.settings
   display.usePhotos(result.store.findPhotos)
   result.store.writer.prepare = coverThread
@@ -165,7 +162,7 @@ proc useFiles(game: WholeGame) =
 
 proc start(game: WholeGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.autosave, game.places, game.kept,
+  let shelf = game.world.newShelf(game.store, game.autosave, game.kept,
                                   proc () = game.useFiles)
   let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
                            runsTitleTogether: joinedGameTitle in game.kept,

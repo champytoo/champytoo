@@ -1,6 +1,9 @@
 ## The folder with the files of the original, and folders for what the tests write.
 
 import std/[exitprocs, os, strutils, tempfiles]
+import io/game_files
+import world/[game_library, game_store]
+from ../invented/invented_game import isInvented
 
 when defined(posix):
   from std/posix import Pid, kill
@@ -34,6 +37,17 @@ proc newFolder*(): string =
   let folder = createTempDir(folderPrefix & $getCurrentProcessId() & "-", "")
   addExitProc(proc () = removeDir(folder)) # which keeps the name: by then global variables are gone
   folder
+
+proc bringGame*(folder, gameFolder: string) =
+  ## Let the player, whose files are in a folder, have imported those of a game. Nothing happens if
+  ## there are none, or if they have a database already. The many photos of the original are left
+  ## out, as no test looks at them.
+  let library = newGameStore(folder).library
+  if library.listDatabases.len > 0 or openGameFiles(gameFolder).missingFiles.len > 0: return
+  const name = "1997-98"
+  discard library.duplicate(Collection(folder: gameFolder), name)
+  library.bringComments(gameFolder)
+  if gameFolder.isInvented: library.bringPhotos(name, gameFolder)
 
 type Access* = enum
   reading, writing

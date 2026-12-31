@@ -489,7 +489,7 @@ proc editDatabases*(display: Display; library: Library) =
   ## Let the player choose databases that they have imported, and change them or duplicates of them,
   ## until they are done.
   while true:
-    let databases = library.listImported
+    let databases = library.listDatabases
     let button = tr"Duplicate"
     var view = databases.viewOf(title(), tr(
       "Choose the name of a database to edit it, or <{button}> to edit a copy.", button = button))

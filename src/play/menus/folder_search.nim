@@ -141,7 +141,7 @@ proc describe(games: seq[OriginalGame]): Finds =
 proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
   var games: seq[OriginalGame] ## in the folder whose page is shown
-  display.search(FolderSearch(title: title(), start: shelf.findStart,
+  display.search(FolderSearch(title: title(), start: getHomeDir(),
     noteHead: tr("Details", context = "the head of a column"),
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =

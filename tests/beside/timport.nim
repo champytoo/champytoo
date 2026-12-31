@@ -137,8 +137,9 @@ proc refusalOf(folder, file: string; change: proc (contents: var string)): strin
 
 proc newShelf(folder: string): GameShelf =
   ## The saved games of ChampyToo in a folder.
+  folder.bringGame(gameFolder)
   let world = World(random: Random(state: 7))
-  result = world.newShelf(newGameStore(folder, gameFolder), newAutosave(""))
+  result = world.newShelf(newGameStore(folder), newAutosave(""))
   result.store.open
 
 proc spoil(contents: var string; random: var Random) =

@@ -101,8 +101,6 @@ proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
 type
   Library* = ref object
     folder: string
-    copy: string
-      ## A copy of the original that is used beside it, for whoever works on the program; or "".
   Collection* = object
     ## A database, or some photos.
     name*, folder*: string
@@ -115,7 +113,7 @@ const
   forbidden = {'\0' .. '\31', '/', '\\', ':', '*', '?', '"', '<', '>', '|'}
     ## Some system does not allow these in the name of a folder.
 
-func openLibrary*(folder: string; copy = ""): Library = Library(folder: folder, copy: copy)
+func openLibrary*(folder: string): Library = Library(folder: folder)
 
 func ownFolder*(library: Library): string = library.folder
   ## Where all is that the player has brought.
@@ -137,9 +135,8 @@ proc hasCollection*(library: Library; kind: DataKind; name: string): bool =
 proc list(library: Library; kind: DataKind): seq[Collection] =
   ## All databases, or all photos, by name.
   result = @[]
-  for folder in @[library.copy] & library.folderOf(kind).listFolders:
-    if folder != "" and folder.has(kind):
-      result.add Collection(name: folder.lastPathPart, folder: folder)
+  for folder in library.folderOf(kind).listFolders:
+    if folder.has(kind): result.add Collection(name: folder.lastPathPart, folder: folder)
 
 proc listDatabases*(library: Library): seq[Collection] = library.list(databaseData)
 
@@ -147,9 +144,8 @@ proc listPhotos*(library: Library): seq[Collection] = library.list(photoData)
 
 proc find(library: Library; kind: DataKind): string =
   ## The folder of what there is only one of, or "".
-  result = ""
-  for folder in [library.folderOf(kind), library.copy]:
-    if folder != "" and folder.has(kind): return folder
+  let folder = library.folderOf(kind)
+  if folder.has(kind): folder else: ""
 
 proc listAll*(library: Library): seq[LibraryEntry] =
   ## All that there is of each kind. The comments and the sounds have no name.
@@ -187,13 +183,6 @@ proc openUsual*(library: Library): ReadOfficial =
     let files = library.open(database.folder)
     if files.readSeason == usualSeason: return files
 
-func canChange*(library: Library; collection: Collection): bool = collection.folder != library.copy
-  ## Is it in the program's own folder?
-
-proc listImported*(library: Library): seq[Collection] =
-  ## The databases in the program's own folder.
-  library.listDatabases.filterIt(library.canChange(it))
-
 proc countPhotos*(collection: Collection): int =
   openGameFiles(collection.folder).findNames("", photoEnding).len
 
@@ -218,7 +207,8 @@ proc findPhotoFiles(folder: string): seq[string] =
     result.add files.findPath(file).get
 
 proc listFiles(entry: LibraryEntry): seq[string] =
-  ## Where the files of this kind are. A folder can have others too: that of the original has all.
+  ## Where the files of this kind are. A folder can have others too, if players put them there
+  ## themselves.
   let folder = entry.found.folder
   proc find(names: varargs[string]): seq[string] =
     let files = openGameFiles(folder)
@@ -259,16 +249,16 @@ proc duplicate*(library: Library; database: Collection; name: string): Collectio
       copyFile(path, folder / path.extractFilename.toUpperAscii)
 
 proc findKnownName*(database: Collection): Option[string] =
-  ## The same for a database that is in the program already.
+  ## The same for a database that was brought in.
   var found = default(FoundData)
   found[databaseData] = database.folder
   found.findKnownName({databaseData})
 
 proc isOnlyOriginal*(library: Library; database: Collection): bool =
-  ## Is it a database of Championship Manager itself that nobody has changed, and are all others in
-  ## the program's own folder different from it?
+  ## Is it a database of Championship Manager itself that nobody has changed, and are all others
+  ## different from it?
   let name = database.findKnownName
-  name.isSome and library.listImported.countIt(it.findKnownName == name) == 1
+  name.isSome and library.listDatabases.countIt(it.findKnownName == name) == 1
 
 proc findDatabase*(library: Library; files: openArray[DataFile]): Option[string] =
   ## What the database with exactly these files is called, if it was brought in.

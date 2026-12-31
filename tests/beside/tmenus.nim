@@ -255,8 +255,10 @@ proc newStart(luck = 7'u32): Start =
     days.hosted.onReaching(drawFolderAt, proc (computer: Computer) =
       if computer.processor[eax] == folderNameAt.listed: computer.returnFromRoutine)
     days.hosted.mendSlips
-  let menus = days.world.newMenus(newGameStore(newFolder(), gameFolder), days.display,
-                                  days.newPhotoDoors, {wrongPlaceEndings})
+  let folder = newFolder()
+  folder.bringGame(gameFolder)
+  let menus = days.world.newMenus(newGameStore(folder), days.display, days.newPhotoDoors,
+                                  {wrongPlaceEndings})
   let shelf = days.world.newShelf(menus.store, newAutosave(""), kept = {Bug.low .. Bug.high})
   shelf.additions = {}
   shelf.showsDates = false

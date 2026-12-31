@@ -1,7 +1,9 @@
 ## Write the files of an invented game, to play with where there is no copy of the original:
 ##
 ##     tools/bin/nim c -r tests/record/invent.nim work/invented [SEED]
-##     CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
+##     tools/bin/nim c -r src/champytoo.nim
+##
+## Then bring it into the program with `Import Game Data`, where one can type the folder's name.
 
 import std/[os, sequtils, strutils]
 import invented/invented_game

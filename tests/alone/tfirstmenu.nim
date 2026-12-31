@@ -36,20 +36,20 @@ proc playWithout(clicks: seq[int]; words: seq[string] = @[];
   folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
                   gameFolder = gameFolder)
 
-proc playAdding(folder, source: string): Played =
-  ## Hear that there are no files in a folder, put those of another one there, and begin a game.
+proc playAdding(source: string): Played =
+  ## Hear that there is no database, put one where the program keeps them, and begin a game.
+  let saves = newFolder()
+  let database = saves / "data" / "databases" / "Mine"
   proc prepare(clicker: Clicker; world: World) =
     clicker.numbers = [startTargets[newGameItem], noTarget].toDeque
     clicker.words = newGameNames.toDeque
     clicker.decide = proc (clicker: Clicker) =
-      if fileExists(folder / "PLAYERS.DB1"): clicker.leave
+      if dirExists(database): clicker.leave
       else:
-        copyDir(source, folder)
+        copyDir(source, database)
         clicker.numbers = newGameClicks.toDeque
         clicker.click(clicker.numbers.popFirst)
-  let saves = newFolder()
-  saves.playWith(newAutosave(saves / "autosave"), Random(state: 1997), prepare,
-                 gameFolder = folder)
+  saves.playWith(newAutosave(saves / "autosave"), Random(state: 1997), prepare, gameFolder = "")
 
 proc countEnters(most: int): int =
   ## Press Enter on the first menu, up to so many times: how often was it still there for that?
@@ -157,8 +157,7 @@ suite "without a copy of the game":
     check with.opening.screen != without.opening.screen
 
   test "files that the player adds meanwhile are found":
-    let folder = newFolder()
-    let game = folder.playAdding(inventedFolder)
+    let game = playAdding(inventedFolder)
     check game.clicker.findPages("A new game needs a database").len == 1
     check game.world.game.players.len > 0
 

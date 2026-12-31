@@ -15,7 +15,7 @@ import ui/lettering
 import world/[creation, game_store]
 import world/worlds except Player
 from ui/menus import SlotNumber
-from player import newFolder
+from player import bringGame, newFolder
 
 type PersonRecording* = object
   marks*: Recording
@@ -33,7 +33,9 @@ proc readPersonRecording*(path: string): PersonRecording =
 
 proc openStore*(slot: SlotNumber; name, gameFolder: string): GameStore =
   ## An empty place for saved games, but for the name of the one that is played.
-  result = newGameStore(newFolder(), gameFolder)
+  let folder = newFolder()
+  folder.bringGame(gameFolder)
+  result = newGameStore(folder)
   result.open
   result.slot = some(slot)
   result.name(slot, name)

@@ -6,7 +6,7 @@ import zippy/ziparchives
 import helpers/[displays, suites]
 import app/[crashes, game_session, playing, problems, sdl, shown_game, window,
             window_display]
-import io/[game_files, sealed_files]
+import io/sealed_files
 import sim/random
 import ui/[display, lettering, list_pages, menus, notices, page, page_parts]
 from helpers/folders import newFolder
@@ -74,7 +74,7 @@ proc playUntilFailure(way: Way): Ending =
       var event: Event
       event.`type` = EVENT_QUIT
       discard pushEvent(event)
-  let session = startSession(openGameFiles(newFolder()), Random(state: 1),
+  let session = startSession(Random(state: 1),
                              proc (display: WindowDisplay) {.gcsafe.} =
     var page = newPage(display.lettering)
     page.addTitle("The Last Page Of Jo Bloggs")

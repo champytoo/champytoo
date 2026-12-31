@@ -163,7 +163,7 @@ proc deleteGame(display: Display; shelf: GameShelf) =
 proc editDatabases(display: Display; shelf: GameShelf) =
   ## Let the player change databases, if they have imported any.
   let library = shelf.store.library
-  if library.listImported.len > 0: display.editDatabases(library)
+  if library.listDatabases.len > 0: display.editDatabases(library)
   else:
     display.tell(Message(heading: gameName, title: editItem.trName,
       text: tr("There is no database yet. Choose <{button}> on the page before.",

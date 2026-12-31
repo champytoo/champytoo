@@ -372,13 +372,11 @@ proc delete(display: Display; entry: LibraryEntry): bool =
 
 proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
   ## Tell what it is, until the player leaves the page or has changed it.
-  var (text, buttons) = (entry.describeContents, newPage(display.lettering))
-  if store.library.canChange(entry.found):
-    var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
-    if entry.found.name != "": bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
-    buttons.addBar(cornerArea(cornerButtonArea.width * bar.len), bar)
-  else: text.add " >" & tr"It is not in the folder of ChampyToo, so it cannot be changed here."
-  let message = Message(heading: dataTitle(), title: entry.nameOf, text: text)
+  var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
+  if entry.found.name != "": bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
+  var buttons = newPage(display.lettering)
+  buttons.addBar(cornerArea(cornerButtonArea.width * bar.len), bar)
+  let message = Message(heading: dataTitle(), title: entry.nameOf, text: entry.describeContents)
   var isDone = false
   while not isDone:
     let number = display.askAbout(message, buttons)

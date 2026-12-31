@@ -159,12 +159,10 @@ proc keepSettings*(folder: string; settings: sink Settings) =
   try: replaceFile(folder / settingsFile, seal(toStored(settings), settingsSignature, storeVersion))
   except IOError, OSError: discard
 
-proc newGameStore*(folder: string; copy = ""): GameStore =
-  ## There can be a `copy` of the original to use beside what the player has brought.
+proc newGameStore*(folder: string): GameStore =
   createDir(folder)
   let settings = readSettings(folder)
-  GameStore(folder: folder, settings: settings,
-            library: openLibrary(folder / "data", copy))
+  GameStore(folder: folder, settings: settings, library: openLibrary(folder / "data"))
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 

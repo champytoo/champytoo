@@ -15,7 +15,6 @@ type
     ## they close the window: whoever keeps the game then has to raise it again.
   GameSession* = ref object
     exchange: Exchange
-    files: GameFiles
     luck: Random
     source: InputSource
     game: Game
@@ -26,7 +25,7 @@ type
 proc playToEnd(session: GameSession): EndReason =
   ## Play until the player quits or leaves. The last picture is shown too.
   let display = newWindowDisplay(session.exchange, session.source,
-                                 newPhotos(session.files, session.luck),
+                                 newPhotos(openGameFiles(""), session.luck),
                                  readGameFonts().measure)
   result = exited
   try: session.game(display)
@@ -42,12 +41,12 @@ proc play(session: GameSession) {.thread.} =
       Ending(reason: failed, message: problem.msg, origin: problem.findOrigin))
   session.exchange.wakeWindow
 
-proc startSession*(files: GameFiles; luck: Random; game: Game;
+proc startSession*(luck: Random; game: Game;
                    source: InputSource = nil): GameSession =
   ## Start a game. With a `source` the time and what the player does come from there, and not from
   ## the window.
   let exchange = newExchange()
-  result = GameSession(exchange: exchange, files: files, luck: luck, game: game,
+  result = GameSession(exchange: exchange, luck: luck, game: game,
                        source: if source == nil: exchange else: source)
   result.endings.open
   createThread(result.thread, play, result)

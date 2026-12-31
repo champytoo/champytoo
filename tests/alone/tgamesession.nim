@@ -41,7 +41,7 @@ type BrokenClock = ref object of InputSource
 method time(source: BrokenClock): Duration = raise newException(ValueError, "the clock is broken")
 
 proc start(): GameSession =
-  startSession(openGameFiles(inventedFolder), Random(state: 1997), playMenu)
+  startSession(Random(state: 1997), playMenu)
 
 proc becomes(session: GameSession; isSo: proc (): bool): bool =
   ## Is it so before long?
@@ -131,7 +131,7 @@ suite "a game of ChampyToo's own":
     check session.ending.get.message == "it is broken"
 
   test "says also why it failed before its first page or after its last one":
-    let session = startSession(openGameFiles(inventedFolder), Random(state: 1997),
+    let session = startSession(Random(state: 1997),
                                proc (display: WindowDisplay) = discard, BrokenClock())
     check session.endsAs(failed)
     check session.ending.get.message == "the clock is broken"

@@ -209,25 +209,9 @@ suite "damaged recordings":
     putUnreadable(folder / "SND.LIS")
     check not openRecordings(folder).hasSpeeches
 
-# --- Finding the folder ---
-# Where the app looks for a copy of the game.
+# --- The program's own folder ---
 
-template whileNamed(folder: string; answer: untyped): untyped =
-  ## An answer that is given while the player names a folder.
-  let before = getEnv("CM9798")
-  putEnv("CM9798", folder)
-  try: answer
-  finally: putEnv("CM9798", before)
-
-suite "the folder of the game":
-  test "is the one that the player names, also without the original's program":
-    check whileNamed(inventedFolder, findGame()) == inventedFolder
-  test "is no other one if the game is not in that":
-    expect IOError: discard whileNamed(newFolder(), findGame())
-  test "has saved games of its own, unless it is the usual one":
-    let usual = whileNamed("", savedGamesFolder())
-    check whileNamed("/games/cm9798/", savedGamesFolder()) == usual
-    check whileNamed("/games/invented/", savedGamesFolder()) notin [usual, ""]
+suite "the folder of the program":
   test "gets its new name with all that is in it, but never replaces another":
     let parent = newFolder()
     createDir(parent / "port")

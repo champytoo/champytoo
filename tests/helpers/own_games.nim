@@ -16,7 +16,7 @@ import ui/menus as front_menu
 import sim/teams except Place
 import world/worlds except Exchange
 import sim/matches/contests except Place
-from folders import gameFolder
+from folders import bringGame, gameFolder
 
 export bugs, game_store, newAutosave, worlds
 
@@ -179,14 +179,15 @@ proc newWindow(exchange: exchange.Exchange; clicker: Clicker; luck: Random;
   newWindowDisplay(exchange, clicker, newPhotos(files, luck), readGameFonts().measure)
 
 proc playWith*(folder: string; autosave: Autosave; luck: Random;
-               prepare: proc (clicker: Clicker; world: World); places: seq[string] = @[];
-               kept: set[Bug] = {}; gameFolder = gameFolder): Played =
+               prepare: proc (clicker: Clicker; world: World); kept: set[Bug] = {};
+               gameFolder = gameFolder): Played =
   ## Let somebody play who was prepared for it, until they close the window or the program ends.
-  ## Games of the original are in the `places`, and the files of the game in the `gameFolder`.
+  ## They have imported the game in the `gameFolder`, or "" if they have not imported any.
+  folder.bringGame(gameFolder)
   let exchange = newExchange()
   let clicker = newClicker(exchange)
-  let display = newWindow(exchange, clicker, luck, openGameFiles(gameFolder))
-  let game = display.newWholeGame(gameFolder, folder, luck, autosave, places, kept)
+  let display = newWindow(exchange, clicker, luck, openGameFiles(""))
+  let game = display.newWholeGame(folder, luck, autosave, kept)
   result = Played(clicker: clicker, world: game.world, display: display)
   prepare(clicker, game.world)
   try: game.play
@@ -194,14 +195,13 @@ proc playWith*(folder: string; autosave: Autosave; luck: Random;
 
 proc playUntilClosed*(folder: string; autosave: Autosave; words: openArray[string];
                       clicks: openArray[int]; wanders = 0; leaves = true; skipsNews = false;
-                      places: seq[string] = @[]; gameFolder = gameFolder): Played =
+                      gameFolder = gameFolder): Played =
   ## Type and click all this, and so many things at random, and then close the window.
   let (words, clicks) = (words.toDeque, clicks.toDeque)
   proc prepare(clicker: Clicker; world: World) =
     (clicker.numbers, clicker.words) = (clicks, words)
     (clicker.wanders, clicker.leaves, clicker.skipsNews) = (wanders, leaves, skipsNews)
-  result = folder.playWith(autosave, Random(state: 1997), prepare, places,
-                           gameFolder = gameFolder)
+  result = folder.playWith(autosave, Random(state: 1997), prepare, gameFolder = gameFolder)
   doAssert result.clicker.numbers.len == 0, "the program ended too soon"
 
 proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clicker =
@@ -212,7 +212,8 @@ proc play*(folder: string; words: openArray[string]; clicks: varargs[int]): Clic
 
 proc putGame*(folder: string; world: World; slot: SlotNumber; gameFolder = gameFolder) =
   ## Let a game be the only saved one. It was saved last when it says so itself.
-  let store = newGameStore(folder, gameFolder)
+  folder.bringGame(gameFolder)
+  let store = newGameStore(folder)
   store.open
   store.keepOther(slot, "From the original", world)
 

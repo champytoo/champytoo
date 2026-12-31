@@ -291,19 +291,19 @@ suite "several databases":
 suite "several collections of photos":
   test "can be changed at any time":
     let folder = newFolder()
-    let library = newGameStore(folder, inventedFolder).library
+    folder.bringGame(inventedFolder)
+    let library = newGameStore(folder).library
     library.bringPhotos("Others", inventedFolder)
     let options = startTargets[StartItem.choicesItem]
     let names = library.listPhotos.mapIt(it.name)
     check names.len == 2 and names[1] == "Others"
     let start = folder.playUntilClosed(newAutosave(""), [],
-      [options, displaySection.targetOf, ord(photosOption), firstPickTarget + 1],
-                                       gameFolder = inventedFolder)
+      [options, displaySection.targetOf, ord(photosOption), firstPickTarget + 1])
     check start.clicker.findPages("Others").len > 0
     check newGameStore(folder).settings.photos == "Others"
-    let store = newGameStore(folder, inventedFolder)
-    check store.findPhotos == folder / "data" / "photos" / "Others"
-    check store.library.findPhotos("gone") == inventedFolder
+    let photos = folder / "data" / "photos"
+    check newGameStore(folder).findPhotos == photos / "Others"
+    check library.findPhotos("gone") == photos / "1997-98"
 
 # --- Imported data ---
 # The page in the options where the player sees all of it.
@@ -319,10 +319,9 @@ suite "the page about the imported data":
     result.bringPhotos("Mine", inventedFolder)
     result.bringComments(inventedFolder)
 
-  proc play(folder: string; clicks: openArray[int]; words: openArray[string] = [];
-            gameFolder = newFolder()): Played =
+  proc play(folder: string; clicks: openArray[int]; words: openArray[string] = []): Played =
     folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, skipsNews = true,
-                           gameFolder = gameFolder)
+                           gameFolder = "")
 
   test "says what there is, how large it is, and what is in it":
     let folder = newFolder()
@@ -336,14 +335,16 @@ suite "the page about the imported data":
     check seen.findPages("photos to have behind the pages").len == 1
     check seen.findPages("What is written during a match").len == 1
 
-  test "counts only the files of each kind, also if one folder has them all":
-    let folder = newFolder()
+  test "counts only the files of each kind, also if the player puts a whole game there":
+    let (folder, all) = (newFolder(), newFolder())
     for _, path in walkDir(inventedFolder):
-      copyFile(path, folder / path.extractFilename.toLowerAscii)
-    writeFile(folder / commentaryFile, ownCommentary) # instead of the invented game's
-    let before = openLibrary(newFolder(), copy = folder).listAll.map(countBytes)
-    writeFile(folder / "program.exe", 'x'.repeat(1_000_000))
-    let entries = openLibrary(newFolder(), copy = folder).listAll
+      copyFile(path, all / path.extractFilename.toLowerAscii)
+    writeFile(all / commentaryFile, ownCommentary) # instead of the invented game's
+    let targets = [folder / "databases" / "Mine", folder / "photos" / "Mine", folder / "comments"]
+    for target in targets: copyDir(all, target)
+    let before = openLibrary(folder).listAll.map(countBytes)
+    for target in targets: writeFile(target / "program.exe", 'x'.repeat(1_000_000))
+    let entries = openLibrary(folder).listAll
     check entries.mapIt(it.kind) == [databaseData, photoData, commentData]
     check entries.map(countBytes) == before
     check before[^1] == ownCommentary.len and before.deduplicate.len == before.len
@@ -373,11 +374,6 @@ suite "the page about the imported data":
     check library.listPhotos.len == 2
     discard folder.play(@toPage & @[photos, rename, yesTarget], ["\b\b\b\bAnother"])
     check library.listPhotos.mapIt(it.name) == ["Another"]
-
-  test "cannot change the copy of the original that somebody works with":
-    let copied = newFolder().play(@toPage & @[firstPickTarget], gameFolder = inventedFolder).clicker
-    check copied.findPages("cannot be changed here").len == 1
-    check not copied.has(rename) and not copied.has(delete)
 
   test "leads to the import, but not from within a game":
     let folder = newFolder()

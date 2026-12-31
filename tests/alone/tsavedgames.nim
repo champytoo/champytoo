@@ -10,7 +10,7 @@ import sim/managers/manager_tables
 import sim/transfers/deals
 import ui/[bids, menus, messages, page_parts]
 import world/[creation, game_store, soundness, worlds]
-from helpers/folders import allow, forbid, newFolder, reading
+from helpers/folders import allow, bringGame, forbid, newFolder, reading
 
 # --- Saved games ---
 # ChampyToo's own saved games: nothing gets lost, later versions can open them, and a file that
@@ -414,8 +414,8 @@ type Setting = object
   shelf: GameShelf
 
 proc newSetting(folder = newFolder()): Setting =
-  result = Setting(world: World(random: Random(state: 11)),
-                   store: newGameStore(folder, inventedFolder))
+  folder.bringGame(inventedFolder)
+  result = Setting(world: World(random: Random(state: 11)), store: newGameStore(folder))
   result.shelf = result.world.newShelf(result.store, newAutosave(""))
   result.shelf.beginStart
   result.store.open

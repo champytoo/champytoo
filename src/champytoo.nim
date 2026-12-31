@@ -6,7 +6,6 @@
 
 import std/[options, os, sugar, times]
 import app/[folders, game_session, playing, problems, sdl, window, window_display]
-import io/game_files
 import play/whole_game
 import play/menus/game_shelf
 import sim/[bugs, random]
@@ -25,28 +24,26 @@ proc keep(window: ref GameWindow; folder: string) =
   settings.window = some(window[].settings)
   folder.keepSettings(settings)
 
-proc play(window: ref GameWindow; gameFolder, folder: string; keptBugs: set[Bug]): Ending =
-  ## Play, with what the player has brought and with the copy of the original in a folder, if any.
-  let places = if gameFolder == "": @[] else: @[gameFolder]
+proc play(window: ref GameWindow; folder: string; keptBugs: set[Bug]): Ending =
+  ## Play, with what the player has saved and brought into this folder.
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
   let (canShowCrt, isSoftScreen) = (window[].canShowCrt, window[].isOnSoftScreen)
-  let session = startSession(openGameFiles(gameFolder), luck, proc (display: WindowDisplay) =
+  let session = startSession(luck, proc (display: WindowDisplay) =
     display.canShowCrt = canShowCrt
     display.isSoftScreen = isSoftScreen
     display.canLeaveScreen = canLeaveScreen()
     display.pictureFolder = saveFolder().normalizedPath
-    let game = display.newWholeGame(gameFolder, folder, luck, newAutosave(autosavePath()), places,
-                                    keptBugs)
+    let game = display.newWholeGame(folder, luck, newAutosave(autosavePath()), keptBugs)
     display.tellReports
     game.play)
   window.play(session)
 
-proc main(keptBugs: set[Bug]; gameFolder: string): int =
+proc main(keptBugs: set[Bug]): int =
   let folder = savedGamesFolder()
   result = QuitSuccess
   let window = new GameWindow
   window.open(readSettings(folder).window)
-  let ending = window.play(gameFolder, folder, keptBugs)
+  let ending = window.play(folder, keptBugs)
   if ending.reason == failed: keepReport(ending.message, ending.origin) # before all else
   if canLeaveScreen(): window.keep(folder)
   window[].close
@@ -60,12 +57,12 @@ proc run(arguments: seq[string]): int =
     renameOldFolder(saveFolder())
     beginReports(reportFolder(), autosavePath())
   except OSError: discard # Without a folder nothing is written, but the player sees what is wrong.
-  let (keptBugs, gameFolder) =
-    try: (readKeptBugs(arguments), findGame())
+  let keptBugs =
+    try: readKeptBugs(arguments)
     except CatchableError as mistake: # of the player, so there is nothing to report
       tellProblem(mistake.msg)
       return QuitFailure
-  try: main(keptBugs, gameFolder)
+  try: main(keptBugs)
   except Exception as problem:
     keepReport(problem.msg, problem.findOrigin)
     tellProblem(problem.msg, packReports())

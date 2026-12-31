@@ -30,10 +30,11 @@ game takes up to a minute to compile the first time:
 ```sh
 tools/bin/nim c -r tests/alone/tbans.nim
 tools/bin/nim c -r tests/record/invent.nim work/invented
-CM9798=work/invented tools/bin/nim c -r src/champytoo.nim
+tools/bin/nim c -r src/champytoo.nim
 ```
 
-`CM9798` names the folder of the game to play. Without it, the program looks for your copy of the original.
+Choose `Import Game Data` in the first menu, and type the name of the folder, `work/invented`. Your own copy of the
+original is imported the same way.
 
 ## From the screen to the code
 
@@ -449,7 +450,7 @@ your own that is there before.
 ```sh
 tools/bin/nim c -r src/champytoo.nim                     # play
 tools/bin/nim c -r tests/alone/tbans.nim                 # one test
-tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game: CM9798=work/invented plays it
+tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game, to be imported
 tools/bin/nim c -r tests/record/keep_saves.nim           # after a new or renamed field in saved games
 sh tools/check.sh                                        # every check, some minutes with the original
 python3 tools/checks/format.py                           # format all files as the check wants them

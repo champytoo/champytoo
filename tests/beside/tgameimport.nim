@@ -15,6 +15,7 @@ import ui/[competition_menus, list_pages, menus, messages, page_parts]
 import world/game_store
 import world/worlds except Player
 import sim/matches/contests except Place
+from helpers/folders import homeVariable
 from helpers/player import close, computer, gameFolder, newFolder
 
 # --- Finding a game ---
@@ -29,19 +30,21 @@ const
   chosenSlot = 3
   inOlderGame = "What is missing was made up"
 
-proc play(own: string; places: seq[string]; words: openArray[string];
-          clicks: varargs[int]): Played =
-  own.playUntilClosed(newAutosave(own / "autosave"), words, clicks, places = places)
+template whileAtHome(home: string; action: untyped): untyped =
+  ## Do something while the player's own folder, where the search begins, is this one.
+  let before = getEnv(homeVariable)
+  putEnv(homeVariable, home)
+  try: action
+  finally: putEnv(homeVariable, before)
+
+proc play(own, home: string; words: openArray[string]; clicks: varargs[int]): Played =
+  whileAtHome(home): own.playUntilClosed(newAutosave(own / "autosave"), words, clicks)
 
 func says(played: Played; text: string): bool =
   ## Did a page say this? The words of a letter are drawn one by one.
   for texts in played.clicker.texts:
     if text in texts.deduplicate(isSorted = true).join(" "): return true
   false
-
-proc placeOf(folder: string): seq[string] =
-  ## The first of these has no game, so that the search does not begin there.
-  @[newFolder(), folder]
 
 proc fill(folder: string; count: int) =
   ## Make so many folders in one, and one that is hidden.
@@ -62,7 +65,7 @@ proc playWithout(folder: string): Played =
       clicker.leaves = true
       clicker.numbers = [chosenSlot, doneTarget].toDeque
       clicker.click(firstRow)
-  newFolder().playWith(newAutosave(""), Random(state: 1), prepare, folder.placeOf)
+  whileAtHome(folder): newFolder().playWith(newAutosave(""), Random(state: 1), prepare)
 
 func dayOf(world: World): Option[Date] = world.game.today
 
@@ -72,7 +75,7 @@ suite "the import of a game":
 
   test "leads from the first menu to the game":
     let own = newFolder()
-    let played = own.play(folder.placeOf, [], begin, firstRow, chosenSlot,
+    let played = own.play(folder, [], begin, firstRow, chosenSlot,
                           ord(squadsItem))
     check not played.says(inOlderGame)
     check date.isSome and newGameStore(own).restore(chosenSlot).dayOf == date
@@ -95,7 +98,7 @@ suite "the import of a game":
     copyDir(folder, above / "start" / "Folder 14" / "game")
     setCurrentDir(above) # as only short names can be typed
     defer: setCurrentDir(before)
-    let played = newFolder().play(@[], ["nowhere", "start"], begin, cornerTarget,
+    let played = newFolder().play(above, ["nowhere", "start"], begin, cornerTarget,
                                   doneTarget, cornerTarget, previousTarget, nextTarget, nextTarget,
                                   firstRow + 2, firstRow + 1, firstRow, chosenSlot, ord(squadsItem))
     check played.says("There is no folder <nowhere>.")
@@ -106,12 +109,12 @@ suite "the import of a game":
   test "says so if another program has saved the game":
     let unknown = newFolder()
     writeFile(unknown / "GNDATA1.SVG", "")
-    let played = newFolder().play(unknown.placeOf, [], begin, firstRow, chosenSlot, doneTarget,
+    let played = newFolder().play(unknown, [], begin, firstRow, chosenSlot, doneTarget,
                                   doneTarget)
     check played.says("This game was not saved by CM2 95/96 or 96/97")
 
   test "goes back one step at a time":
-    let played = newFolder().play(folder.placeOf, [], begin, firstRow, doneTarget,
+    let played = newFolder().play(folder, [], begin, firstRow, doneTarget,
                                   doneTarget, begin, doneTarget)
     check played.world.dayOf.isNone
 
@@ -120,7 +123,7 @@ suite "the import of a game":
     let file = damaged / "pldata".nameIn(slot, small.program)
     writeFile(file, readFile(file)[0 .. ^2])
     let own = newFolder()
-    let played = own.play(damaged.placeOf, [], begin, firstRow, chosenSlot, doneTarget,
+    let played = own.play(damaged, [], begin, firstRow, chosenSlot, doneTarget,
                           doneTarget)
     check played.says("This saved game is damaged.")
     check not newGameStore(own).isUsed(chosenSlot)
@@ -130,39 +133,40 @@ suite "the import of a game":
 
   test "replaces another game only if the player wants that":
     let own = newFolder()
-    discard own.play(folder.placeOf, [], begin, firstRow, chosenSlot, ord(squadsItem))
+    discard own.play(folder, [], begin, firstRow, chosenSlot, ord(squadsItem))
     let kept = readFile(own.saveOf(chosenSlot))
     writeFile(own.saveOf(chosenSlot), kept & "!")
-    let refused = own.play(folder.placeOf, [], begin, firstRow, chosenSlot, no,
+    let refused = own.play(folder, [], begin, firstRow, chosenSlot, no,
                            doneTarget)
     check refused.says("will be lost forever. Proceed ?")
     check readFile(own.saveOf(chosenSlot)) == kept & "!"
-    discard own.play(folder.placeOf, [], begin, firstRow, chosenSlot, yesTarget,
+    discard own.play(folder, [], begin, firstRow, chosenSlot, yesTarget,
                      ord(squadsItem))
     check readFile(own.saveOf(chosenSlot)).len == kept.len
 
   test "replaces an autosave only if the player wants that":
     const other = chosenSlot + 1
     let own = newFolder()
-    discard own.playUntilClosed(newAutosave(own / "autosave", pause = DurationZero), [],
-      [begin, firstRow, chosenSlot, ord(goOnItem)], places = folder.placeOf)
-    let refused = own.play(folder.placeOf, [], begin, firstRow, other, no, doneTarget)
+    whileAtHome(folder):
+      discard own.playUntilClosed(newAutosave(own / "autosave", pause = DurationZero), [],
+                                  [begin, firstRow, chosenSlot, ord(goOnItem)])
+    let refused = own.play(folder, [], begin, firstRow, other, no, doneTarget)
     check refused.says("<Autosave of") # as its game has gone on
     check not newGameStore(own).isUsed(other)
-    discard own.play(folder.placeOf, [], begin, firstRow, other, yesTarget, ord(squadsItem))
+    discard own.play(folder, [], begin, firstRow, other, yesTarget, ord(squadsItem))
     check newGameStore(own).isUsed(other)
 
   test "takes the place of a game that has not gone on without a question":
     let own = newFolder()
     for slot in [chosenSlot, chosenSlot + 1]:
-      discard own.play(folder.placeOf, [], begin, firstRow, slot, ord(squadsItem))
+      discard own.play(folder, [], begin, firstRow, slot, ord(squadsItem))
       check newGameStore(own).isUsed(slot)
 
   test "asks nothing about a game of version 2.81, which lacks little":
     if not oldSmall.isThere: skip()
     else:
       let own = newFolder()
-      let played = own.play(saveGame(oldSmall).placeOf, [], begin, firstRow, chosenSlot,
+      let played = own.play(saveGame(oldSmall), [], begin, firstRow, chosenSlot,
                             ord(squadsItem))
       check not played.says(inOlderGame)
       check newGameStore(own).isUsed(chosenSlot)

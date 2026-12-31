@@ -3,11 +3,9 @@
 import std/[atomics, options, os, times]
 import helpers/[suites, windows]
 import app/[game_session, playing, sdl, window, window_display]
-import io/game_files
 import play/menus/menus as text_typing
 import sim/random
 import ui/[areas, controls, display, lettering, page, page_parts, pictures]
-from helpers/folders import newFolder
 
 var wasKept: Atomic[bool]
 
@@ -85,7 +83,7 @@ proc touchList(display: WindowDisplay) {.gcsafe.} =
 
 proc begin(game: Game): GameSession =
   ## A game without any files.
-  startSession(openGameFiles(newFolder()), Random(state: 1), game)
+  startSession(Random(state: 1), game)
 
 suite "a window with a game":
   test "lets a finger click on a page, and turn it":
