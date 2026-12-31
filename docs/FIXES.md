@@ -26,8 +26,8 @@ Some things are odd, but we leave them as they are:
   that we tried, also for tall players. Nobody would have a reason to choose it. To make it worth playing, we would have
   to invent new rules for matches.
 
-- **A player's character has no effect.** It is in the database, but no rule asks for it. You only see it in the
-  database editor.
+- **A player's `Character` attribute has no effect.** It is in the database, but no rule asks for it. You only see it in
+  the database editor.
 
   *Why it stays:* Nothing in the original says what it was meant to do. We would have to make up a rule, and that would
   be a new feature and not a fix.
