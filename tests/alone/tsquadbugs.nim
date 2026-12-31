@@ -1,16 +1,19 @@
-## What the original gets wrong about the squads of clubs and countries, and ChampyToo does not.
-## There is no original behind these games.
+## What the original gets wrong about the squads of clubs and countries, and ChampyToo does not. It
+## also tests what the person of a country hears of the players on its shortlist. There is no
+## original behind these games.
 
 import std/[options, sequtils]
-import helpers/[displays, invented_worlds, suites]
-import play/everybody
+import helpers/[differences, displays, invented_worlds, suites]
+import play/[doors, everybody]
+import play/days/football_year
+import play/transfers/[signing, trade]
 import sim/countries/national_squads
 import sim/players/[profiles, reports]
 import sim/start/missing_facts
 import sim/teams
 import sim/teams/squads
 import sim/transfers/[bids, contract_days, shortlists, squad_planning]
-import ui/lettering
+import ui/[display, lettering]
 import world/[creation, player_facts, worlds]
 
 const
@@ -142,6 +145,16 @@ suite "bugs about squads":
 
 # --- Shortlists of countries ---
 
+const daysBeforeSquad = 21 ## Later the person has to name a squad, and nobody does that here.
+
+func listEnglishmen(world: World): seq[PlayerId] =
+  ## One of each club in the Premier League, as far as there are any.
+  result = @[]
+  for club in world.clubsOf(englishPremier):
+    let known = world.game.clubs[club].squadPlayers.toSeq.filterIt(
+      world.game.players[it].nation == some(world.game.nationOf(england)))
+    if known.len > 0: result.add known[0]
+
 proc countRestless(isOnShortlist: bool; kept: set[Bug]): int =
   ## How many players want to play more, if only their country has them on its shortlist?
   let world = newInventedWorld()
@@ -157,8 +170,52 @@ proc countRestless(isOnShortlist: bool; kept: set[Bug]): int =
     if world.findComplaint(PlayerId(id), kept) == some(wantsToPlay): inc result
     world.game.clearShortlist(country)
 
+proc leadEngland(preferences: set[Preference]): People =
+  ## Clubs would sell players whom the person of the country has on the shortlist.
+  let world = newInventedWorld()
+  let country = world.game.nationOf(england)
+  world.letJoin(country)
+  for number, id in world.listEnglishmen:
+    if number == shortlistSize: break
+    world.game.players[id].transferStatus = forSale
+    world.game.putOnShortlist(country, number, ShortlistPlace(player: some(id)), world.random)
+  let display = newQuickWatcher()
+  display.settings.preferences = preferences
+  newPeople(world, display)
+
+proc hasHeard(people: People; news: string): bool = QuickWatcher(people.display).hasRead(news)
+
+proc playWeeks(people: People) =
+  ## Let clubs bid for them.
+  let year = people.newWorldYear(newDoors())
+  let last = people.game.today.get.daysLater(daysBeforeSquad)
+  year.goOnAfterStart(isSavedGame = false)
+  year.playUntil(proc (step: DayStep): bool = people.game.today.get == last)
+
+proc sellByTribunal(people: People) =
+  ## Let one of them go to a club with which his own one did not agree.
+  let id = people.world.listEnglishmen[0]
+  let bid = Bid(club: buyer, kind: contractEnding, value: 1, isForced: true,
+                contract: some(Contract(wage: 1000)))
+  people.world.deals = @[Deal(player: id, stage: playerSigns, bids: @[bid])]
+  let trade = people.newTrade
+  trade.look
+  var day = DealDay(display: people.display, trade: trade, deal: people.world.deals[0])
+  day.complete(0, rejected = @[])
+  check people.game.players[id].club == some(buyer)
+
 suite "the shortlist of a country":
   test "does not make players restless":
     check countRestless(isOnShortlist = true, {}) == countRestless(isOnShortlist = false, {})
     check countRestless(isOnShortlist = true, {unsettlingCountries}) >
       countRestless(isOnShortlist = false, {unsettlingCountries})
+
+  for (event, news, letItHappen) in [("bids", "Approach For", playWeeks),
+                                     ("the fee of a tribunal", "Agrees To", sellByTribunal)]:
+    test "brings news of " & event & " only if the person wants that, and changes nothing else":
+      let (loud, quiet) = (leadEngland({}), leadEngland({quietCountries}))
+      for people in [loud, quiet]: people.letItHappen
+      check loud.hasHeard(news) and not quiet.hasHeard(news)
+      check findDifference(loud.game, quiet.game) == ""
+      check findDifference(loud.world.deals, quiet.world.deals) == ""
+      check loud.world.random == quiet.world.random

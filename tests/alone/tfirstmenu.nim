@@ -241,15 +241,17 @@ suite "the preferences of a player":
                                             fades, doneTarget, ord(skillsOption),
                                             ord(skillsOption),
                                             matchesSection.targetOf, ord(speedOption),
+                                            newsSection.targetOf, ord(countriesOption),
                                             doneTarget] &
                                    @newGameClicks & @look)
-    check first.display.settings.preferences == {screenFades}
+    check first.display.settings.preferences == {screenFades, quietCountries}
     check first.display.settings.skillScale == noScale
     check first.display.settings.matchSpeed == fastSpeed
     check first.world.game.choices == {}
     let second = folder.play([], @[startTargets[restoreItem], slot, ord(optionsItem),
                                    ord(OptionsItem.choicesItem), displaySection.targetOf,
-                                   ord(photosOption), fades, doneTarget, doneTarget,
+                                   ord(photosOption), fades, doneTarget,
+                                   newsSection.targetOf, ord(countriesOption), doneTarget,
                                    ord(saveItem), yesTarget, doneTarget])
     check second.display.settings.preferences == {}
     check second.display.settings.skillScale == noScale

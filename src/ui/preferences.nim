@@ -9,6 +9,7 @@ type
     screenFades ## The screen goes dark and comes back when another photo is behind the next page.
     crowdSounds ## The crowd and the referee can be heard in a match.
     swappedButtons ## Those of a controller, see `ControllerLayout`.
+    quietCountries ## Who leads a country does not hear of bids for the players on its shortlist.
   Commentary* = enum
     ## What somebody says about a match.
     noCommentary = "Off", originalCommentary = "Original"

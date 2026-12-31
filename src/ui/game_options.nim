@@ -10,8 +10,8 @@ import controls, languages, menus, page, page_parts, preferences, wording
 
 type
   OptionsSection* = enum
-    newGamesSection = "New Games", matchesSection = "Matches", displaySection = "Display"
-    controlsSection = "Controls", dataSection = "Imported Data"
+    newGamesSection = "New Games", matchesSection = "Matches", newsSection = "News"
+    displaySection = "Display", controlsSection = "Controls", dataSection = "Imported Data"
 
 const firstSectionTarget = 60
 
@@ -39,7 +39,7 @@ func optionsSections*(shown: OptionsSection; isInGame: bool): Sections =
 type
   GameOption* = enum
     payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, screenOption,
-    photosOption, crtOption, skillsOption
+    photosOption, crtOption, skillsOption, countriesOption
   OptionsView* = object
     ## All that these pages tell.
     settings*: Settings
@@ -57,6 +57,7 @@ const
   optionsOf: array[OptionsSection, set[GameOption]] = [
     newGamesSection: {payRisesOption, playerCountOption},
     matchesSection: {speedOption, crowdOption, commentsOption},
+    newsSection: {countriesOption},
     displaySection: {screenOption, photosOption, crtOption, skillsOption},
     controlsSection: {}, dataSection: {}]
   optionsArea = area(32, 101, 576, 337)
@@ -133,6 +134,10 @@ func describe(option: GameOption; view: OptionsView): OptionText =
   of skillsOption: OptionText(
     name: tr"Color-coded player skills", value: view.settings.skillScale.trName, hasArrows: true,
     explanation: tr"From poor skills to good ones. Cyan helps with red-green color blindness.")
+  of countriesOption: OptionText(
+    name: tr"National team hears of bids",
+    value: onOrOff(quietCountries notin view.settings.preferences),
+    explanation: tr"As the manager of a country, hear of bids for the players on its shortlist.")
 
 func addOption(page: var Page; place: Area; text: OptionText; target: int) =
   ## A box with an option and its button. The button is wider if its text needs that, but leaves

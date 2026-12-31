@@ -141,8 +141,9 @@ proc confirm(day: DealDay; bid: Bid; title, news: string): bool =
   if not result: day.announceStay(team)
 
 proc isSettled(day: var DealDay; number: int): bool =
-  ## Say what is about to happen to all who are interested. False if somebody stops it.
-  if day.listener.isNone: return true
+  ## Say what is about to happen to all who are interested. False if somebody stops it. The fee is
+  ## also set for the person of a country who does not want to hear of it, so nothing else changes.
+  if day.game.findListener(day.deal).isNone: return true
   if day.bid(number).isForced: day.setFee(number)
   let bid = day.bid(number)
   let title = tr("{player} Agrees To {club}", player = day.player.secondName,

@@ -126,12 +126,19 @@ func isForPerson*(game: Game; deal: Deal): bool =
   let seller = game.players[deal.player].club.get
   game.isLedByHuman(seller) or game.isReservesOfHuman(seller)
 
-func isWantedByHuman*(game: Game; deal: Deal): bool =
-  ## Has a person made a bid, or put the player on their shortlist?
-  if deal.bids.anyIt(game.isLedByHuman(it.club)): return true
+func findFollower(game: Game; player: PlayerId; countriesHear: bool): Option[ClubId] =
+  ## The team of a person that has a player on its shortlist. A country only counts if it is to hear
+  ## of what happens to him.
   for id, club in game.clubs:
-    if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return true
-  false
+    if club.findOnShortlist(player).isSome and game.isLedByHuman(id) and
+        (countriesHear or not club.isNational):
+      return some(id)
+  none(ClubId)
+
+func isWantedByHuman*(game: Game; deal: Deal; countriesHear = true): bool =
+  ## Has a person made a bid, or put the player on their shortlist?
+  deal.bids.anyIt(game.isLedByHuman(it.club)) or
+    game.findFollower(deal.player, countriesHear).isSome
 
 func listWanted*(deals: seq[Deal]; club: ClubId): seq[PlayerId] =
   ## The players for whom a club has made a bid.
@@ -168,7 +175,7 @@ func isDue*(deal: Deal; stage: DealStage): bool = deal.waits[stage] == 0 or deal
 proc passDay*(deal: var Deal; stage: DealStage) =
   deal.waits[stage] = max(deal.waits[stage] - 1, 0)
 
-func findListener*(game: Game; deal: Deal): Option[ClubId] =
+func findListener*(game: Game; deal: Deal; countriesHear = true): Option[ClubId] =
   ## The team of a person who hears what comes of it: one that wants the player, his own, the one
   ## that has him on loan, or one that has him on its shortlist.
   template isHuman(club: Option[ClubId]): bool = club.isSome and game.isLedByHuman(club.get)
@@ -177,9 +184,7 @@ func findListener*(game: Game; deal: Deal): Option[ClubId] =
     if some(bid.club).isHuman: return some(bid.club)
   if player.club.isHuman: return player.club
   if player.isOnLoan and player.loanClub.isHuman: return player.loanClub
-  for id, club in game.clubs:
-    if club.findOnShortlist(deal.player).isSome and game.isLedByHuman(id): return some(id)
-  none(ClubId)
+  game.findFollower(deal.player, countriesHear)
 
 func weighWage*(old, offered: float): int =
   ## How much a player gains by another wage, in points like those for how good a club is.

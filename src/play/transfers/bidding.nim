@@ -300,7 +300,8 @@ proc decideAboutBid*(display: Display; trade: Trade; place: BidPlace; moment: Bi
   approach.announce(answer.get)
   if answer == some(refused): approach.force
   if approach.bid.answer == some(refused): approach.rememberRefusal
-  elif approach.game.isWantedByHuman(approach.deal): trade.stopGoingOn
+  elif approach.game.isWantedByHuman(approach.deal, approach.display.countriesHear):
+    trade.stopGoingOn
 
 # --- Bid answers ---
 # Let a club that the computer leads answer a bid, and tell the people whom it concerns.
@@ -385,7 +386,9 @@ proc letClubAnswer*(display: Display; trade: Trade; place: BidPlace; moment: Bid
                     deal: trade.deals[place.deal])
   let bid = day.deal.bids[place.bid]
   day.tellAnswer(bid, moment)
-  if bid.answer != some(refused) and day.game.isWantedByHuman(day.deal): trade.stopGoingOn
+  if bid.answer != some(refused) and
+      day.game.isWantedByHuman(day.deal, display.countriesHear):
+    trade.stopGoingOn
 
 proc letSellerDecide*(display: Display; trade: Trade; place: BidPlace;
                       moment: BidMoment): bool {.discardable.} =

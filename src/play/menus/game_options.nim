@@ -54,6 +54,7 @@ proc change(display: Display; store: GameStore; game: Game; option: GameOption;
   of photosOption: display.choosePhotos(store)
   of crtOption: display.chooseCrtLook(game)
   of skillsOption: settings.skillScale = settings.skillScale.turned(step)
+  of countriesOption: settings.preferences.toggle {quietCountries}
 
 proc showOptions(display: Display; store: GameStore; game: Game; section: OptionsSection;
                  isInGame: bool): int =
@@ -108,7 +109,7 @@ proc showGameOptions*(display: Display; store: GameStore; game: Game; isInGame: 
     while section.isSome:
       let sections = section.get.optionsSections(isInGame)
       let number = case section.get
-        of newGamesSection, matchesSection, displaySection:
+        of newGamesSection, matchesSection, newsSection, displaySection:
           display.showOptions(store, game, section.get, isInGame)
         of controlsSection: display.showControls(sections)
         of dataSection: display.showImported(store, optionsTitle(), sections, importMore)

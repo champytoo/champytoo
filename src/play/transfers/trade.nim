@@ -219,7 +219,11 @@ func isReleased*(day: DealDay): bool = day.player.transferStatus == released
 
 func isHuman*(day: DealDay; club: ClubId): bool = day.game.isLedByHuman(club)
 
-func listener*(day: DealDay): Option[ClubId] = day.game.findListener(day.deal)
+func countriesHear*(display: Display): bool = quietCountries notin display.settings.preferences
+  ## Does who leads a country want to hear of the players on its shortlist?
+
+func listener*(day: DealDay): Option[ClubId] =
+  day.game.findListener(day.deal, day.display.countriesHear)
 
 func place*(day: DealDay; bid: int): BidPlace = BidPlace(deal: day.number, bid: bid)
 
