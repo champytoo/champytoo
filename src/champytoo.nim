@@ -4,7 +4,7 @@
 ##
 ## The names of bugs are in `sim/bugs.nim`. The option can be there several times.
 
-import std/[options, os, sugar, times]
+import std/[options, sugar, times]
 import app/[folders, game_session, playing, problems, sdl, window, window_display]
 import play/whole_game
 import play/menus/game_shelf
@@ -32,7 +32,6 @@ proc play(window: ref GameWindow; folder: string; keptBugs: set[Bug]): Ending =
     display.canShowCrt = canShowCrt
     display.isSoftScreen = isSoftScreen
     display.canLeaveScreen = canLeaveScreen()
-    display.pictureFolder = saveFolder().normalizedPath
     let game = display.newWholeGame(folder, luck, newAutosave(autosavePath()), keptBugs)
     display.tellReports
     game.play)
@@ -76,4 +75,5 @@ when defined(android):
     beginModules()
     cint(run(@[]))
 elif isMainModule:
+  import std/cmdline
   quit(run(commandLineParams())) # at once: the game may be in the middle of a long computation

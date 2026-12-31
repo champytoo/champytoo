@@ -2,7 +2,6 @@
 ## controlled, and the data that were imported.
 
 import std/[options, sequtils, setutils, strutils, times]
-import ../../io/texts
 import ../../sim/games
 import ../../ui/[controls, display, input_help, languages, page_parts]
 import ../../ui/game_options as option_pages
@@ -86,8 +85,7 @@ proc changeTouch(display: Display) =
 proc showControls(display: Display; sections: Sections): int =
   ## Tell how the game is controlled, first with what the player holds in their hands, in the same
   ## way.
-  var help = InputHelp(device: display.window.device, isMac: defined(macosx),
-                       pictureFolder: display.pictureFolder.readable)
+  var help = InputHelp(device: display.window.device, isMac: defined(macosx))
   while true:
     (help.controller, help.touch) = (display.controllerLayout, display.settings.touch)
     display.show(inputHelpPage(display.lettering, optionsTitle(), sections, help))

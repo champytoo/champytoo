@@ -9,7 +9,6 @@ type
     controller*: ControllerLayout
     touch*: TouchInput
     isMac*: bool ## Its keyboard has no Delete key, and the system uses Ctrl with the arrows.
-    pictureFolder*: string
   HelpRow = tuple[input, result: string]
   NamedButton* = enum
     lowerButton, rightHandButton, leftHandButton, upperButton, leftShoulder, rightShoulder,
@@ -20,7 +19,6 @@ const
   switchArea = area(378, 97, 230, 21)
   (swapTarget*, touchTarget*) = (10, 11)
   mostRows = 14
-  noteArea = area(32, 425, 576, 16)
   tableWeights = [5, 8]
   rowMargin = 6
 
@@ -71,6 +69,7 @@ func listTouchRows(): seq[HelpRow] =
     (tr"Android's back gesture", tr"Go back"),
     (tr"Tap during a match", tr"Stop the match"),
     (tr"Swipe during a match", tr"To the right: faster. To the left: slower"),
+    (tr"Hold for half a second", tr"The same as a right click"),
     (tr"Drag a player on the pitch", tr"Give him another place"),
     (tr"Hold him first, then drag", tr"Show him where to run"),
     (tr"Drag a shirt number", tr"Give it to another player"),
@@ -93,7 +92,7 @@ func listKeyboardRows(isMac: bool): seq[HelpRow] =
     ("*", tr"Quit to the first menu"),
     (tr"F9", tr"See the original's own pixels, or not"),
     (tr"F11, or Alt and Enter", tr"Fill the screen, or go back to a window"),
-    (tr"F12", tr"Save a picture of the game")]
+    (tr"F12", tr"Take a screenshot, saved with your games")]
 
 func listControllerRows(controller: ControllerLayout): seq[HelpRow] =
   func name(button: NamedButton): string = controller.nameOf(button)
@@ -114,16 +113,6 @@ func listControllerRows(controller: ControllerLayout): seq[HelpRow] =
      tr"Quit to the first menu"),
     (tr"Up, down in a text", tr"Change the letter"),
     (tr"Right, left in a text", tr"Add a letter, or delete one")]
-
-func describe(help: InputHelp): string =
-  ## What is good to know beside the table.
-  case help.device
-  of mouseDevice: tr"You can also play with the keyboard or a controller alone."
-  of keyboardDevice: tr("Pictures are saved in {folder}", folder = help.pictureFolder)
-  of controllerDevice:
-    if help.controller.kind != otherController: tr"<Mouse> tells what a right click does."
-    else: tr"Select is the small button left of the middle, and Start the one right of it."
-  of touchDevice: tr"To hold something, let your finger rest on it for half a second."
 
 func addSwitch(page: var Page; number: int; text, value: string) =
   ## Something about a device that the player can change.
@@ -165,5 +154,4 @@ func inputHelpPage*(lettering: Lettering; title: string; sections: Sections;
                      places[i].height).columns(tableWeights)
     result.writeLeft(cells[0], row.input, style(medium, softYellow))
     result.writeLeft(cells[1], row.result, style(medium, silver))
-  result.writeCentered(noteArea, [help.describe], style(small, white))
   result.addDone

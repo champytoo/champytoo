@@ -458,4 +458,4 @@ suite "the page about the controls":
     let clicker = folder.playWith(newAutosave(""), Random(state: 1997), prepare,
                                   gameFolder = inventedFolder).clicker
     check clicker.findPages("Minus and Plus").len == 1
-    check clicker.findPages("Pictures are saved in").len > 0
+    check clicker.findPages("Take a screenshot").len > 0
