@@ -10,7 +10,7 @@ type
     pleaseWait ## nothing: it goes on by itself
     readIt
     yesOrNo
-    yesNoOrBack ## where to go back means neither
+    yesNoOrBack ## where the player can also cancel what the question is about
   Letter* = object
     ## A message with all that is around it.
     heading*: string ## the name of a team, for example
@@ -25,7 +25,7 @@ type
 const
   noTarget* = 0
   yesTarget* = 1
-  answerWeights = [1, 3]
+  answerWeights = [1, 3, 1]
 
 func textArea(letter: Letter): Area =
   ## The dimmed part of the page.
@@ -45,8 +45,10 @@ func addAnswers(page: var Page; answers: Answers) =
     page.addBar(bottomBar, [barButton(none(int), @[tr"Please Wait"], medium, softYellow)])
   of readIt: page.addDone
   of yesOrNo, yesNoOrBack:
-    page.addBar(bottomBar, [barButton(some(yesTarget), @[tr"Yes"], large),
-                            barButton(some(noTarget), @[tr"No"], large)], answerWeights)
+    var buttons = @[barButton(some(yesTarget), @[tr"Yes"], large),
+                    barButton(some(noTarget), @[tr"No"], large)]
+    if answers == yesNoOrBack: buttons.add goBackButton(escapeTarget)
+    page.addBar(bottomBar, buttons, answerWeights[0 .. buttons.high])
 
 func isYes*(target: int): bool = target == yesTarget
   ## Whether the player has answered a question with yes.

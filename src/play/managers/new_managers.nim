@@ -62,14 +62,15 @@ proc letJoin(menus: Menus; team: ClubId) =
 
 proc addManagers*(menus: Menus) =
   ## Let people join until nobody wants to any more. There has to be at least one, or the player
-  ## goes back. The original only has room for sixteen, and for no others once there have been
-  ## `mostWithLittleSpace` managers in the game.
+  ## goes back, for which the original has no button. It only has room for sixteen, and for no
+  ## others once there have been `mostWithLittleSpace` managers in the game.
   let lacksSpace = noSpaceForManagers in menus.kept
   while true:
     template game: untyped = menus.game
     let request = game.requestVacantTeam(number = game.humans.len + 1,
                                          if lacksSpace: mostHumans else: int.high)
-    let choice = menus.display.chooseTeam(game, request)
+    let choice = menus.display.chooseTeam(game, request,
+      canCancel = game.humans.len == 0 and menus.version != "")
     let team = choice.team
     if team.isNone:
       if game.humans.len > 0 or choice.isGoingBack and not game.isBeingSetUp: return

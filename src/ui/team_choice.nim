@@ -75,9 +75,10 @@ func addKinds(page: var Page; request: TeamRequest) =
   page.letTurnTabs(toSeq(representedTeams .. nonLeagueTeams).filterIt(it.isOffered(request))
                    .mapIt(it.target), request.kind.target)
 
-func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int; kind: TeamKind) =
+func addParts(page: var Page; game: Game; teams: seq[ClubId]; shown, count: int; kind: TeamKind;
+              leave: BarButton) =
   ## The button to leave, and one for each page of the list if there are several.
-  var buttons = @[doneButton]
+  var buttons = @[leave]
   var weights = @[doneShare]
   if count > 1:
     for number in 1 .. count:
@@ -107,17 +108,19 @@ func addList(page: var Page; game: Game; teams: seq[ClubId]; shown: int; kind: T
     page.writeLeft(cells[column + 1], game.describeOrigin(id, kind), style(small, orange))
 
 func teamChoicePage*(lettering: Lettering; game: Game; request: TeamRequest; teams: seq[ClubId];
-                     shown: int): Page =
-  ## The page of the list with the number `shown`, from 1.
+                     shown: int; canCancel = false): Page =
+  ## The page of the list with the number `shown`, from 1. If the player can cancel the choice, that
+  ## is in the place of `Done`.
   result = newPage(lettering)
   let count = teams.len.countPages(teamsPerPage)
   result.addTitle(if request.newManager.isNone: tr"Select Team"
                   else: tr("Player #{number} Select Team", number = request.newManager.get))
   if request.kind != vacantTeams: result.addToday(game)
   result.addPageCount(shown, count)
-  result.addParts(game, teams, shown, count, request.kind)
+  if canCancel: result.back = some(escapeTarget)
+  result.addParts(game, teams, shown, count, request.kind,
+                  leave = if canCancel: goBackButton(escapeTarget) else: doneButton)
   if request.kind notin {vacantTeams, humanTeams} and request.limit != onlyNational:
     result.addKinds(request) # which L1 and R1 then go through instead of the parts
   result.opening.start = some(0) # in the list, as one has to be chosen
-  if request.newManager == some(1): result.back = some(escapeTarget) # `Done` needs somebody
   result.addList(game, teams, shown, request.kind)

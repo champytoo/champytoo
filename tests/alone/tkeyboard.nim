@@ -310,7 +310,7 @@ suite "going back":
     for key in backKeys:
       let (script, display) = newStudio()
       script.press(key.code)
-      check display.chooseLeagues().isNone
+      check display.chooseLeagues("0.9.0").isNone
 
   test "gives up a text, and with the Escape key also what is above the main menu":
     check backKey.givesUpAlone

@@ -136,7 +136,6 @@ type
     sinceMenu: int ## clicks since the main menu was open, or since a match has gone on
     missing: seq[int] ## shirts that need another wearer before the next match
     watched: int ## how often since then somebody has only looked at a match
-    needsClub: bool ## Nobody plays, so somebody has to choose a club to get back there.
     untilClosed: int ## clicks before the window is closed
     trail: seq[string] ## what was done
     page: seq[string] ## the last one that said anything
@@ -193,13 +192,13 @@ proc checkStart(roamer: Roamer) =
 proc choose(roamer: Roamer; controls: seq[Control]): int =
   ## What to click next. After many clicks mostly what leads back to the main menu.
   let isInMenu = controls.isMainMenu
-  if isInMenu: (roamer.sinceMenu, roamer.watched, roamer.needsClub) = (0, 0, false)
+  if isInMenu: (roamer.sinceMenu, roamer.watched) = (0, 0)
   inc roamer.sinceMenu
   let canLeave = doneTarget in controls.numbers
   doAssert roamer.sinceMenu < mostBack, "there is no way back to the main menu"
   if isInMenu and roamer.chance.rand(2) == 0: return ord(goOnItem)
   let isLate = roamer.sinceMenu > mostVisited or roamer.clicks <= 0
-  let isGoingBack = isLate and not roamer.needsClub and roamer.chance.rand(9) > 0
+  let isGoingBack = isLate and roamer.chance.rand(9) > 0
   if canLeave and (isGoingBack or roamer.chance.rand(3) == 0): return doneTarget
   roamer.chance.sample(controls).number
 
@@ -238,7 +237,6 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
     clicker.click(doneTarget)
     return
   roamer.checkStart
-  if "No Participants" in page: roamer.needsClub = true
   roamer.noteMissing(page)
   if roamer.untilClosed == 0 or roamer.clicks <= 0 and controls.isMainMenu:
     roamer.trail.add "closes"
@@ -257,7 +255,6 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
     let word = roamer.chance.sample(someWords)
     roamer.trail.add '"' & word & '"'
     clicker.enter(word)
-    roamer.needsClub = false # unless they are refused, which that page says again
   elif controls.len == 0: # a match, which any key stops
     roamer.trail.add "stops"
     clicker.press
@@ -267,16 +264,17 @@ proc act(roamer: Roamer; clicker: Clicker; world: World) =
     clicker.click(number)
 
 proc begin(roamer: Roamer; clicker: Clicker; leagues: openArray[int]) =
-  ## Create a game with some persons, or with nobody.
+  ## Create a game with some persons. If there are none, whoever roams has to choose a team first,
+  ## or cancels the game.
   clicker.numbers = toDeque(@[startTargets[newGameItem]] & @leagues & @[doneTarget, slot])
   clicker.words = [""].toDeque
   clicker.skipsNews = true # that somebody may not lead a country
   let first = roamer.chance.rand(mostTeams)
-  for person in 1 .. roamer.chance.rand(mostPersons):
+  let persons = roamer.chance.rand(mostPersons)
+  for person in 1 .. persons:
     for number in [first + person, yesTarget]: clicker.numbers.addLast number
     for name in ["Ada", "Lovelace"]: clicker.words.addLast name
-  clicker.numbers.addLast doneTarget
-  roamer.needsClub = false
+  if persons > 0: clicker.numbers.addLast doneTarget
   roamer.trail.add "creates " & $clicker.numbers
 
 proc play(roamer: Roamer; leagues: openArray[int]) =

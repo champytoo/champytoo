@@ -263,7 +263,7 @@ proc confirm*(display: Display; message: Message): bool = display.open(message, 
   ## Ask a question that is answered with yes or no.
 
 proc confirmOrLeave*(display: Display; message: Message): Option[bool] =
-  ## The same, but none if the player goes back.
+  ## The same, but none if the player cancels it.
   let answer = display.open(message, yesNoOrBack)
   if answer == escapeTarget: none(bool) else: some(answer.isYes)
 

@@ -186,7 +186,8 @@ suite "the files of the original":
     const (question, naming) = ("your only copy of the original", "Duplicate Database")
     let itself = edit([], noTarget, doneTarget, doneTarget)
     check itself.findPages(question).len == 1 and itself.findPages(naming).len == 0
-    check edit([], stepBack, doneTarget).findPages("Choose a Database").len == 2
+    for cancel in [escapeTarget, stepBack]:
+      check edit([], cancel, doneTarget).findPages("Choose a Database").len == 2
     check library.listDatabases.len == 1
     check edit([""], yesTarget, doneTarget, doneTarget).findPages(naming).len == 1
     check library.listDatabases.mapIt(it.name) == @["1997-98", "1997-98 edited"]

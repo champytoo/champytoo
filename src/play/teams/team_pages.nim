@@ -69,13 +69,14 @@ type
   TeamChoice = object
     team*: Option[ClubId] ## none if the player left
     kind*: TeamKind ## the kind shown last
-    isGoingBack*: bool ## They left with a key for that, where it is not the same as `Done`.
+    isGoingBack*: bool ## They have cancelled the choice, where that is not the same as `Done`.
 
-proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[ClubId]): Chosen =
+proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[ClubId];
+                canCancel: bool): Chosen =
   ## Show the list until something else than another page of it is chosen.
   var shown = 1
   while true:
-    display.show(teamChoicePage(display.lettering, game, request, teams, shown))
+    display.show(teamChoicePage(display.lettering, game, request, teams, shown, canCancel))
     let number = display.ask(ignored = some(firstPageTarget + shown - 1))
     if number == doneTarget: break
     elif number == escapeTarget: return Chosen(isGoingBack: true)
@@ -86,7 +87,8 @@ proc chooseFrom(display: Display; game: Game; request: TeamRequest; teams: seq[C
     else: return Chosen(team: some(teams[(shown - 1) * teamsPerPage + number]))
   Chosen()
 
-proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice =
+proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest;
+                 canCancel = false): TeamChoice =
   ## Let the player choose one of the teams that are wanted. If there is only one, or one that has
   ## just been offered to the player, it is taken without asking.
   var request = wanted
@@ -99,7 +101,7 @@ proc chooseTeam*(display: Display; game: Game; wanted: TeamRequest): TeamChoice 
     if game.offeredClub.isSome and game.offeredClub.get in teams: team = game.offeredClub
     elif teams.len == 1: team = some(teams[0])
     if team.isSome: break
-    let chosen = display.chooseFrom(game, request, teams)
+    let chosen = display.chooseFrom(game, request, teams, canCancel)
     team = chosen.team
     isGoingBack = chosen.isGoingBack
     if chosen.kind.isNone: break

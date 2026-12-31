@@ -66,7 +66,7 @@ const
   cornerButtonArea* = cornerArea(101)
   bottomWeights = [1, 3, 1]
   doneTarget* = 99
-  escapeTarget* = 100 ## of no button: the player goes back from a page whose `Done` leads on
+  escapeTarget* = 100 ## The player goes back from a page whose `Done` leads on, or that has none.
 
 func barButton*(number: Option[int]; texts: seq[string]; size: TextSize; color = white;
                 background = gray; club = none(ClubId)): BarButton =
@@ -136,6 +136,14 @@ template doneButton*: BarButton = namedDone(tr"Done", isStart = true)
 func addDone*(page: var Page) =
   ## The button to leave a page.
   page.addBar(bottomBar, [doneButton])
+
+func goBackButton*(number: int): BarButton = barButton(some(number), @[tr"Cancel"], large)
+  ## The one to go back where no `Done` does that.
+
+func addDoneAndCancel*(page: var Page; cancel: int; done = doneButton) =
+  ## The buttons to go on and to go back. The second one has the number `cancel`.
+  page.addBar(bottomBar, [done, goBackButton(cancel)], [3, 1])
+  page.back = some(cancel)
 
 func previousButton*(number: int): BarButton =
   barButton(some(number), @(tr"Previous Screen".splitRows), tiny)

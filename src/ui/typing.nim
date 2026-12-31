@@ -18,7 +18,6 @@ const
   helpArea = area(20, 292, 601, 44)
   (cursorGap, cursorWidth, cursorHeight) = (3, 2, 22)
   cursorRoom = 2 * (cursorGap + cursorWidth) ## on both sides, so that the text is in the middle
-  barWeights = [3, 1]
   giveUpTarget* = 1
   (emptyField*, emptyHelp*) = (1, 2)
     ## the numbers under which it is remembered how these parts look without a text
@@ -63,9 +62,7 @@ func addButtons(page: var Page; isEnough: bool) =
   ## `Done` is gray as long as the text is not enough.
   var done = doneButton
   if not isEnough: (done.color, done.background) = (gray, darkGray)
-  let cancel = barButton(some(giveUpTarget), @[tr"Cancel"], large)
-  page.addBar(bottomBar, [done, cancel], barWeights)
-  page.back = some(giveUpTarget)
+  page.addDoneAndCancel(giveUpTarget, done)
 
 func typingPage*(lettering: Lettering; game: Game; request: TextRequest; help: TypingHelp): Page =
   ## The page before anything is typed.

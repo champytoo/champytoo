@@ -92,21 +92,22 @@ suite "the first menu of ChampyToo":
                                         kept = {forgottenLeagues}, gameFolder = inventedFolder)
     check not original.wasClosed # as the last click was on `Quit Program`
 
+  test "can be reached again from the choice of leagues":
+    let folder = newFolder()
+    let start = folder.playFrom([], startTargets[newGameItem], 1, escapeTarget, doneTarget)
+    check start.findPages("Choose Leagues to Run").len == 2 # once with a league
+    check start.findPages("Restore").len == 2
+    check not fileExists(folder.saveOf(slot))
+
 suite "the choice of the first team":
-  test "can be left for the first menu, after a question":
-    for (key, answer) in {escape: yesTarget, stepBack: yesTarget}:
+  test "can be cancelled, which leads to the first menu after a question":
+    for (key, answer) in {escapeTarget: yesTarget, escape: yesTarget, stepBack: yesTarget}:
       let folder = newFolder()
       let start = folder.playFrom([""], newGameClicks[0 .. 3] & @[key, noTarget, key, answer,
                                                                   doneTarget])
       check start.findPages("Quit without saving").len == 2
       check start.findPages("Restore").len == 2 # the first menu, before and after
       check not fileExists(folder.saveOf(slot))
-
-  test "still needs somebody to join when it is done":
-    let start = newFolder().playFrom([""], newGameClicks[0 .. 3] &
-      @[doneTarget, doneTarget, escape, yesTarget, doneTarget])
-    check start.findPages("Select Team").len == 2
-    check start.findPages("Quit without saving").len == 1
 
 suite "the credits":
   func texts(page: Page): string =

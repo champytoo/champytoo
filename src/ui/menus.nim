@@ -133,7 +133,8 @@ func startPage*(lettering: Lettering; additions: set[StartItem]; version = "";
 
 func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Page =
   ## The leagues that a new game can have. The target of each is its place in the list. Without a
-  ## `version` it is the original's page, which does not tell what more leagues mean.
+  ## `version` it is the original's page, which does not tell what more leagues mean, and shows no
+  ## way back.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
@@ -147,9 +148,9 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Pag
     result.writeCentered(leaguesNoteArea,
                          [tr"More leagues bring more players into the game."],
                          style(small, white))
-  result.addDone
+    result.addDoneAndCancel(escapeTarget)
+  else: result.addDone
   result.opening.start = some(0) # as at least one has to be chosen
-  result.back = some(escapeTarget)
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
   ## Such as `English, Scottish and Italian Game`. The original forgot the last space. The names of
