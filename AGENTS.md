@@ -15,7 +15,7 @@ code made better. Its commit has all of it, with tests and documents. Work on wh
 and comparing a feature are one pass, not three.
 
 1. Finish with the game still playable and the checks passing.
-2. Update the list in `docs/FIXES.md` where `docs/CONTRIBUTING.md` asks for it. Tell the user what should change in
+2. Propose an entry for `docs/FIXES.md` where `docs/CONTRIBUTING.md` asks for one. Tell the user what should change in
    other documents.
 3. Do not leave finished work uncommitted, and do not start the next pass first.
 4. When there is something that the user can try, tell them the command that starts the game with it. This is the full
@@ -60,11 +60,11 @@ This is for documents, comments, commit messages and what you tell the user.
 
 ## Documents
 
-- **Do not create or update any Markdown document without the user's approval,** with two exceptions: the list in
-  `docs/FIXES.md`, and the notes on a font in `docs/ASSETS.md` when you change that font. If another rule asks you to
-  update a document, tell the user what should change, and wait for the answer.
+- **Do not create or update any Markdown document without the user's approval.** The only exception is the notes on a
+  font in `docs/ASSETS.md` when you change that font. If another rule asks you to update a document, tell the user what
+  should change, and wait for the answer.
 - When a player will notice what you have changed, propose a line about it for `CHANGES.md`, under "Unreleased". Ask the
-  user to review and approve it before you commit it.
+  user to review and approve it before you commit it. Do the same with every change to `docs/FIXES.md`.
 - Do not add ledgers, journals or status files.
 - All Markdown files are in `docs/`, except `README.md`, `CHANGES.md`, `LICENSE-EXCEPTION.md` and this one. What a human
   contributor needs too goes there, not here.
