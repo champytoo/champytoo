@@ -174,14 +174,16 @@ suite "the files of the original":
     let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [gameFolder], clicks,
                                          gameFolder = "").clicker
     check clicker.findPages("In which year does the first season begin").len == 0
+    check clicker.findPages("Database ready to import: Official 97/98").len == 1
     let library = newGameStore(folder).library
-    check library.listDatabases.mapIt(it.name) == @["1997-98"]
+    for collections in [library.listDatabases, library.listPhotos]:
+      check collections.mapIt(it.name) == @["Official 1997-98"]
     check openOfficial(library.listDatabases[0].folder).readSeason == usualSeason
 
   test "are only edited themselves after a question, if there is no other copy of the database":
     let folder = newFolder()
     let library = newGameStore(folder).library
-    discard library.duplicate(Collection(name: "", folder: gameFolder), "1997-98")
+    discard library.duplicate(Collection(name: "", folder: gameFolder), "Official 1997-98")
     proc edit(words: openArray[string]; clicks: varargs[int]): Clicker =
       folder.playUntilClosed(newAutosave(folder / "autosave"), words,
                              @[startTargets[editItem], firstPickTarget] & @clicks,
@@ -193,7 +195,7 @@ suite "the files of the original":
       check edit([], cancel, doneTarget).findPages("Choose a Database").len == 2
     check library.listDatabases.len == 1
     check edit([""], yesTarget, doneTarget, doneTarget).findPages(naming).len == 1
-    check library.listDatabases.mapIt(it.name) == @["1997-98", "1997-98 edited"]
+    check library.listDatabases.mapIt(it.name) == @["1997-98 edited", "Official 1997-98"]
     # The duplicate has not been changed yet, so there are two copies.
     check edit([], doneTarget, doneTarget).findPages(question).len == 0
 

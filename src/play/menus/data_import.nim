@@ -35,6 +35,9 @@ proc pickDatabase*(display: Display; library: Library; title: string): Option[Co
 func nameSeason(year: int): string = $year & "-" & align($((year + 1) mod 100), 2, '0')
   ## Such as `1997-98`, which can also be the name of a folder.
 
+func nameOfficial(known: string): string = tr("Official {season}", season = known)
+  ## What a database or photos from Championship Manager itself are called, such as `1997-98`.
+
 func describeStars(draft: DatabaseDraft; season: DatabaseSeason): string =
   ## How old the best known players are when the first season begins, so that the player can see
   ## whether it is the right one.
@@ -92,7 +95,7 @@ type
     found: FoundData ## in the folder whose page is shown
     wanted: set[DataKind] ## what of it is new
     missing: seq[string] ## files of a database that is only there in part
-    names: array[DataKind, string] ## such as `1996-97`, or "" for what has none
+    names: array[DataKind, string] ## such as `Official 1996-97`, or "" for what has none
   NewDatabase = object
     ## One that has been read, before it is copied.
     draft: DatabaseDraft
@@ -111,12 +114,12 @@ func describe(kind: DataKind; isNew: bool): string =
   of soundData: (if isNew: tr"Sounds ready to import" else: tr"Sounds already imported")
 
 func shortenSeason(name: string): string =
-  ## `96/97` for `1996-97`, whatever follows, and all other names as they are.
-  let season = name.split(' ')[0]
-  if season.len == 7 and season[4] == '-' and
-      allCharsInSet(season[0 .. 3] & season[5 .. 6], Digits):
-    name[2 .. 3] & "/" & name[5 .. ^1]
-  else: name
+  ## `96/97` for `1996-97`, whatever stands beside it, and all other names as they are.
+  var words = name.split(' ')
+  for word in words.mitems:
+    if word.len == 7 and word[4] == '-' and allCharsInSet(word[0 .. 3] & word[5 .. 6], Digits):
+      word = word[2 .. 3] & "/" & word[5 .. 6]
+  words.join(" ")
 
 proc findImported(library: Library; kind: DataKind; source: string): Option[string] =
   ## The name of what an import would only write again, or "" for what has none; none if it is new.
@@ -133,10 +136,10 @@ proc findImported(library: Library; kind: DataKind; source: string): Option[stri
   of soundData: (if library.hasSounds(source): some("") else: none(string))
 
 proc nameNew(found: FoundData; kind: DataKind): string =
-  ## What is new, such as `1996-97`, or "" if nobody can tell. A database that somebody has changed
-  ## still has a season.
+  ## What is new, such as `Official 1996-97`, or "" if nobody can tell. A database that somebody has
+  ## changed still has a season.
   if kind notin {databaseData, photoData}: return ""
-  result = found.findKnownName({kind}).get("")
+  result = found.findKnownName({kind}).map(nameOfficial).get("")
   if result != "" or kind == photoData: return
   try:
     let draft = openDraft(openOfficial(found[kind]))
@@ -225,6 +228,7 @@ proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewData
   var known = task.found.findKnownName(kinds)
   if known.isNone and databaseData in task.found.kindsIn - task.wanted:
     known = task.found.findKnownName({databaseData}) # photos beside a database that is there
+  known = known.map(nameOfficial)
   if known.isNone:
     let suggested = if database.isSome: database.get.season.first.nameSeason
                     else: tr"Photos"
@@ -342,9 +346,9 @@ proc viewOf(entries: seq[LibraryEntry]; canImport: bool): PickView =
   result = PickView(canAct: canImport, action: if canImport: tr"Import" else: "",
                     advice: if canImport: "" else: adviceToImport())
   for entry in entries:
-    let size = entry.countBytes.describeSize
-    let note = if entry.found.name == "": size else: entry.kind.trName & ", " & size
-    result.rows.add PickRow(name: entry.nameOf, note: note)
+    let name = if entry.found.name == "": entry.kind.trName
+               else: tr("{kind}: {name}", kind = entry.kind.trName, name = entry.found.name)
+    result.rows.add PickRow(name: name, note: entry.countBytes.describeSize)
 
 proc rename(display: Display; store: GameStore; entry: LibraryEntry): bool =
   ## Give a database or photos another name. False if the player gives up.

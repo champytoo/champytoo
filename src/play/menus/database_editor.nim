@@ -408,9 +408,11 @@ proc showStatistics(editor: Editor) =
 # --- Duplicates ---
 # A database can be changed itself, or a duplicate of it, so that the original stays as it is.
 
-proc suggestName(library: Library; original: string): string =
-  ## Such as `1997-98 edited`, or `1997-98 edited 2` if that is there already.
-  let name = original & " " & tr("edited", context = "the name of a database")
+proc suggestName(library: Library; original: Collection): string =
+  ## Such as `1997-98 edited`, or `1997-98 edited 2` if that is there already. It is not called
+  ## official any more.
+  let name = original.findKnownName.get(original.name) & " " &
+    tr("edited", context = "the name of a database")
   result = name
   var number = 1
   while library.hasCollection(databaseData, result):
@@ -423,7 +425,7 @@ proc duplicate(editor: Editor): bool =
   result = false
   while true:
     let name = editor.display.askForName(library, tr"Duplicate Database",
-      library.suggestName(original.name), {databaseData}, before = original.name)
+      library.suggestName(original), {databaseData}, before = original.name)
     if name.isNone: return
     if cmpIgnoreCase(name.get, original.name) != 0:
       try: editor.database = library.duplicate(original, name.get)

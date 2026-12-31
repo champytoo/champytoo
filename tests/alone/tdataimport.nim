@@ -330,7 +330,8 @@ suite "the page about the imported data":
     let seen = folder.play(@toPage & @[firstPickTarget, doneTarget, firstPickTarget + 1,
                                        doneTarget, firstPickTarget + 2]).clicker
     let teams = openInvented().files[teamRecords].len
-    check seen.findPages("Database, ").len > 0 and seen.findPages("Photos, ").len > 0
+    check seen.findPages("Database: 1997-98").len > 0
+    check seen.findPages("Photos: Mine").len > 0
     check seen.findPages("It has " & $teams & " teams").len == 1
     check seen.findPages("photos to have behind the pages").len == 1
     check seen.findPages("What is written during a match").len == 1

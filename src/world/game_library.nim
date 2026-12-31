@@ -258,15 +258,17 @@ proc duplicate*(library: Library; database: Collection; name: string): Collectio
     for path in (databaseData, database).listFiles:
       copyFile(path, folder / path.extractFilename.toUpperAscii)
 
+proc findKnownName*(database: Collection): Option[string] =
+  ## The same for a database that is in the program already.
+  var found = default(FoundData)
+  found[databaseData] = database.folder
+  found.findKnownName({databaseData})
+
 proc isOnlyOriginal*(library: Library; database: Collection): bool =
   ## Is it a database of Championship Manager itself that nobody has changed, and are all others in
   ## the program's own folder different from it?
-  proc findName(database: Collection): Option[string] =
-    var found = default(FoundData)
-    found[databaseData] = database.folder
-    found.findKnownName({databaseData})
-  let name = database.findName
-  name.isSome and library.listImported.countIt(it.findName == name) == 1
+  let name = database.findKnownName
+  name.isSome and library.listImported.countIt(it.findKnownName == name) == 1
 
 proc findDatabase*(library: Library; files: openArray[DataFile]): Option[string] =
   ## What the database with exactly these files is called, if it was brought in.
