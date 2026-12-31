@@ -162,6 +162,13 @@ func describeGame*(leagues: set[Country]; hasSpace: bool): string =
     if country in leagues: names.add country.adjective
   if hasSpace: tr("{leagues} Game", leagues = joinNames(names)) else: joinNames(names) & "Game"
 
+func describeLeagues*(leagues: set[Country]): string =
+  ## Which leagues a database has.
+  let names = leaguesInOrder.filterIt(it in leagues).map(adjective)
+  if names.len == 0: tr"It has no whole league, so that no game can begin with it."
+  else: trCount(names.len, "It has the {leagues} league.", "It has the {leagues} leagues.",
+                leagues = joinNames(names))
+
 func listChoices*(slots: Slots; onlyUsed: bool): seq[int] =
   ## The slots with a game, or else whole pages with all of those and at least one that is free.
   var free = int(SlotNumber.high)

@@ -8,7 +8,7 @@ import ../../sim/competitions/official_competitions
 import ../../sim/start/[entries, first_day, team_intake]
 import ../../ui/[database_pages, display, languages, list_pages, menus, names, page, page_parts,
                 wording]
-import ../../world/[database_drafts, game_library, game_store]
+import ../../world/[database_drafts, game_library, game_store, new_people]
 import folder_search, game_shelf, menus
 
 func title(): string = importDataItem.trName
@@ -330,11 +330,13 @@ proc describeContents(entry: LibraryEntry): string =
   case entry.kind
   of databaseData:
     try:
-      let draft = openDraft(openOfficial(folder))
-      tr("For games that begin in {season}. It has {teams} teams, {players} players and " &
-         "{managers} managers.", season = openOfficial(folder).readSeason.first.describeSeason,
-         teams = draft.files[teamRecords].len, players = draft.files[playerRecords].len,
-         managers = draft.files[managerRecords].len)
+      let official = openOfficial(folder)
+      let draft = openDraft(official)
+      let size = tr("For games that begin in {season}. It has {teams} teams, {players} players " &
+        "and {managers} managers.", season = official.readSeason.first.describeSeason,
+        teams = draft.files[teamRecords].len, players = draft.files[playerRecords].len,
+        managers = draft.files[managerRecords].len)
+      size & " >" & official.findLeagues.describeLeagues
     except DatabaseError: tr"It is damaged, so that no game can begin with it."
   of photoData: trCount(entry.found.countPhotos, "One photo to have behind the pages.",
                         "{number} photos to have behind the pages.",

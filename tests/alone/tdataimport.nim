@@ -332,6 +332,8 @@ suite "the page about the imported data":
     check seen.findPages("Database: 1997-98").len > 0
     check seen.findPages("Photos: Mine").len > 0
     check seen.findPages("It has " & $teams & " teams").len == 1
+    check seen.findPages("It has the English, Italian, Spanish, German, French, Scottish, Dutch, " &
+      "Portuguese and Belgian leagues.").len == 1
     check seen.findPages("photos to have behind the pages").len == 1
     check seen.findPages("What is written during a match").len == 1
 
