@@ -122,6 +122,7 @@ type
     sheets: array[TextSize, LetterSheet]
     palette: Palette
     canvases: array[Canvas, Texture]
+    noted: Texture ## the screen with a note on it; none before there is one
     kept: Table[int, KeptPart]
     pointerShapes: array[PointerLook, string]
     pointers: array[PointerLook, Texture] ## none before their shapes are known
@@ -211,9 +212,9 @@ proc write(painter: Painter; command: DrawCommand) =
                                      command.leastRoom, painter.palette[command.color],
                                      painter.scale)
 
-proc paint(painter: var Painter; command: DrawCommand) =
+proc paint(painter: var Painter; command: DrawCommand; canvas: Texture) =
   ## Carry out one command.
-  ensure setRenderTarget(painter.renderer, painter.canvases[command.canvas])
+  ensure setRenderTarget(painter.renderer, canvas)
   case command.kind
   of fillCommand: painter.paintBox(command)
   of shadeCommand: painter.paintShade(command)
@@ -237,7 +238,7 @@ proc paint(painter: var Painter; command: DrawCommand) =
 proc paint*(painter: var Painter; commands: seq[DrawCommand]) =
   ## Carry out commands in order.
   ensure setRenderDrawBlendMode(painter.renderer, BLENDMODE_NONE)
-  for command in commands: painter.paint(command)
+  for command in commands: painter.paint(command, painter.canvases[command.canvas])
   ensure setRenderTarget(painter.renderer, nil)
 
 proc useScale*(painter: var Painter; scale: int; page: seq[DrawCommand]) =
@@ -247,12 +248,25 @@ proc useScale*(painter: var Painter; scale: int; page: seq[DrawCommand]) =
   for canvas in painter.canvases.mitems:
     destroyTexture(canvas)
     canvas = newCanvas(painter.renderer, scale * pictureWidth, scale * pictureHeight)
+  if painter.noted != nil: destroyTexture(painter.noted)
+  painter.noted = nil
   for part in painter.kept.values: destroyTexture(part.texture)
   painter.kept.clear
   painter.paint(page)
 
 proc screen*(painter: Painter): Texture = painter.canvases[shownScreen]
   ## The finished picture.
+
+proc screenWith*(painter: var Painter; note: seq[DrawCommand]): Texture =
+  ## The finished picture with a note on it, which does not stay there.
+  if painter.noted == nil:
+    painter.noted = newCanvas(painter.renderer, painter.scale * pictureWidth,
+                              painter.scale * pictureHeight)
+  ensure setRenderTarget(painter.renderer, painter.noted)
+  ensure renderTexture(painter.renderer, painter.canvases[shownScreen], nil, nil)
+  for command in note: painter.paint(command, painter.noted)
+  ensure setRenderTarget(painter.renderer, nil)
+  painter.noted
 
 proc drawPointer*(painter: Painter; look: PointerLook; x, y: float) =
   ## Draw the pointer in the window at a place of the original's picture.

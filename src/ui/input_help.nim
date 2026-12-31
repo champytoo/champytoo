@@ -91,7 +91,7 @@ func listKeyboardRows(isMac: bool): seq[HelpRow] =
     (tr"Space bar, + and -", tr"Change the speed of a match"),
     ("*", tr"Quit to the first menu"),
     (tr"F11, or Alt and Enter", tr"Fill the screen, or go back to a window"),
-    (tr"F12", tr"Take a screenshot, saved with your games")]
+    (tr"F12", tr"Take a screenshot")]
 
 func listControllerRows(controller: ControllerLayout): seq[HelpRow] =
   func name(button: NamedButton): string = controller.nameOf(button)

@@ -373,6 +373,28 @@ suite "the window":
     window[].select(none(Area))
     check window[].colorAt((298, 165)) == colors[red]
 
+  test "a note lies on the picture for five seconds, also when the game shows something else":
+    const (onNote, beside) = ((900, 5), (600, 5))
+    var gray: Palette
+    for i in gray.low .. gray.high: gray[i] = Color(red: 90, green: 90, blue: 90)
+    window[].paint(@[gray.toCommand] & fill(red))
+    window[].showNote("screenshot.png")
+    window[].paint(@[colors.toCommand] & fill(green))
+    check window[].colorAt(beside) == colors[green]
+    check window[].colorAt(onNote) != colors[green]
+    window[].letPass(4.9)
+    check window[].colorAt(onNote) != colors[green]
+    window[].letPass(0.2)
+    check window[].colorAt(onNote) == colors[green]
+
+  test "a note is a short one if the other is wider than the picture":
+    window[].paint(@[colors.toCommand] & fill(green))
+    for (text, isShort) in {"screenshot.png": false, "folder/".repeat(20): true}:
+      window[].showNote(text, short = "png")
+      check (window[].colorAt((870, 5)) == colors[green]) == isShort
+      check window[].colorAt((945, 5)) != colors[green]
+    window[].hideNote
+
   test "the screen goes dark before what fades in is painted, and comes back":
     const place = (300, 300)
     window[].paint(fill(red))

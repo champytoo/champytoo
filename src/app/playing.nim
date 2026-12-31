@@ -1,7 +1,7 @@
 ## The window and the game beside it, until one of them ends.
 
 import std/[monotimes, options, os, sequtils, times]
-import ../ui/[areas, controls, draw_commands]
+import ../ui/[areas, controls, draw_commands, languages]
 import controller, folders, game_session, loudspeaker, player_input, sdl, steering, window
 
 type Playing = object
@@ -16,6 +16,7 @@ type Playing = object
   mouse: MouseState
   use: DeviceUse
   speaker: Loudspeaker
+  pictureFolder: Option[string] ## for screenshots, if not the usual one
   lastChange: MonoTime ## when the player or the game has last done something
 
 const
@@ -49,16 +50,25 @@ proc interpret(playing: var Playing; events: seq[PlayerEvent]): seq[PlayerEvent]
       if followed.kind != touchEvent: result.add followed
       else: result.add playing.finger.move(followed.touch, playing.page)
 
-proc savePicture(window: var GameWindow) =
-  ## Save what the window shows, beside the saved games.
-  window.savePicture(saveFolder() / now().format("'picture-'yyyyMMdd-HHmmss'.png'"))
+proc takeScreenshot(playing: var Playing) =
+  ## Save what the window shows, and tell where it is. That is not on the next one.
+  playing.window[].hideNote
+  let folder = playing.pictureFolder.get(otherwise = screenshotFolder())
+  let name = appName & now().format("'-'yyyyMMdd-HHmmss'.png'")
+  try:
+    createDir(folder)
+    playing.window[].savePicture(folder / name)
+    playing.window[].showNote(tr("Saved to {path}", path = folder / name),
+                              short = tr("Saved to {path}", path = folder.lastPathPart / name))
+  except SdlError, OSError, IOError:
+    playing.window[].showNote(tr"The screenshot could not be saved")
 
 proc perform(playing: var Playing; command: Command) =
   ## Do what a command asks of the window. If the system does not let it, the game just goes on.
   try:
     case command
     of fullScreenCommand: playing.window[].fillScreen(not playing.window[].state.fillsScreen)
-    of screenshotCommand: playing.window[].savePicture
+    of screenshotCommand: playing.takeScreenshot
     of quitCommand: playing.session.quit
     else: discard
   except SdlError, OSError, IOError: discard
@@ -198,11 +208,12 @@ proc letKeep(session: GameSession) =
   let ending = getMonoTime() + mostPatience
   while session.ending.isNone and getMonoTime() < ending: sleep(glance)
 
-proc play*(window: ref GameWindow; session: GameSession; dimsAfter = dimsAfter): Ending =
+proc play*(window: ref GameWindow; session: GameSession; dimsAfter = dimsAfter;
+           pictureFolder = none(string)): Ending =
   ## Play the game until it ends, and return why. If the window fails, such as when the graphics
   ## card is gone, that is raised, but the game is kept first.
   var playing = Playing(window: window, session: session, mouse: restingMouse(),
-                        lastChange: getMonoTime())
+                        lastChange: getMonoTime(), pictureFolder: pictureFolder)
   defer: playing.speaker.close
   session.wakeWith(wakeWindow)
   result =

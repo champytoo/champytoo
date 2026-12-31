@@ -4,7 +4,7 @@ import std/os
 import sdl
 
 const
-  appName = "champytoo"
+  appName* = "champytoo"
   usualFolder = "profile" ## with the saved games, the settings and what the player has imported
   oldFolder = "port" ## as it was called before the first release
 
@@ -31,3 +31,8 @@ proc reportFolder*(): string =
     let shared = getAndroidExternalStoragePath()
     if shared != nil: return $shared
   saveFolder()
+
+proc screenshotFolder*(): string =
+  ## Where the player finds pictures easily, if the system has a folder for them.
+  let pictures = getUserFolder(FOLDER_PICTURES)
+  if pictures != nil: $pictures else: reportFolder()

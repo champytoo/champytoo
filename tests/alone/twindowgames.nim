@@ -1,7 +1,7 @@
 ## The window while a game runs beside it.
 
-import std/[atomics, options, os, times]
-import helpers/[suites, windows]
+import std/[atomics, options, os, sequtils, times]
+import helpers/[folders, suites, windows]
 import app/[game_session, playing, sdl, window, window_display]
 import play/menus/menus as text_typing
 import sim/random
@@ -119,6 +119,14 @@ proc chooseAmount(display: WindowDisplay) {.gcsafe.} =
     part.showAmount(row, stepper, $amount.load)
     display.change(part)
 
+proc takeScreenshots(display: WindowDisplay) {.gcsafe.} =
+  ## A game whose player presses F12 twice. The files have the second in their names.
+  display.show(newPage(display.lettering))
+  for _ in 1 .. 2:
+    discard display.askFor(some(initDuration(milliseconds = 1100)))
+    {.cast(gcsafe).}: pushKey(SDLK_F12)
+  discard display.askFor(some(initDuration(milliseconds = 300)))
+
 proc begin(game: Game): GameSession =
   ## A game without any files.
   startSession(Random(state: 1), game)
@@ -146,6 +154,17 @@ suite "a window with a game":
     let session = begin(chooseAmount)
     check window.play(session).reason == exited
     check amount.load == 3
+    window[].close
+
+  test "saves screenshots, and shows what each is called, but not on the next one":
+    let window = new GameWindow
+    window.openUsual
+    let (pictures, session) = (newFolder() / "Pictures", begin(takeScreenshots))
+    check window.play(session, pictureFolder = some(pictures)).reason == exited
+    let files = toSeq(walkFiles(pictures / "champytoo-*.png"))
+    check files.len == 2 and readFile(files[0]) == readFile(files[1])
+    window[].savePicture(pictures / "now.png")
+    check readFile(pictures / "now.png") != readFile(files[0])
     window[].close
 
   test "fills the screen when the game asks for it":

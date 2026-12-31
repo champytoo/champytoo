@@ -1,8 +1,9 @@
 ## The window: it shows the picture as large as fits, always 4:3, with its glow and its fades.
 
 import std/[math, monotimes, options, os, sequtils, times]
-import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences, typing]
-import graphics_programs, input_devices, monitor, painter, player_input, problems, sdl
+import ../ui/[areas, controls, draw_commands, lettering, page, pictures, preferences, typing]
+import drawing_board, graphics_programs, input_devices, monitor, painter, player_input, problems
+import sdl
 
 # --- Fading ---
 # The way from one picture to the next through a dark screen.
@@ -98,6 +99,9 @@ type
     renderer: Renderer
     devices: InputDevices
     painter: Painter
+    lettering: Lettering ## for what the window has to say itself
+    note: seq[DrawCommand] ## which lies on the picture
+    noteLeft: float ## seconds until it goes
     page: seq[DrawCommand] ## what was painted since the page began, to paint it in another size
     shrinker: Shrinker ## of what is painted, to the size of the window
     monitor: Monitor
@@ -118,6 +122,7 @@ const
   smallestWidth = 320
   smallestHeight = 240
   smallScreen = 960 ## pixels: a window on a screen that is no higher would waste room
+  noteTime = 5.0 ## seconds
 
 type Pace* = enum
   ## How soon the window looks again if nothing happens. The player and the game wake it before.
@@ -259,6 +264,7 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(
   ## Show the window, with nothing in it yet, where it was `kept` the last time.
   window.openRenderer(title, kept)
   window.noteShape
+  window.lettering = fonts.measure
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer)
   window.monitor = newMonitor(window.renderer)
@@ -281,8 +287,24 @@ proc paint*(window: var GameWindow; commands: seq[DrawCommand]) =
   window.painter.paint(commands)
   window.hasNews = true
 
+proc showNote*(window: var GameWindow; text: string; short = text) =
+  ## Show a text for a while in the upper right corner, whatever the game shows meanwhile. If it is
+  ## wider than the picture, the `short` one is shown.
+  var page = newPage(window.lettering)
+  let fits = window.lettering.fitNote(text, noteRight, 0, toLeft = true).x >= noteLeft
+  page.addNote(noteRight, 0, if fits: text else: short, toLeft = true)
+  window.note = page.strokes.mapIt(it.toCommand(PixelPicture()))
+  window.noteLeft = noteTime
+  window.hasNews = true
+
+proc hideNote*(window: var GameWindow) =
+  window.note = @[]
+  window.hasNews = true
+
 proc letPass*(window: var GameWindow; seconds: float) =
   ## Go on with what changes by itself.
+  window.noteLeft -= seconds
+  if window.note.len > 0 and window.noteLeft <= 0: window.hideNote
   if not window.fading.isOn: return
   window.fading.goOn(seconds)
   window.hasNews = true
@@ -320,10 +342,10 @@ proc clear(renderer: Renderer) =
   ensure setRenderDrawColor(renderer, 0, 0, 0, uint8.high)
   ensure renderClear(renderer)
 
-proc drawPicture(window: GameWindow) =
+proc drawPicture(window: GameWindow; picture: Texture) =
   ## Draw the picture with all that lies on it.
   window.renderer.clear
-  window.shrinker.draw(window.painter.screen)
+  window.shrinker.draw(picture)
   if window.selected.isSome and not window.fading.isGoingDark:
     window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:
@@ -334,11 +356,13 @@ proc drawPicture(window: GameWindow) =
 proc draw(window: var GameWindow) =
   ## Draw what the window shows, behind the scenes.
   window.painter.useScale(window.bestScale, window.page)
+  let picture = if window.note.len == 0: window.painter.screen
+                else: window.painter.screenWith(window.note)
   if not window.isOnMonitor:
-    window.drawPicture
+    window.drawPicture(picture)
     return
   window.monitor.begin(window.size)
-  window.drawPicture
+  window.drawPicture(picture)
   window.monitor.finish
   window.renderer.clear
   ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
