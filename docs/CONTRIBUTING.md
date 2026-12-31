@@ -30,7 +30,7 @@ game takes up to a minute to compile the first time:
 ```sh
 tools/bin/nim c -r tests/alone/tbans.nim
 tools/bin/nim c -r tests/record/invent.nim work/invented
-tools/bin/nim c -r src/champytoo.nim
+tools/play.sh
 ```
 
 Choose `Import Game Data` in the first menu, and type the name of the folder, `work/invented`. Your own copy of the
@@ -449,7 +449,7 @@ your own that is there before.
 ## Commands
 
 ```sh
-tools/bin/nim c -r src/champytoo.nim                     # play
+tools/play.sh                                            # build the game and play; works from any folder
 tools/bin/nim c -r tests/alone/tbans.nim                 # one test
 tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game, to be imported
 tools/bin/nim c -r tests/record/keep_saves.nim           # after a new or renamed field in saved games

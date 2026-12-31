@@ -18,6 +18,9 @@ and comparing a feature are one pass, not three.
 2. Update the list in `docs/FIXES.md` where `docs/CONTRIBUTING.md` asks for it. Tell the user what should change in
    other documents.
 3. Do not leave finished work uncommitted, and do not start the next pass first.
+4. When there is something that the user can try, tell them the command that starts the game with it. This is the full
+   path of `tools/play.sh` in the working copy that has the change. Put it on a line of its own, so that it is easy to
+   copy.
 
 ## Few commits, and whole ones
 
