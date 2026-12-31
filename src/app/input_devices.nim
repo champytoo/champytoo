@@ -32,6 +32,7 @@ type
 const
   (pulledFrom, releasedFrom) = (0.5, 0.3) ## so that one that trembles counts once
   leastMove = 8.0 ## of the mouse, when it may be knocked
+  nanosecondsInSecond = 1e9
   edge = 0.04 ## of a touch screen, on both sides: there Android has the gesture to go back
   windowChanges = [EVENT_WINDOW_FOCUS_GAINED, EVENT_WINDOW_RESIZED, EVENT_WINDOW_PIXEL_SIZE_CHANGED,
                    EVENT_WINDOW_ENTER_FULLSCREEN, EVENT_WINDOW_LEAVE_FULLSCREEN]
@@ -224,7 +225,8 @@ proc noteDevice(devices: var InputDevices; event: Event) =
     devices.controller = getGamepadFromID(event.gbutton.which).findKind
   of EVENT_KEY_DOWN, EVENT_TEXT_INPUT:
     if not event.isFromScreen: devices.device = keyboardDevice
-  of EVENT_GAMEPAD_REMOVED, EVENT_MOUSE_BUTTON_DOWN: devices.device = mouseDevice
+  of EVENT_GAMEPAD_REMOVED, EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_WHEEL:
+    devices.device = mouseDevice
   else: discard
 
 func usesGamepad*(devices: InputDevices): bool = devices.device == controllerDevice
@@ -265,6 +267,11 @@ func followFinger(devices: var InputDevices; event: Event): Option[PlayerEvent] 
     x: int(clamp(finger.x, 0, pictureWidth - 1)), y: int(clamp(finger.y, 0, pictureHeight - 1)),
     isDown: isDown, isAtEdge: devices.isAtEdge, isTaken: event.`type` == EVENT_FINGER_CANCELED)))
 
+func toPlayerEvent(event: MouseWheelEvent): PlayerEvent =
+  ## Which way is up is for the player to say in the options of their system.
+  PlayerEvent(kind: wheelEvent, roll: Roll(notches: -event.y,
+                                           at: event.timestamp.float / nanosecondsInSecond))
+
 proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false): seq[PlayerEvent] =
   ## What the player asks for with an event, whose places are those on the picture. `keysWrite`
   ## tells that the system sends no texts, so that the keys alone have to do.
@@ -282,13 +289,13 @@ proc toPlayerEvents*(devices: var InputDevices; event: Event; keysWrite = false)
   of EVENT_KEY_DOWN, EVENT_KEY_UP: result = event.key.toPlayerEvent(keysWrite).toSeq
   of EVENT_TEXT_INPUT: result = toPlayerEvents($event.text.text)
   of EVENT_MOUSE_MOTION:
-    if devices.followMouse(event.motion.x, event.motion.y):
-      result.add toMouse(devices.mouse)
+    if devices.followMouse(event.motion.x, event.motion.y): result.add toMouse(devices.mouse)
   of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP:
     devices.moveMouse(event.button.x, event.button.y)
     devices.trust = isMoved
     devices.changeButton(event.button, isDown = event.`type` == EVENT_MOUSE_BUTTON_DOWN)
     result.add toMouse(devices.mouse)
+  of EVENT_MOUSE_WHEEL: result.add event.wheel.toPlayerEvent
   of fingerChanges: result = devices.followFinger(event).toSeq
   of EVENT_GAMEPAD_ADDED:
     devices.controller = openGamepad(event.gdevice.which).findKind # opened, or it reports nothing

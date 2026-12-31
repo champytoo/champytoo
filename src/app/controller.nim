@@ -339,6 +339,19 @@ func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq
       return clickBeside(screen.pointAt(control), screen.mouse, turnButtons[turning])
   @[]
 
+func turnWheel*(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
+  ## Turn the page, as the commands do. If the pointer is on a button for less or for more, change
+  ## that amount instead. For a mouse nothing is selected that is only near the pointer.
+  let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y).get(Control())
+  if here.counters.isNone or screen.mouse.buttons != {}: return controller.turnPage(screen, turning)
+  let numbers = here.counters.get
+  let isFirst = here.number in [numbers[lessOfFirst], numbers[moreOfFirst]]
+  let number = case turning
+    of toPreviousPage: numbers[if isFirst: lessOfFirst else: lessOfSecond]
+    of toNextPage: numbers[if isFirst: moreOfFirst else: moreOfSecond]
+  let button = screen.controls.find(number)
+  if button.isNone: @[] else: clickBeside(screen.pointAt(button.get), screen.mouse)
+
 func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
   ## Go to the top or the bottom of the column that is selected.
   let selected = controller.findSelected(screen)

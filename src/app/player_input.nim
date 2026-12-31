@@ -85,14 +85,19 @@ type
     isDown*: bool
     isAtEdge*: bool ## It came down at a side of the screen.
     isTaken*: bool ## The system has made a gesture of its own of it.
+  Roll* = object
+    ## The wheel of the mouse has turned, or two fingers have moved over a trackpad.
+    notches*: float ## of a wheel, away from the player if there are less than none
+    at*: float ## in seconds since the program began
   PlayerEventKind* = enum
-    mouseEvent, touchEvent, keyEvent, commandBegun, commandEnded, stickMoved, gamepadRemoved,
-    steeringPressed, steeringReleased,
+    mouseEvent, wheelEvent, touchEvent, keyEvent, commandBegun, commandEnded, stickMoved,
+    gamepadRemoved, steeringPressed, steeringReleased,
     windowLeft ## for another one
     windowClosed
   PlayerEvent* = object
     case kind*: PlayerEventKind
     of mouseEvent: mouse*: MouseState
+    of wheelEvent: roll*: Roll
     of touchEvent: touch*: Touch
     of keyEvent: code*: KeyCode
     of commandBegun, commandEnded: command*: Command

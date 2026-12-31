@@ -192,6 +192,12 @@ suite "the window":
     window[].fillScreen(false)
     check not window[].state.fillsScreen
 
+  test "the wheel turns the later the further it is, and down is towards the player":
+    for y in [-1.0, 0.5]: pushWheel(y)
+    let rolls = window[].nextEvents.mapIt(it.roll)
+    check rolls.mapIt(it.notches) == [1.0, -0.5]
+    check rolls[0].at > 0 and rolls[1].at in rolls[0].at .. rolls[0].at + 1
+
   test "knows what the player has used last":
     window[].allowTouch(alwaysTouch)
     for device in InputDevice:

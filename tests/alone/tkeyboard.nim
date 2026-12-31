@@ -1,6 +1,6 @@
-## Playing with the keyboard or with a finger, and where the keys and buttons for going back lead.
+## Playing with the keyboard, a finger or the wheel, and where going back leads.
 
-import std/[options, os, sequtils, unicode]
+import std/[math, options, os, sequtils, unicode]
 import helpers/[invented_worlds, own_games, own_display, suites]
 import app/[controller, exchange, photos, player_input, steering, window_display]
 import io/game_files
@@ -223,6 +223,65 @@ suite "a finger on a touch screen":
     var finger = Fingertip()
     for x in [300, 330]: discard finger.move(touch(x, onName), list)
     check not finger.isWaiting and finger.update(1.0, list).len == 0
+
+# --- The wheel ---
+
+func turnAll(rolls: openArray[Roll]): seq[Turning] =
+  ## The pages that a wheel turns.
+  result = @[]
+  var wheel = Wheel()
+  for roll in rolls:
+    let turning = wheel.turn(roll)
+    if turning.isSome: result.add turning.get
+
+func flick(start: float; isUp = false): seq[Roll] =
+  ## Two fingers move over a trackpad, and the system goes on more and more slowly for a second.
+  const between = 0.008
+  result = @[]
+  let sign = if isUp: -0.1 else: 0.1
+  var steps = @[1.0, 4, 13, 28, 41, 37]
+  while steps[^1] > 1: steps.add floor(steps[^1] * 0.96)
+  for i, step in steps: result.add Roll(notches: sign * step, at: start + between * i.float)
+
+func roll(notches, at: float): Roll = Roll(notches: notches, at: at)
+
+suite "the wheel of the mouse":
+  test "turns a page with each notch, however fast they come":
+    check turnAll([roll(1, 1), roll(1, 1.02), roll(-1, 1.04), roll(3, 5), roll(0, 5.1)]) ==
+      [toNextPage, toNextPage, toPreviousPage, toNextPage]
+
+  test "can have parts of a notch, which count together until it rests":
+    check turnAll([roll(0.5, 1), roll(0.5, 1.1)]) == [toNextPage]
+    check turnAll([roll(0.5, 1), roll(0.5, 2)]).len == 0
+    check turnAll([roll(-0.5, 1), roll(0.5, 1.1)]).len == 0
+
+  test "is a trackpad that turns one page each time that the fingers move":
+    check turnAll(flick(1)) == [toNextPage]
+    check turnAll(flick(1) & flick(1.4)) == [toNextPage, toNextPage]
+    check turnAll(flick(1) & flick(1.1, isUp = true)) == [toNextPage, toPreviousPage]
+
+  test "makes the mouse the device that is used, so that nothing glows":
+    var use = DeviceUse(isController: true)
+    let event = PlayerEvent(kind: wheelEvent, roll: roll(1, 1))
+    check use.follow(@[event], MouseState()).len == 1
+    check not use.isController
+
+  test "changes the amount that the pointer is on, and turns the page anywhere else":
+    var controls = list.controls
+    for number in 11 .. 14:
+      controls.add Control(number: number, x: 40 * (number - 10), y: 0, width: 20, height: 20,
+                           counters: some([11, 12, 13, 14]))
+    controls[0].turnings = {toPreviousPage, toNextPage}
+    for (pointed, less, more) in [(11, 11, 12), (12, 11, 12), (13, 13, 14), (14, 13, 14),
+                                  (nameNumber, nextNumber, nextNumber)]:
+      let (x, y) = controls.find(pointed).get.middle
+      let screen = Screen(mouse: MouseState(x: x, y: y), page: ShownPage(controls: controls))
+      for (turning, number) in [(toPreviousPage, less), (toNextPage, more)]:
+        var controller = Controller()
+        let events = controller.turnWheel(screen, turning)
+        let pressed = events.filterIt(it.mouse.buttons != {})
+        check pressed.mapIt((it.mouse.x, it.mouse.y)) == [controls.find(number).get.middle]
+        check events[^1].mouse == screen.mouse
 
 # --- Going back ---
 # Where the Escape key leads, and B on a controller.

@@ -30,6 +30,14 @@ proc pushMotion*(x, y: float) =
   event.motion.y = y
   discard pushEvent(event)
 
+proc pushWheel*(y: float) =
+  ## The wheel of the mouse, with `y` as the system counts: more than none is up.
+  var event: Event
+  event.`type` = EVENT_MOUSE_WHEEL
+  event.wheel.windowID = onlyWindow()
+  event.wheel.y = y
+  discard pushEvent(event)
+
 proc pushChange*(kind: EventType) =
   ## Something about the window itself.
   var event: Event

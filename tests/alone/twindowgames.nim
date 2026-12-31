@@ -81,6 +81,23 @@ proc touchList(display: WindowDisplay) {.gcsafe.} =
       pushTouch(EVENT_FINGER_UP, goal, 360)
     touched[i].store(display.askFor(some(initDuration(seconds = 5))).get(-1))
 
+var turned: array[3, Atomic[int]] ## what the wheel has clicked, or -1 for nothing
+
+proc turnList(display: WindowDisplay) {.gcsafe.} =
+  ## A game whose player turns the wheel by two notches while the first page is still there, and
+  ## then back.
+  const (previousTarget, nextTarget) = (1, 2)
+  for i, notches in [@[-1.0, -1.0], @[], @[1.0]]:
+    if i != 1:
+      var page = newPage(display.lettering)
+      page.addBottom(previousTarget, nextTarget)
+      display.show(page)
+      discard display.askFor(some(initDuration(milliseconds = 100))) # until it can be seen
+    {.cast(gcsafe).}:
+      for y in notches: pushWheel(y)
+    let patience = initDuration(milliseconds = if notches.len > 0: 5000 else: 100)
+    turned[i].store(display.askFor(some(patience)).get(-1))
+
 proc begin(game: Game): GameSession =
   ## A game without any files.
   startSession(Random(state: 1), game)
@@ -92,6 +109,14 @@ suite "a window with a game":
     let session = begin(touchList)
     check window.play(session).reason == exited
     check [touched[0].load, touched[1].load] == [3, 2]
+    window[].close
+
+  test "turns one page after the other with the wheel":
+    let window = new GameWindow
+    window.openUsual
+    let session = begin(turnList)
+    check window.play(session).reason == exited
+    check [turned[0].load, turned[1].load, turned[2].load] == [2, -1, 1]
     window[].close
 
   test "fills the screen when the game asks for it":

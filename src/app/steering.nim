@@ -1,6 +1,7 @@
-## Playing with the keyboard alone, or with a finger, and which device the player uses now.
+## Playing with the keyboard alone, with a finger or with the wheel of the mouse, and which device
+## the player uses now.
 
-import std/[options, sequtils]
+import std/[math, options, sequtils]
 import ../ui/controls
 import controller, navigation, player_input
 
@@ -36,6 +37,7 @@ func follow*(use: var DeviceUse; events: seq[PlayerEvent]; pointer: MouseState):
     of stickMoved:
       if event.stick.isPushed: use.beginController
     of mouseEvent: use.noteMouse(event.mouse, pointer)
+    of wheelEvent: use.noteMouse(pointer, pointer)
     of touchEvent: use = DeviceUse(isFinger: true)
     of gamepadRemoved: use = DeviceUse()
     of windowLeft:
@@ -226,3 +228,43 @@ func update*(finger: var Fingertip; seconds: float; page: ShownPage): seq[Player
   finger.restedFor += seconds
   if not finger.isWaiting or finger.restedFor < restTime or page.number != finger.page: @[]
   else: @[finger.hold(rightButton)]
+
+# --- Wheel ---
+# Each notch of a wheel turns a page. Two fingers on a trackpad send very many small steps instead,
+# and the system goes on with them for a while after the fingers are lifted. So all that comes
+# without a pause turns one page, unless it changes its direction or gets much faster again, as it
+# does when the player moves their fingers once more.
+
+type Wheel* = object
+  isSmooth: bool ## Does it have steps smaller than a notch?
+  rolled: float ## notches since it began to move
+  last: float ## when it moved last, in seconds
+  turned: Option[float] ## when it has turned a page since it began to move
+  slowest: Option[float] ## step since it could be the system that goes on
+
+const
+  rollPause = 0.15 ## seconds after which it begins to move anew
+  ownTime = 0.3 ## seconds after a page is turned in which the fingers may still get faster
+  muchFaster = 3.0 ## times as fast as before
+  almostNotch = 0.95 ## as parts of a notch may not make a whole one exactly
+
+func isNewMove(wheel: Wheel; roll: Roll): bool =
+  ## Does the player move it anew?
+  roll.at - wheel.last > rollPause or roll.notches * wheel.rolled < 0 or
+    wheel.slowest.isSome and abs(roll.notches) > muchFaster * wheel.slowest.get
+
+func turn*(wheel: var Wheel; roll: Roll): Option[Turning] =
+  ## The page to turn to, if any.
+  if roll.notches == 0: return none(Turning) # as it only moves aside
+  if wheel.isNewMove(roll): wheel = Wheel()
+  wheel.last = roll.at
+  wheel.rolled += roll.notches
+  let step = abs(roll.notches)
+  if step != round(step): wheel.isSmooth = true
+  if wheel.isSmooth and wheel.turned.isSome:
+    if roll.at - wheel.turned.get > ownTime:
+      wheel.slowest = some(min(step, wheel.slowest.get(step)))
+    return none(Turning)
+  if abs(wheel.rolled) < almostNotch: return none(Turning)
+  wheel.turned = some(roll.at)
+  some(if roll.notches < 0: toPreviousPage else: toNextPage)

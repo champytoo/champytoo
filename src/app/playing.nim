@@ -11,6 +11,8 @@ type Playing = object
   controller: Controller
   steering: Steering
   finger: Fingertip
+  wheel: Wheel
+  leftPage: tuple[number: int; at: float] ## which the wheel has turned last, and when
   mouse: MouseState
   use: DeviceUse
   speaker: Loudspeaker
@@ -20,6 +22,7 @@ const
   busyAfter = initDuration(milliseconds = 250) ## without waiting, the pointer is a football
   dimsAfter = initDuration(minutes = 3)
     ## Some systems do not notice a controller, so the screen stays on for a while after its use.
+  turningTime = 0.3 ## seconds that a page is waited for after the wheel has turned the one before
   mostPatience = initDuration(seconds = 5) ## for keeping the game when the player leaves
   glance = 10 ## milliseconds between two looks at a game that is being kept
 
@@ -61,6 +64,16 @@ proc perform(playing: var Playing; command: Command) =
     else: discard
   except SdlError, OSError, IOError: discard
 
+proc turnWheel(playing: var Playing; roll: Roll): seq[PlayerEvent] =
+  ## What the wheel does. While the next page is on its way, it does not turn the old one again, as
+  ## something else may be there by then.
+  let turning = playing.wheel.turn(roll)
+  let isLeft = playing.page.number == playing.leftPage.number and
+    roll.at - playing.leftPage.at < turningTime
+  if turning.isNone or isLeft: return @[]
+  playing.leftPage = (playing.page.number, roll.at)
+  playing.controller.turnWheel(playing.screen, turning.get)
+
 proc act(playing: var Playing; events: seq[PlayerEvent]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.
   for event in events:
@@ -68,6 +81,7 @@ proc act(playing: var Playing; events: seq[PlayerEvent]) =
     of mouseEvent:
       playing.mouse = event.mouse
       playing.session.sendMouse(event.mouse)
+    of wheelEvent: playing.act(playing.turnWheel(event.roll))
     of keyEvent: playing.session.sendKey(event.code)
     of commandBegun:
       playing.perform(event.command)
