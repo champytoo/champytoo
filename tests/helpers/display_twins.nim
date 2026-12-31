@@ -1,10 +1,9 @@
 ## Two displays for the same game: the original's own, and ChampyToo's, which has to look the same.
 
 import std/[deques, importutils, options, sequtils, strutils, times]
-import own_display
+import own_display, pixel_canvas
 import ../host/[addresses, computer, devices, drawing, processor]
-import app/[clickables, exchange, hands, photos, pixel_canvas, player_input, shown_game,
-            window_display]
+import app/[clickables, exchange, hands, photos, player_input, shown_game, window_display]
 import original_saves/[fact_reader, original_memory, world_reader]
 import sim/[games, random]
 import ui/[controls, display, draw_commands, messages, page_parts, pictures]

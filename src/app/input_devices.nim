@@ -105,7 +105,6 @@ proc toPlayerEvent(event: KeyboardEvent; writes: bool): Option[PlayerEvent] =
   if key.isSome:
     return some(PlayerEvent(kind: steeringPressed, key: key.get, isRepeated: event.repeat))
   case event.key
-  of SDLK_F9: some(pictureCommand.begin)
   of SDLK_F11: some(fullScreenCommand.begin)
   of SDLK_F12: some(screenshotCommand.begin)
   of SDLK_ESCAPE: some(toKey(escapeKey))

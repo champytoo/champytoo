@@ -1,10 +1,10 @@
 ## What the original draws, drawn again by ChampyToo and compared pixel by pixel.
 
 import std/[options, random, sequtils, tables]
-import helpers/[display_twins, match_days, menu_days, pairs, player, states, suites, watched_days,
-                world_days]
+import helpers/[display_twins, match_days, menu_days, pairs, pixel_canvas, player, states, suites,
+                watched_days, world_days]
 import host/[addresses, computer, devices, drawing, original, page_display, processor]
-import app/[graphics_programs, painter, pixel_canvas, player_input, sdl]
+import app/[graphics_programs, painter, player_input, sdl]
 import original_saves/original_memory
 import play/menus/menus
 import ui/[areas, display, draw_commands, lettering, match_report, pictures, tactics]

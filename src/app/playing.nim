@@ -58,7 +58,6 @@ proc perform(playing: var Playing; command: Command) =
   try:
     case command
     of fullScreenCommand: playing.window[].fillScreen(not playing.window[].state.fillsScreen)
-    of pictureCommand: playing.window[].switchPicture
     of screenshotCommand: playing.window[].savePicture
     of quitCommand: playing.session.quit
     else: discard

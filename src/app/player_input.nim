@@ -71,7 +71,6 @@ type
     fasterCommand, slowerCommand
     quitCommand ## goes to the first menu, and from there out of the program
     fullScreenCommand ## or a window
-    pictureCommand ## the sharper picture, or the original's own pixels
     screenshotCommand
   SteeringKey* = enum
     ## A key that can stand for a command; `steering.nim` tells for which.
@@ -108,7 +107,7 @@ type
       isRepeated*: bool ## by the system, because the key is held
       isLost*: bool ## It only comes up because the window is no longer the one in front.
 
-const windowCommands* = {quitCommand, fullScreenCommand, pictureCommand, screenshotCommand}
+const windowCommands* = {quitCommand, fullScreenCommand, screenshotCommand}
   ## These are for the window, and the others for the page.
 
 func toMouse*(mouse: MouseState): PlayerEvent = PlayerEvent(kind: mouseEvent, mouse: mouse)

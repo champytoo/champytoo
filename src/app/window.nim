@@ -2,7 +2,7 @@
 
 import std/[math, monotimes, options, os, sequtils, times]
 import ../ui/[areas, controls, draw_commands, lettering, pictures, preferences, typing]
-import graphics_programs, input_devices, monitor, painter, pixel_canvas, player_input, problems, sdl
+import graphics_programs, input_devices, monitor, painter, player_input, problems, sdl
 
 # --- Fading ---
 # The way from one picture to the next through a dark screen.
@@ -90,8 +90,7 @@ proc paintGlow(renderer: Renderer; area: Area) =
   ensure setRenderDrawBlendMode(renderer, BLENDMODE_NONE)
 
 # --- Window ---
-# It shows what the painter paints, or each pixel as the original had it, or those pixels as on a
-# monitor of the time.
+# It shows what the painter paints, as it is or as on a monitor of the time.
 
 type
   GameWindow* = object
@@ -101,9 +100,6 @@ type
     painter: Painter
     page: seq[DrawCommand] ## what was painted since the page began, to paint it in another size
     shrinker: Shrinker ## of what is painted, to the size of the window
-    canvas: PixelCanvas ## the same pictures with the original's own pixels
-    pixels: Texture ## what is on its screen
-    showsPixels: bool ## and not what is painted
     monitor: Monitor
     crtEffects: CrtEffects ## With any of them the monitor shows the picture.
     pointer: Option[MouseState] ## none if nobody needs it
@@ -220,8 +216,7 @@ func canShowCrt*(window: GameWindow): bool = window.monitor.works
   ## Does the graphics card support the effects?
 
 func isOnMonitor(window: GameWindow): bool =
-  ## Whoever switches to the original's own pixels sees them as they are.
-  window.crtEffects != noEffects and window.canShowCrt and not window.showsPixels
+  window.crtEffects != noEffects and window.canShowCrt
 
 func isWholePage(command: DrawCommand): bool =
   ## Does a page begin with this? Each has a photo behind it.
@@ -253,8 +248,6 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer)
   window.monitor = newMonitor(window.renderer)
-  window.canvas = newPixelCanvas(fonts)
-  window.pixels = newTexture(window.renderer, pictureWidth, pictureHeight, TEXTUREACCESS_STREAMING)
   discard hideCursor() # the painter has another one
 
 proc close*(window: var GameWindow) =
@@ -265,32 +258,17 @@ proc close*(window: var GameWindow) =
   sdl.quit()
 
 proc paint*(window: var GameWindow; commands: seq[DrawCommand]) =
-  ## Paint what the game has drawn, both ways, or keep it until the screen is dark. The pointer of
-  ## the original is not needed.
+  ## Paint what the game has drawn, or keep it until the screen is dark.
   let commands = window.fading.takeReady(commands)
   if commands.len == 0: return
   window.page.remember(commands)
   window.painter.paint(commands)
-  for command in commands:
-    if command.kind != pointerCommand: window.canvas.carryOut(command)
   window.hasNews = true
 
 proc letPass*(window: var GameWindow; seconds: float) =
   ## Go on with what changes by itself.
   if not window.fading.isOn: return
   window.fading.goOn(seconds)
-  window.hasNews = true
-
-proc fillPixels(window: GameWindow) =
-  ## Give the canvas's screen to the renderer.
-  let picture = window.canvas.pictures[shownScreen]
-  var pixels = newSeqUninit[uint32](pictureWidth * pictureHeight) # too large for some stacks
-  for i, index in picture[]: pixels[i] = window.canvas.palette[index].toPixel
-  window.pixels.fill(pixels, pictureWidth)
-
-proc switchPicture*(window: var GameWindow) =
-  ## Change between the painted picture and the original's own pixels.
-  window.showsPixels = not window.showsPixels
   window.hasNews = true
 
 func swapButtons*(window: var GameWindow; areSwapped: bool) =
@@ -336,11 +314,7 @@ proc clear(renderer: Renderer) =
 proc drawPicture(window: GameWindow) =
   ## Draw the picture with all that lies on it.
   window.renderer.clear
-  if window.showsPixels:
-    window.fillPixels
-    ensure renderTexture(window.renderer, window.pixels, nil, nil)
-  else:
-    window.shrinker.draw(window.painter.screen)
+  window.shrinker.draw(window.painter.screen)
   if window.selected.isSome and not window.fading.isGoingDark:
     window.renderer.paintGlow(window.selected.get)
   if window.pointer.isSome:

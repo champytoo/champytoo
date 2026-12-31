@@ -329,7 +329,7 @@ suite "the window":
     check events.mapIt(it.kind) == [commandBegun, stickMoved]
     check events[^1].stick == (0.0, 1.0)
 
-  test "what is painted, the pointer and each single pixel are shown":
+  test "what is painted and the pointer are shown":
     const center = (480, 360) # of the window; a pixel of the original is one and a half of it
     window[].paint(@[colors.toCommand,
                      DrawCommand(kind: pointerShapeCommand, shapes: pointers)] & fill(red))
@@ -345,21 +345,7 @@ suite "the window":
     check window[].colorAt((150, center[1])) == colors[red]
     check not cursorVisible()
 
-    pushKey(SDLK_F9)
-    check window[].nextEvents.mapIt(it.command) == [Command.pictureCommand]
-    let stripes = repeat(char(red) & char(blue), pictureWidth * pictureHeight div 2)
-    window[].paint(@[DrawCommand(kind: pictureCommand, isPhoto: true,
-                                 picture: PixelPicture(area: wholePage, pixels: stripes)),
-                     DrawCommand(kind: showCommand, canvas: shownScreen)])
-    let places = (0 .. 5).toSeq.mapIt((center[0] + it, center[1])) # on both, and on two edges
-    check places.anyIt(window[].colorAt(it) notin [colors[red], colors[blue]])
-    window[].switchPicture
-    check places.allIt(window[].colorAt(it) in [colors[red], colors[blue]])
-    window[].showPointer(some(middle), busy = false)
-    check places.allIt(window[].colorAt(it) == colors[blue])
-
   test "what is selected glows, but stays as it is":
-    window[].switchPicture
     window[].paint(fill(red))
     window[].showPointer(some(MouseState()), busy = true)
     window[].select(some(area(200, 100, 100, 20))) # 300 to 450 and 150 to 180 in the window

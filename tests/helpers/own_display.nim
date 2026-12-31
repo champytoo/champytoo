@@ -1,7 +1,8 @@
 ## ChampyToo's display without a window, and a script of what the player does in front of it.
 
 import std/[deques, options, times]
-import app/[exchange, photos, pixel_canvas, player_input, shown_game, window_display]
+import pixel_canvas
+import app/[exchange, photos, player_input, shown_game, window_display]
 import io/game_files
 import sim/random
 import ui/[areas, controls, draw_commands, lettering, pictures]

@@ -400,7 +400,7 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   of bottomCommand: controller.goToEnd(screen, down)
   of backCommand: @[toKey(backKey)]
   of mainMenuCommand: @[toKey(if isTyping: enterKey else: escapeKey)]
-  of quitCommand, fullScreenCommand, pictureCommand, screenshotCommand: @[] # for the window
+  of quitCommand, fullScreenCommand, screenshotCommand: @[] # for the window
 
 func release*(controller: var Controller; screen: Screen;
               command: Command): seq[PlayerEvent] =
