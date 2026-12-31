@@ -1,6 +1,6 @@
 ## The window without a screen: where clicks land on the picture, what keys mean, what is drawn.
 
-import std/[monotimes, options, os, sequtils, strutils, times, unicode]
+import std/[importutils, monotimes, options, os, sequtils, strutils, times, unicode]
 import helpers/[suites, windows]
 import app/[player_input, sdl, window]
 import ui/[areas, controls, draw_commands, page, pictures, preferences]
@@ -64,6 +64,22 @@ suite "the window":
 
   test "says that no effects of a CRT can be drawn without a graphics card":
     check not window[].canShowCrt
+
+  test "it keeps the shape of the picture when its size changes":
+    let shown = getWindowFromID(onlyWindow())
+    for (asked, given) in {(1200, 600): (800, 600), (600, 900): (600, 450), (960, 720): (960, 720)}:
+      var width, height: cint
+      ensure setWindowSize(shown, cint(asked[0]), cint(asked[1]))
+      ensure getWindowSize(shown, width, height)
+      check (width.int, height.int) == given
+    discard window[].nextEvents
+
+  test "it is drawn again while the player holds one of its edges":
+    privateAccess(GameWindow)
+    for (isHeld, isDrawn) in [(false, false), (true, true)]:
+      window[].paint(fill(red))
+      pushExposure(isHeld)
+      check window.hasNews != isDrawn
 
   test "a screen without room for a large window is filled":
     check window[].isOnSmallScreen # 1024x768, without a real one

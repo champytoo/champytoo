@@ -190,6 +190,8 @@ proc openRenderer(window: var GameWindow; title: string; kept: Option[Area]) =
   window.window.showIcon
   window.renderer = window.window.newProgramRenderer
   discard setWindowMinimumSize(window.window, smallestWidth, smallestHeight) # not on Android
+  const shapeOfPicture = pictureWidth / pictureHeight
+  discard setWindowAspectRatio(window.window, shapeOfPicture, shapeOfPicture)
   window.renderer.fitPicture
   discard setRenderVSync(window.renderer, 1) # without it the picture only tears
 
@@ -240,6 +242,19 @@ proc bestScale(window: GameWindow): int =
   ## there is no room for all of them.
   max(1, ceil(window.size.fittingScale).int)
 
+proc refresh*(window: var GameWindow)
+
+proc drawWhileResized(window: pointer; event: ptr Event): bool {.cdecl.} =
+  ## As long as the player holds an edge of the window, a Mac and Windows do not let the program go
+  ## on. They only ask for this, from within SDL, where no error may leave it.
+  const isHeld = 1
+  if event.`type` == EVENT_WINDOW_EXPOSED and event.window.data1 == isHeld:
+    let window = cast[ptr GameWindow](window)
+    window.hasNews = true
+    try: window[].refresh
+    except SdlError: discard # it is drawn again afterwards
+  true
+
 proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(Area)) =
   ## Show the window, with nothing in it yet, where it was `kept` the last time.
   window.openRenderer(title, kept)
@@ -248,8 +263,10 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(
   window.shrinker = newShrinker(window.renderer)
   window.monitor = newMonitor(window.renderer)
   discard hideCursor() # the painter has another one
+  discard addEventWatch(drawWhileResized, addr window)
 
 proc close*(window: var GameWindow) =
+  removeEventWatch(drawWhileResized, addr window)
   window.shrinker.close
   window.monitor.close
   destroyRenderer(window.renderer) # and its textures

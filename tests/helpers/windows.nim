@@ -45,6 +45,14 @@ proc pushChange*(kind: EventType) =
   event.window.windowID = onlyWindow()
   discard pushEvent(event)
 
+proc pushExposure*(isHeld: bool) =
+  ## The system asks for what the window shows, as it does again and again while an edge is held.
+  var event: Event
+  event.`type` = EVENT_WINDOW_EXPOSED
+  event.window.windowID = onlyWindow()
+  event.window.data1 = int32(isHeld)
+  discard pushEvent(event)
+
 proc pushTouch*(kind: EventType; x, y: float; finger = 1) =
   ## A finger, at a place of the usual window.
   var event: Event
