@@ -277,7 +277,7 @@ suite "the preferences of a player":
       ## When this was clicked, and then the window closed.
       let played = folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
                                           gameFolder = inventedFolder)
-      played.clicker.exchange.readPage.crtEffects
+      played.clicker.exchange.readPage.wishes.crtEffects
     var own = classicEffects
     (own[glow], own[softness]) = (highEffect, noEffect)
     const way = [toOptions, displaySection.targetOf, ord(crtOption)]
@@ -300,7 +300,7 @@ suite "the preferences of a player":
     let lettering = readGameFonts().measure
     for canShowCrt in [true, false]:
       let page = optionsPage(lettering, Game(), displaySection,
-                             OptionsView(canShowCrt: canShowCrt))
+                             OptionsView(window: WindowState(canShowCrt: canShowCrt)))
       check page.targets.anyIt(it.number == ord(crtOption)) == canShowCrt
 
   test "only let the effects of the player's own look of a CRT be changed":
@@ -352,14 +352,15 @@ suite "the pages of the options":
           skillScale: if isOn: high(SkillScale) else: noScale,
           commentary: if isOn: high(Commentary) else: noCommentary),
         choices: if isOn: {fullBonuses, allPlayers} else: {}, isInGame: isOn,
-        sounds: if isOn: allSounds else: FoundSounds(), canShowCrt: isOn, canLeaveScreen: isOn)
+        sounds: if isOn: allSounds else: FoundSounds(),
+        window: WindowState(canShowCrt: isOn, canLeaveScreen: isOn))
       for section in [newGamesSection, matchesSection, displaySection]:
         lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself
 
   test "let nobody leave the full screen where there is no window":
     for canLeaveScreen in [true, false]:
-      let page = lettering.optionsPage(Game(), displaySection,
-                                       OptionsView(canLeaveScreen: canLeaveScreen))
+      let page = lettering.optionsPage(
+        Game(), displaySection, OptionsView(window: WindowState(canLeaveScreen: canLeaveScreen)))
       check page.targets.anyIt(it.number == ord(screenOption)) == canLeaveScreen
 
   test "have a switch that fills the screen":
@@ -441,7 +442,7 @@ suite "the page about the controls":
     for isSwapped in [true, false]:
       let clicker = folder.playUntilClosed(newAutosave(""), [], clicks,
                                            gameFolder = inventedFolder).clicker
-      check clicker.exchange.readPage.swapsButtons == isSwapped
+      check clicker.exchange.readPage.wishes.swapsButtons == isSwapped
       check (swappedButtons in newGameStore(folder).settings.preferences) == isSwapped
 
   test "lets the player choose when a touch counts, but asks before a finger turns it off":

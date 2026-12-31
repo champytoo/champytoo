@@ -132,9 +132,17 @@ suite "a game of ChampyToo's own":
 
   test "says also why it failed before its first page or after its last one":
     let session = startSession(Random(state: 1997),
-                               proc (display: WindowDisplay) = discard, BrokenClock())
+                               proc (display: WindowDisplay) = discard, source = BrokenClock())
     check session.endsAs(failed)
     check session.ending.get.message == "the clock is broken"
+
+  test "knows from its first page on what the device can do":
+    for isSoft in [false, true]:
+      proc tell(display: WindowDisplay) =
+        raise newException(ValueError, $display.window.isSoftScreen)
+      let session = startSession(Random(state: 1997), tell, WindowState(isSoftScreen: isSoft))
+      check session.endsAs(failed)
+      check session.ending.get.message == $isSoft
 
   test "says when it computes and when it waits":
     let session = start()

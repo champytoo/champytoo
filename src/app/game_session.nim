@@ -41,11 +41,12 @@ proc play(session: GameSession) {.thread.} =
       Ending(reason: failed, message: problem.msg, origin: problem.findOrigin))
   session.exchange.wakeWindow
 
-proc startSession*(luck: Random; game: Game;
+proc startSession*(luck: Random; game: Game; window = WindowState();
                    source: InputSource = nil): GameSession =
-  ## Start a game. With a `source` the time and what the player does come from there, and not from
-  ## the window.
+  ## Start a game for a window. With a `source` the time and what the player does come from there,
+  ## and not from the window.
   let exchange = newExchange()
+  exchange.tell(window)
   result = GameSession(exchange: exchange, luck: luck, game: game,
                        source: if source == nil: exchange else: source)
   result.endings.open

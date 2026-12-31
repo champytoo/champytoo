@@ -214,7 +214,7 @@ proc noteShape(window: GameWindow) =
       if value != "": shape.add ", " & value
   noteFact(windowFact, shape)
 
-func canShowCrt*(window: GameWindow): bool = window.monitor.works
+func canShowCrt(window: GameWindow): bool = window.monitor.works
   ## Does the graphics card support the effects?
 
 func isOnMonitor(window: GameWindow): bool =
@@ -287,18 +287,11 @@ proc letPass*(window: var GameWindow; seconds: float) =
   window.fading.goOn(seconds)
   window.hasNews = true
 
-func swapButtons*(window: var GameWindow; areSwapped: bool) =
-  ## Let some buttons of a controller do what others do, or not.
-  window.devices.swapsButtons = areSwapped
-
-func allowTouch*(window: var GameWindow; touch: TouchInput) =
-  ## Follow a finger on the screen from now on, or not.
-  window.devices.touch = touch
-
-proc useCrt*(window: var GameWindow; effects: CrtEffects) =
-  ## Show the picture as on a monitor of the time, if the graphics card can do that.
-  if effects == window.crtEffects: return
-  window.crtEffects = effects
+func fulfill*(window: var GameWindow; wishes: WindowWishes) =
+  ## Do from now on what the player wants, as far as the device can.
+  (window.devices.swapsButtons, window.devices.touch) = (wishes.swapsButtons, wishes.touch)
+  if wishes.crtEffects == window.crtEffects: return
+  window.crtEffects = wishes.crtEffects
   window.hasNews = true
 
 proc showPointer*(window: var GameWindow; mouse: Option[MouseState]; busy: bool) =
@@ -373,10 +366,6 @@ func settings*(window: GameWindow): WindowSettings =
   ## What to open it with the next time.
   WindowSettings(place: window.place, fillsScreen: window.fillsScreen)
 
-func state*(window: GameWindow): WindowState =
-  WindowState(fillsScreen: window.fillsScreen, device: window.devices.device,
-              controller: window.devices.controller)
-
 proc letDim*(window: GameWindow; mayDim: bool) =
   ## Let the system dim the screen and switch it off, as it does when nobody uses the computer.
   if mayDim == screenSaverEnabled(): return
@@ -389,10 +378,11 @@ proc screenSize(window: GameWindow): Option[WindowSize] =
   func toPixels(length: cint): int = int(round(length.float * mode.pixel_density))
   some((toPixels(mode.w), toPixels(mode.h)))
 
-proc isOnSoftScreen*(window: GameWindow): bool =
-  ## Is the picture soft on this screen, even without the effects of a CRT?
+proc state*(window: GameWindow): WindowState =
   let screen = window.screenSize
-  screen.isSome and screen.get.isSoft
+  WindowState(fillsScreen: window.fillsScreen, canLeaveScreen: canLeaveScreen(),
+              canShowCrt: window.canShowCrt, isSoftScreen: screen.isSome and screen.get.isSoft,
+              device: window.devices.device, controller: window.devices.controller)
 
 proc isOnSmallScreen*(window: GameWindow): bool =
   ## Is the screen that of a handheld or the like? The picture should fill it. In a window each of

@@ -46,13 +46,16 @@ type
     takesPath*: bool ## What is typed here is a folder, whose path has signs that names do not have.
     turns*: Steps ## through the pages or tabs of the screen
     columns*: Steps ## the same for who goes left or right from the end of a row of the list
+  WindowWishes* = object
+    ## What the player has chosen that the window has to do.
+    crtEffects*: CrtEffects
+    swapsButtons*: bool ## those of a controller
+    touch*: TouchInput
   ShownPage* = object
     number*: int ## counts all pages, so that a new one is noticed
     controls*: seq[Control]
     opening*: Opening
-    crtEffects*: CrtEffects ## which the window shows
-    swapsButtons*: bool ## those of a controller
-    touch*: TouchInput ## what the player wants it to do
+    wishes*: WindowWishes
 
 func step*(way: Way): int = (if way == goesOn: 1 else: -1)
 
@@ -103,6 +106,10 @@ type
       ## Of the four buttons, the lower and the right one do what the other one usually does, and so
       ## do the left and the upper one.
   WindowState* = object
+    ## What the window is like, and what its device can do.
     fillsScreen*: bool
+    canLeaveScreen*: bool = true ## Can it be one that does not fill the screen?
+    canShowCrt*: bool = true ## Does the graphics card support the effects of a CRT?
+    isSoftScreen*: bool ## Is the picture soft on it, even without them?
     device*: InputDevice ## which the player has used last
     controller*: ControllerKind ## that is connected

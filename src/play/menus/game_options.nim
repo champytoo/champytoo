@@ -15,7 +15,8 @@ proc chooseCrtLook(display: Display; game: Game) =
   ## Let the player choose how the picture looks. It changes with each click.
   display.visit:
     while true:
-      display.show(crtPage(display.lettering, game, display.settings.crt, display.isSoftScreen))
+      display.show(crtPage(display.lettering, game, display.settings.crt,
+                           display.window.isSoftScreen))
       let number = display.ask
       if number == doneTarget: break
       display.settings.crt.choose(number)
@@ -63,11 +64,10 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
                            choices: if isInGame: game.choices else: display.settings.choices,
-                           canShowCrt: display.canShowCrt, canLeaveScreen: display.canLeaveScreen,
-                           fillsScreen: display.window.fillsScreen)
+                           window: display.window)
     display.show(optionsPage(display.lettering, game, section, view))
     var number = none(int)
-    while number.isNone and display.window.fillsScreen == view.fillsScreen:
+    while number.isNone and display.window.fillsScreen == view.window.fillsScreen:
       number = display.askFor(some(glance))
     if number.isNone: continue
     if number.get == doneTarget or number.get.sectionOf.isSome: return number.get

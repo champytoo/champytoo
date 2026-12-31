@@ -46,9 +46,7 @@ type
     choices*: set[GameChoice] ## of the game, or for new ones
     isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
     sounds*: FoundSounds ## Only those can be turned on that there are.
-    canShowCrt*: bool ## Can the graphics card do that?
-    canLeaveScreen*: bool ## Can the game have a window?
-    fillsScreen*: bool
+    window*: WindowState
   OptionText = object
     name, explanation, value: string
     isFixed: bool ## It can only be read.
@@ -116,16 +114,17 @@ func describe(option: GameOption; view: OptionsView): OptionText =
                     "recorded but never used in the original."))
     .orMissing(areThere = view.sounds.commentaries.len > 1)
   of screenOption: OptionText(
-    name: tr"Full screen", value: onOrOff(view.fillsScreen), isFixed: not view.canLeaveScreen,
-    explanation: if view.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
+    name: tr"Full screen", value: onOrOff(view.window.fillsScreen),
+    isFixed: not view.window.canLeaveScreen,
+    explanation: if view.window.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
                  else: tr"On this device the game always fills the screen.")
   of photosOption: OptionText(
     name: tr"Background photos", value: tr("Change", context = "a button"),
     explanation: tr"Use the photos from your preferred CM2 version.")
   of crtOption: OptionText(
-    name: tr"CRT effects", isFixed: not view.canShowCrt,
-    value: (if view.canShowCrt: view.settings.crt.look else: noLook).trName,
-    explanation: if view.canShowCrt: tr"Render the game the way a 1997 monitor would."
+    name: tr"CRT effects", isFixed: not view.window.canShowCrt,
+    value: (if view.window.canShowCrt: view.settings.crt.look else: noLook).trName,
+    explanation: if view.window.canShowCrt: tr"Render the game the way a 1997 monitor would."
                  else: tr"Needs a graphics card with Metal, Vulkan or DirectX 12.")
   of skillsOption: OptionText(
     name: tr"Color-coded player skills", value: view.settings.skillScale.trName, hasArrows: true,

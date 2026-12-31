@@ -27,14 +27,11 @@ proc keep(window: ref GameWindow; folder: string) =
 proc play(window: ref GameWindow; folder: string; keptBugs: set[Bug]): Ending =
   ## Play, with what the player has saved and brought into this folder.
   let luck = Random(state: uint32(getTime().toUnix and 0xFFFF_FFFF))
-  let (canShowCrt, isSoftScreen) = (window[].canShowCrt, window[].isOnSoftScreen)
-  let session = startSession(luck, proc (display: WindowDisplay) =
-    display.canShowCrt = canShowCrt
-    display.isSoftScreen = isSoftScreen
-    display.canLeaveScreen = canLeaveScreen()
+  proc playWhole(display: WindowDisplay) =
     let game = display.newWholeGame(folder, luck, newAutosave(autosavePath()), keptBugs)
     display.tellReports
-    game.play)
+    game.play
+  let session = startSession(luck, playWhole, window[].state)
   window.play(session)
 
 proc main(keptBugs: set[Bug]): int =

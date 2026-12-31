@@ -63,7 +63,7 @@ suite "the window":
   discard window[].nextEvents
 
   test "says that no effects of a CRT can be drawn without a graphics card":
-    check not window[].canShowCrt
+    check not window[].state.canShowCrt
 
   test "it keeps the shape of the picture when its size changes":
     let shown = getWindowFromID(onlyWindow())
@@ -215,7 +215,7 @@ suite "the window":
     check rolls[0].at > 0 and rolls[1].at in rolls[0].at .. rolls[0].at + 1
 
   test "knows what the player has used last":
-    window[].allowTouch(alwaysTouch)
+    window[].fulfill(WindowWishes(touch: alwaysTouch))
     for device in InputDevice:
       case device
       of mouseDevice:
@@ -227,7 +227,7 @@ suite "the window":
         for change in [EVENT_FINGER_DOWN, EVENT_FINGER_UP]: pushTouch(change, 5, 5)
       discard window[].nextEvents
       check window[].state.device == device
-    window[].allowTouch(touchWithoutController)
+    window[].fulfill(WindowWishes(touch: touchWithoutController))
 
   test "the keys that stand for a controller are known when they go down and come up":
     pushKey(SDLK_UP)
@@ -261,7 +261,7 @@ suite "the window":
       window[].nextEvents.countIt(it.kind == touchEvent)
     for (touch, afterKey, afterButton) in [(touchWithoutController, 2, 0), (alwaysTouch, 2, 2),
                                            (neverTouch, 0, 0)]:
-      window[].allowTouch(touch)
+      window[].fulfill(WindowWishes(touch: touch))
       pushKey(SDLK_UP)
       discard window[].nextEvents
       check countTouches() == afterKey
@@ -271,7 +271,7 @@ suite "the window":
       if afterButton == 0: # The screen stays off for as long as nothing else is used.
         check countTouches() == 0
         check (window[].state.device == controllerDevice)
-    window[].allowTouch(touchWithoutController)
+    window[].fulfill(WindowWishes(touch: touchWithoutController))
     pushKey(SDLK_UP)
     discard window[].nextEvents
 
@@ -327,14 +327,14 @@ suite "the window":
     const (usual, swapped) = ([actionCommand, backCommand, alternateCommand, doneCommand],
                               [backCommand, actionCommand, doneCommand, alternateCommand])
     for (areSwapped, commands) in [(true, swapped), (false, usual)]:
-      window[].swapButtons(areSwapped)
+      window[].fulfill(WindowWishes(swapsButtons: areSwapped))
       for i, button in buttons:
         pushGamepadButton(button, isDown = true)
         check window[].nextEvents.mapIt((it.kind, it.command)) == [(commandBegun, commands[i])]
-        window[].swapButtons(not areSwapped)
+        window[].fulfill(WindowWishes(swapsButtons: not areSwapped))
         pushGamepadButton(button, isDown = false)
         check window[].nextEvents.mapIt((it.kind, it.command)) == [(commandEnded, commands[i])]
-        window[].swapButtons(areSwapped)
+        window[].fulfill(WindowWishes(swapsButtons: areSwapped))
 
   test "a controller that is gone holds nothing any more":
     for axis in [GAMEPAD_AXIS_RIGHT_TRIGGER, GAMEPAD_AXIS_LEFTX]: pushStick(axis, int16.high)
