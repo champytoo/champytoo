@@ -77,7 +77,6 @@ const
   newItems* = {importItem .. editItem}
   originalVersion = "9798 v2.93 GBR"
   leaguesArea = area(156, 160, 327, 221)
-  leaguesNoteArea = area(20, 390, 601, 20)
   (autosaveNoteArea, savedGamesArea) = (area(20, 398, 601, 20), area(20, 418, 601, 20))
   mostOfSavedGames = 440 ## of the path of their folder
   leaguesInOrder* = [england, italy, spain, germany, france, scotland, netherlands, portugal,
@@ -133,8 +132,7 @@ func startPage*(lettering: Lettering; additions: set[StartItem]; version = "";
 
 func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Page =
   ## The leagues that a new game can have. The target of each is its place in the list. Without a
-  ## `version` it is the original's page, which does not tell what more leagues mean, and shows no
-  ## way back.
+  ## `version` it is the original's page, which shows no way back.
   result = newPage(lettering)
   result.addTitle(gameName)
   result.addSubtitle(tr"Choose Leagues to Run")
@@ -144,12 +142,7 @@ func leaguesPage*(lettering: Lettering; chosen: set[Country]; version = ""): Pag
     let country = leaguesInOrder[number]
     result.addButton(row, tabButton(number, @[country.nameLeague], isShown = country in chosen,
                                     size = medium))
-  if version != "":
-    result.writeCentered(leaguesNoteArea,
-                         [tr"More leagues bring more players into the game."],
-                         style(small, white))
-    result.addDoneAndCancel(escapeTarget)
-  else: result.addDone
+  if version != "": result.addDoneAndCancel(escapeTarget) else: result.addDone
   result.opening.start = some(0) # as at least one has to be chosen
 
 func describeGame*(leagues: set[Country]; hasSpace: bool): string =
