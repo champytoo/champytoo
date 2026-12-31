@@ -60,10 +60,11 @@ This is for documents, comments, commit messages and what you tell the user.
 
 ## Documents
 
-- **Do not create or update any Markdown document without the user's approval,** with three exceptions: the list in
-  `docs/FIXES.md`, the notes on a font in `docs/ASSETS.md` when you change that font, and `CHANGES.md`. If another rule
-  asks you to update a document, tell the user what should change, and wait for the answer.
-- When a player will notice what you have changed, say so in one line under "Unreleased" in `CHANGES.md`.
+- **Do not create or update any Markdown document without the user's approval,** with two exceptions: the list in
+  `docs/FIXES.md`, and the notes on a font in `docs/ASSETS.md` when you change that font. If another rule asks you to
+  update a document, tell the user what should change, and wait for the answer.
+- When a player will notice what you have changed, propose a line about it for `CHANGES.md`, under "Unreleased". Ask the
+  user to review and approve it before you commit it.
 - Do not add ledgers, journals or status files.
 - All Markdown files are in `docs/`, except `README.md`, `CHANGES.md`, `LICENSE-EXCEPTION.md` and this one. What a human
   contributor needs too goes there, not here.
