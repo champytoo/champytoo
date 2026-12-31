@@ -10,6 +10,7 @@ type
     pleaseWait ## nothing: it goes on by itself
     readIt
     yesOrNo
+    yesNoOrBack ## where to go back means neither
   Letter* = object
     ## A message with all that is around it.
     heading*: string ## the name of a team, for example
@@ -43,7 +44,7 @@ func addAnswers(page: var Page; answers: Answers) =
   of pleaseWait:
     page.addBar(bottomBar, [barButton(none(int), @[tr"Please Wait"], medium, softYellow)])
   of readIt: page.addDone
-  of yesOrNo:
+  of yesOrNo, yesNoOrBack:
     page.addBar(bottomBar, [barButton(some(yesTarget), @[tr"Yes"], large),
                             barButton(some(noTarget), @[tr"No"], large)], answerWeights)
 
@@ -58,6 +59,6 @@ func messagePage*(lettering: Lettering; photo: Photo; letter: Letter): Page =
   result.addText(letter)
   result.addAnswers(letter.answers)
   # Each message is a page of its own.
-  if letter.answers == yesOrNo:
+  if letter.answers in {yesOrNo, yesNoOrBack}:
     result.opening.start = some(if letter.expectsYes: yesTarget else: noTarget)
-    result.back = some(noTarget)
+    result.back = some(if letter.answers == yesOrNo: noTarget else: escapeTarget)

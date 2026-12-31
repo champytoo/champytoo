@@ -60,19 +60,29 @@ proc quitUnsaved*(menus: Menus) =
 
 # --- Choosing from a list ---
 
-proc pick*(display: Display; view: PickView): Option[int] =
-  ## A row of a list, or `cornerRow` or `actionRow`; none if the player leaves it.
+type Picked* = object
+  row*: int ## of the list, or `cornerRow` or `actionRow`
+  isButton*: bool ## Was it the button beside the row?
+
+proc pickOrPress*(display: Display; view: PickView): Option[Picked] =
+  ## A row of a list, or the button beside it; none if the player leaves the list.
   var view = view
   view.pages = Pages(shown: 1, count: view.rows.len.countPages)
-  result = none(int)
+  result = none(Picked)
   while result.isNone:
     display.show(pickPage(display.lettering, view))
     let number = display.ask
     if number == doneTarget: return
-    if number == cornerTarget: return some(cornerRow)
-    if number == actionTarget: return some(actionRow)
+    if number == cornerTarget: return some(Picked(row: cornerRow))
+    if number == actionTarget: return some(Picked(row: actionRow))
     if not view.pages.turn(display, number):
-      result = some(view.pages.rowsShown(view.rows.len).a + number - firstPickTarget)
+      let isButton = number >= firstRowButtonTarget
+      let line = number - (if isButton: firstRowButtonTarget else: firstPickTarget)
+      result = some(Picked(row: view.pages.rowsShown(view.rows.len).a + line, isButton: isButton))
+
+proc pick*(display: Display; view: PickView): Option[int] =
+  ## The same for a list without such buttons.
+  display.pickOrPress(view).map(proc (picked: Picked): int = picked.row)
 
 # --- Typing ---
 

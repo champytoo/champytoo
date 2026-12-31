@@ -226,7 +226,7 @@ proc open*(display: Display; photo: Photo; letter: Letter): int =
   result = 0
   case letter.answers
   of pleaseWait: display.finish
-  of readIt, yesOrNo: result = display.ask
+  of readIt, yesOrNo, yesNoOrBack: result = display.ask
 
 proc open(display: Display; message: Message; answers: Answers): int =
   ## Show a message. If a button leads from there to something else, it is shown again afterwards.
@@ -261,6 +261,11 @@ proc showBusy*(display: Display; message: Message; leastTime = DurationZero) =
 
 proc confirm*(display: Display; message: Message): bool = display.open(message, yesOrNo).isYes
   ## Ask a question that is answered with yes or no.
+
+proc confirmOrLeave*(display: Display; message: Message): Option[bool] =
+  ## The same, but none if the player goes back.
+  let answer = display.open(message, yesNoOrBack)
+  if answer == escapeTarget: none(bool) else: some(answer.isYes)
 
 const
   noHelp* = TypingHelp() ## The page has no buttons and no cursor either, as in the original.

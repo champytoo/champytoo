@@ -66,8 +66,10 @@ proc findMissing*(folder: string): seq[string] =
 const
   knownDatabases = {
     0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
-    0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xC50DC722906E7548'u64: "1997-98"}
-    ## by the checksum of the teams, players and managers together. The last one is that of v2.93.
+    0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xE52F407F602C368A'u64: "1997-98 v2.81",
+    0xC50DC722906E7548'u64: "1997-98"}
+    ## by the checksum of the teams, players and managers together. That of v2.81 has a second one,
+    ## as an import moves two of its clubs. The last one is that of v2.93.
   knownPhotos = {0x3302BA1B6A2F980A'u64: "1997-98"} ## by that of the first one
   firstPhoto = "gen_1.pcx"
 
@@ -114,10 +116,6 @@ const
     ## Some system does not allow these in the name of a folder.
 
 func openLibrary*(folder: string; copy = ""): Library = Library(folder: folder, copy: copy)
-
-func mainFolder*(library: Library): string =
-  ## Where the player finds the files that the program uses.
-  if library.copy != "": library.copy else: library.folder
 
 func ownFolder*(library: Library): string = library.folder
   ## Where all is that the player has brought.
@@ -192,6 +190,10 @@ proc openUsual*(library: Library): ReadOfficial =
 func canChange*(library: Library; collection: Collection): bool = collection.folder != library.copy
   ## Is it in the program's own folder?
 
+proc listImported*(library: Library): seq[Collection] =
+  ## The databases in the program's own folder.
+  library.listDatabases.filterIt(library.canChange(it))
+
 proc countPhotos*(collection: Collection): int =
   openGameFiles(collection.folder).findNames("", photoEnding).len
 
@@ -207,33 +209,6 @@ proc rename*(collection: Collection; name: string) =
 
 proc delete*(collection: Collection) = removeDir(collection.folder)
   ## Raises an `OSError` if that is not possible.
-
-template bring(library: Library; target: string; newFolder, fill: untyped) =
-  ## Replace a folder with one that `fill` writes. What was there stays if that fails, for example
-  ## because the disk is full: then this raises an `IOError` or an `OSError`.
-  let newFolder = library.folder / unfinished
-  removeDir(newFolder) # in case that the program was stopped the last time
-  createDir(newFolder)
-  try: fill
-  except IOError, OSError:
-    removeDir(newFolder)
-    raise
-  createDir(target.parentDir)
-  removeDir(target)
-  moveDir(newFolder, target)
-
-proc keepDatabase*(library: Library; name: string; files: openArray[DataFile]) =
-  let files = @files
-  library.bring(library.folderOf(databaseData, name), folder):
-    for (file, contents) in files: writeFile(folder / file.toUpperAscii, contents)
-
-proc findDatabase*(library: Library; files: openArray[DataFile]): Option[string] =
-  ## What the database with exactly these files is called, if it was brought in.
-  let files = @files
-  for folder in library.folderOf(databaseData).listFolders:
-    let there = openOfficial(folder)
-    if files.allIt(there(it.name) == it.contents): return some(folder.lastPathPart)
-  none(string)
 
 proc findPhotoFiles(folder: string): seq[string] =
   ## All photos of a folder, and the picture of the pitch.
@@ -256,6 +231,50 @@ proc listFiles(entry: LibraryEntry): seq[string] =
   of photoData: folder.findPhotoFiles
   of commentData: find(commentaryFile)
   of soundData: folder.listRecordings
+
+template bring(library: Library; target: string; newFolder, fill: untyped) =
+  ## Replace a folder with one that `fill` writes. What was there stays if that fails, for example
+  ## because the disk is full: then this raises an `IOError` or an `OSError`.
+  let newFolder = library.folder / unfinished
+  removeDir(newFolder) # in case that the program was stopped the last time
+  createDir(newFolder)
+  try: fill
+  except IOError, OSError:
+    removeDir(newFolder)
+    raise
+  createDir(target.parentDir)
+  removeDir(target)
+  moveDir(newFolder, target)
+
+proc keepDatabase*(library: Library; name: string; files: openArray[DataFile]) =
+  let files = @files
+  library.bring(library.folderOf(databaseData, name), folder):
+    for (file, contents) in files: writeFile(folder / file.toUpperAscii, contents)
+
+proc duplicate*(library: Library; database: Collection; name: string): Collection =
+  ## Copy a database to another name. Raises an `IOError` or an `OSError` if that is not possible.
+  result = Collection(name: name, folder: library.folderOf(databaseData, name))
+  library.bring(result.folder, folder):
+    for path in (databaseData, database).listFiles:
+      copyFile(path, folder / path.extractFilename.toUpperAscii)
+
+proc isOnlyOriginal*(library: Library; database: Collection): bool =
+  ## Is it a database of Championship Manager itself that nobody has changed, and are all others in
+  ## the program's own folder different from it?
+  proc findName(database: Collection): Option[string] =
+    var found = default(FoundData)
+    found[databaseData] = database.folder
+    found.findKnownName({databaseData})
+  let name = database.findName
+  name.isSome and library.listImported.countIt(it.findName == name) == 1
+
+proc findDatabase*(library: Library; files: openArray[DataFile]): Option[string] =
+  ## What the database with exactly these files is called, if it was brought in.
+  let files = @files
+  for folder in library.folderOf(databaseData).listFolders:
+    let there = openOfficial(folder)
+    if files.allIt(there(it.name) == it.contents): return some(folder.lastPathPart)
+  none(string)
 
 proc countBytes*(entry: LibraryEntry): BiggestInt =
   ## How large it is, as far as its files can be read.

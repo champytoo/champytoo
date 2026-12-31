@@ -7,7 +7,7 @@ import sim/games
 import sim/teams/team_search
 import ui/[database_pages, list_pages, menus, messages, page_parts]
 import sim/start/entries
-import world/[creation, database_drafts, game_store]
+import world/[creation, database_drafts, game_library, game_store]
 
 const
   edit = startTargets[editItem]
@@ -32,14 +32,31 @@ proc fieldOf(name: string): int =
 proc countEnglish(draft: DatabaseDraft): CountryCount =
   draft.countByCountry.filterIt(it.name == "England")[0]
 
-proc change(folder: string; words: openArray[string]; clicks: varargs[int]): Played =
+proc play(folder: string; words: openArray[string]; clicks: openArray[int]): Clicker =
   ## Click and type all this in the program, which has its own files in a folder, and then leave it.
   folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks,
-                         gameFolder = inventedFolder)
+                         gameFolder = newFolder()).clicker
+
+proc bring(folder: string): Library =
+  ## Let the player have imported the invented database.
+  result = newGameStore(folder).library
+  discard result.duplicate(Collection(folder: inventedFolder), "Mine")
+
+proc change(folder: string; words: openArray[string]; clicks: varargs[int]): Played =
+  ## The same in a duplicate of the invented database, with the name that the program suggests.
+  discard folder.bring
+  folder.playUntilClosed(newAutosave(folder / "autosave"), @[""] & @words,
+                         @[edit, firstRowButtonTarget] & @clicks, gameFolder = newFolder())
+
+proc databaseIn(folder, name: string): string = folder / "data" / "databases" / name
+  ## Where the program keeps a database.
 
 proc changedIn(folder: string): string =
-  ## Where the program keeps the database that the player has changed.
-  folder / "data" / "databases" / inventedFolder.lastPathPart & " edited"
+  ## Where it keeps the duplicate that the player has changed, with the name that it suggests.
+  folder.databaseIn("Mine edited")
+
+func erase(text: string): string = '\b'.repeat(text.len)
+  ## What to type before something else, if this is there.
 
 suite "the records of a database":
   test "stay as they are when nothing is changed":
@@ -189,14 +206,14 @@ suite "the statistics of a database":
   test "are shown for each topic":
     let draft = openInvented()
     draft.change(playerRecords, 0, "Potential", "200")
-    let library = openLibrary(newFolder())
+    let folder = newFolder()
+    let library = newGameStore(folder).library
     let topics = toSeq(StatisticsTopic).mapIt(firstTopicTarget + ord(it))
     library.keep("Mine", draft, openOfficial(inventedFolder), usualSeason)
-    let played = newFolder().playUntilClosed(newAutosave(newFolder() / "autosave"), [],
-      @[edit, statisticsTarget] & topics & @[nextTarget, doneTarget, doneTarget],
-      gameFolder = library.listDatabases[0].folder)
+    let clicker = folder.play([], @[edit, firstPickTarget, statisticsTarget] & topics &
+                                  @[nextTarget, doneTarget, doneTarget, doneTarget])
     for text in ["Players at other clubs or none", "200 or more", "Heading", "England"]:
-      check played.clicker.findPages(text).len > 0
+      check clicker.findPages(text).len > 0
 
 suite "the database editor":
   test "changes a team, which a new game then has":
@@ -205,8 +222,8 @@ suite "the database editor":
     let old = openInvented()
     let row = old.search(teamRecords, premier)[0]
     let name = old.nameOf(teamRecords, row)
-    discard folder.change([premier, '\b'.repeat(name.len) & "Athletic Club", ""], edit, teams,
-                          firstRow, firstRow, doneTarget, doneTarget, doneTarget)
+    discard folder.change([premier, name.erase & "Athletic Club"], teams, firstRow, firstRow,
+                          doneTarget, doneTarget, doneTarget, yesTarget)
     let read = openOfficial(folder.changedIn)
     check openDraft(read).rowOf(teamRecords, "Athletic Club") >= 0
     let world = create(NewWorld(leagues: {england}, random: Random(state: 1997),
@@ -214,17 +231,61 @@ suite "the database editor":
     let club = world.game.findTeam("Athletic Club")
     check club.isSome and world.game.clubs[club.get].squad.len > 0
 
-  test "keeps nothing if the player does not want that":
+  test "changes a duplicate that the player gives a name, and not the database itself":
     let folder = newFolder()
-    discard folder.change(["", "Nobody", '\b'.repeat(60)], edit, players, cornerTarget, doneTarget,
-                          doneTarget, doneTarget, yesTarget)
-    check newGameStore(folder).library.listDatabases.len == 0
+    let library = folder.bring
+    let add = @[players, cornerTarget, doneTarget, doneTarget, doneTarget, yesTarget]
+    proc has(database, player: string): bool =
+      openDraft(openOfficial(folder.databaseIn(database))).rowOf(playerRecords, player) >= 0
+    # The same name is not possible.
+    let seen = folder.play(["Mine edited".erase & "Mine", "", "", "Newman"],
+                           @[edit, firstRowButtonTarget, doneTarget] & add)
+    check seen.findPages("The duplicate needs another name than <Mine>.").len == 1
+    check library.listDatabases.mapIt(it.name) == @["Mine", "Mine edited"]
+    check has("Mine edited", "Newman") and not has("Mine", "Newman")
+    # Whoever chooses the name of a database changes that one, and the list comes back.
+    let clicks = @[edit, firstPickTarget] & add & @[firstPickTarget + 1] & add & @[doneTarget]
+    let next = folder.play(["", "Ownman", "", "Oldman"], clicks)
+    check next.findPages("Duplicate Database").len == 0
+    check next.findPages("Choose a Database").len == 3
+    check has("Mine", "Ownman") and not has("Mine edited", "Ownman")
+    check has("Mine edited", "Oldman") and has("Mine edited", "Newman")
+    # The next duplicate gets another name.
+    discard folder.play([""], [edit, firstRowButtonTarget, doneTarget])
+    check library.listDatabases.mapIt(it.name) == @["Mine", "Mine edited", "Mine edited 2"]
+
+  test "only lists databases that the player has imported":
+    let folder = newFolder()
+    proc open(clicks: varargs[int]): Clicker =
+      folder.playUntilClosed(newAutosave(folder / "autosave"), [], @[edit] & @clicks,
+                             gameFolder = inventedFolder).clicker
+    let without = open()
+    check without.findPages("There is no database yet.").len == 1
+    check without.findPages("Choose a Database").len == 0
+    discard folder.bring
+    let one = open(doneTarget)
+    check one.findPages("Choose a Database").len == 1 and one.findPages("Mine").len == 1
+    check one.findPages(inventedFolder.lastPathPart).len == 0
+
+  test "keeps no changes if the player does not want that":
+    let folder = newFolder()
+    discard folder.change(["", "Nobody"], players, cornerTarget, doneTarget, doneTarget,
+                          doneTarget, noTarget, yesTarget)
+    for file in databaseFiles:
+      check openOfficial(folder.changedIn)(file) == openOfficial(inventedFolder)(file)
+
+  test "goes back to the list if the player gives the duplicate no name":
+    let folder = newFolder()
+    let library = folder.bring
+    let seen = folder.play(["\e"], @[edit, firstRowButtonTarget, doneTarget])
+    check seen.findPages("Choose a Database").len == 2
+    check library.listDatabases.len == 1
 
   test "adds a player and deletes one":
     let folder = newFolder()
     let first = openInvented().nameOf(playerRecords, 0)
-    discard folder.change(["", "Newman", ""], edit, players, cornerTarget, doneTarget, firstRow,
-                          cornerTarget, yesTarget, doneTarget, doneTarget)
+    discard folder.change(["", "Newman"], players, cornerTarget, doneTarget, firstRow,
+                          cornerTarget, yesTarget, doneTarget, doneTarget, yesTarget)
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.rowOf(playerRecords, "Newman") == draft.files[playerRecords].len - 1
     check draft.nameOf(playerRecords, 0) != first
@@ -235,10 +296,9 @@ suite "the database editor":
     var rows = best.search(playerRecords, "")
     best.sort(playerRecords, rows, "Ability", fromHighest = true)
     # Instead of the club, the list shows the ability, behind the country.
-    discard folder.change(["", "\b\b\b77", ""], edit, players, fieldsTarget,
+    discard folder.change(["", "\b\b\b77"], players, fieldsTarget,
                           fieldOf("Current Club"), fieldOf("Ability"), doneTarget, firstHeadTarget +
-                              2, valueTarget(1, 1),
-                          doneTarget, doneTarget, doneTarget)
+                              2, valueTarget(1, 1), doneTarget, doneTarget, yesTarget)
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.files[playerRecords].number(rows[1], "Ability") == some(77)
     check draft.files[playerRecords].number(rows[0], "Ability") ==
@@ -247,8 +307,8 @@ suite "the database editor":
   test "deletes the records between two numbers of a list, if the player is sure":
     let folder = newFolder()
     let before = openInvented()
-    let played = folder.change(["", "3-2", "3-5", ""], edit, players, deleteTarget, doneTarget,
-                               deleteTarget, yesTarget, doneTarget, doneTarget)
+    let played = folder.change(["", "3-2", "3-5"], players, deleteTarget, doneTarget,
+                               deleteTarget, yesTarget, doneTarget, doneTarget, yesTarget)
     check played.clicker.findPages("The list has the numbers from 1 to").len == 1
     let draft = openDraft(openOfficial(folder.changedIn))
     check draft.files[playerRecords].len == before.files[playerRecords].len - 3
@@ -257,19 +317,20 @@ suite "the database editor":
 
   test "says what cannot be in a field, and asks again":
     let folder = newFolder()
-    let played = folder.change(["", "\b\b\b900", "\b\b\b120", ""], edit, players, firstRow,
-                               potentialRow, doneTarget, doneTarget, doneTarget, doneTarget)
+    let played = folder.change(["", "\b\b\b900", "\b\b\b120"], players, firstRow,
+                               potentialRow, doneTarget, doneTarget, doneTarget, doneTarget,
+                               yesTarget)
     check played.clicker.findPages("<900> cannot be here.").len == 1
 
   test "tells what numbers mean that stand for something else":
     let draft = openInvented()
     for (field, text) in [("Ability", "0"), ("Potential", "-1"), ("Defence", "2")]:
       draft.change(playerRecords, 0, field, text)
-    let library = openLibrary(newFolder())
+    let folder = newFolder()
+    let library = newGameStore(folder).library
     library.keep("Mine", draft, openOfficial(inventedFolder), usualSeason)
-    let clicker = newFolder().playUntilClosed(newAutosave(newFolder() / "autosave"), ["", ""],
-      @[edit, players, firstRow, potentialRow, doneTarget, doneTarget, doneTarget],
-      gameFolder = library.listDatabases[0].folder).clicker
+    let clicker = folder.play(["", "\e"], [edit, firstPickTarget, players, firstRow, potentialRow,
+                                         doneTarget, doneTarget, doneTarget, doneTarget])
     for text in ["0: unknown", "-1: great talent", "2: best there"]:
       check clicker.findPages(text).len > 0
     check clicker.findPages("-1 stands for a great talent.").len == 1

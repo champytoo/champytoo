@@ -6,7 +6,7 @@ import host/[addresses, computer, devices, live_game, processor, slots]
 import io/game_files
 import original_saves/[original_folder, original_memory, stored_games]
 import play/menus/game_shelf
-import ui/[list_pages, menus, page_parts]
+import ui/[list_pages, menus, messages, page_parts]
 import world/[game_store, new_people, soundness]
 import sim/games except Player
 import world/worlds except Player
@@ -174,6 +174,24 @@ suite "the files of the original":
                                          gameFolder = "").clicker
     check clicker.findPages("In which year does the first season begin").len == 0
     check newGameStore(folder).library.listDatabases.mapIt(it.name) == @["1997-98"]
+
+  test "are only edited themselves after a question, if there is no other copy of the database":
+    let folder = newFolder()
+    let library = newGameStore(folder).library
+    discard library.duplicate(Collection(name: "", folder: gameFolder), "1997-98")
+    proc edit(words: openArray[string]; clicks: varargs[int]): Clicker =
+      folder.playUntilClosed(newAutosave(folder / "autosave"), words,
+                             @[startTargets[editItem], firstPickTarget] & @clicks,
+                             gameFolder = "").clicker
+    const (question, naming) = ("your only copy of the original", "Duplicate Database")
+    let itself = edit([], noTarget, doneTarget, doneTarget)
+    check itself.findPages(question).len == 1 and itself.findPages(naming).len == 0
+    check edit([], stepBack, doneTarget).findPages("Choose a Database").len == 2
+    check library.listDatabases.len == 1
+    check edit([""], yesTarget, doneTarget, doneTarget).findPages(naming).len == 1
+    check library.listDatabases.mapIt(it.name) == @["1997-98", "1997-98 edited"]
+    # The duplicate has not been changed yet, so there are two copies.
+    check edit([], doneTarget, doneTarget).findPages(question).len == 0
 
 suite "a late season":
   test "is the same after ChampyToo has saved it":

@@ -160,12 +160,11 @@ proc deleteGame(display: Display; shelf: GameShelf) =
   if slot.isSome and display.confirm(warnOfLoss(deleteItem.trName, slots[slot.get])):
     shelf.store.delete(slot.get)
 
-proc editDatabase(display: Display; shelf: GameShelf) =
-  ## Let the player change a database, if there is one.
+proc editDatabases(display: Display; shelf: GameShelf) =
+  ## Let the player change databases, if they have imported any.
   let library = shelf.store.library
-  let database = display.pickDatabase(library, editItem.trName)
-  if database.isSome: display.editDatabase(library, database.get)
-  elif library.listDatabases.len == 0:
+  if library.listImported.len > 0: display.editDatabases(library)
+  else:
     display.tell(Message(heading: gameName, title: editItem.trName,
       text: tr("There is no database yet. Choose <{button}> on the page before.",
                button = importDataItem.trName)))
@@ -194,7 +193,7 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
     of choicesItem:
       display.showGameOptions(shelf.store, menus.game, isInGame = false,
                               importMore = proc () = display.importData(shelf))
-    of editItem: display.visit(display.editDatabase(shelf))
+    of editItem: display.visit(display.editDatabases(shelf))
     of importItem:
       display.visit: result = display.importGame(shelf)
       isReady = result

@@ -219,6 +219,7 @@ type
     corner*: string ## what a button above the list says, if there is one
     action*: string ## the same for another one, on the right
     canAct*: bool ## or else that one is gray
+    rowButton*: string ## what a button beside each row says, if there is one
     rows*: seq[PickRow]
     pages*: Pages
     canCancel*: bool ## Nothing comes of it if the player leaves without having picked a row.
@@ -228,11 +229,13 @@ func adviceToImport*(): string =
 
 const
   firstPickTarget* = 2
+  firstRowButtonTarget* = 20 ## of the buttons beside the rows
   (cornerRow*, actionRow*) = (-1, -2)
     ## The player has pressed one of the buttons above the list, and not picked a row.
   actionTarget* = 97
   actionArea = area(520, 95, 101, 21)
   pickWeights = [3, 1]
+  buttonWeights = [8, 3, 2] ## with a button beside each row
   pathRoom = 480
   headHeight = 21
   aboveList = area(20, 104, 495, 16) ## The button for all is on the right of it.
@@ -254,6 +257,7 @@ func addRows(page: var Page; view: PickView) =
     let row = view.rows[i]
     let line = i - shown.a
     let cells = if isTable: headerCells(pickWeights, rowsPerPage + 1, line + 1)
+                elif view.rowButton != "": buttonWeights.cells(line)
                 else: pickWeights.cells(line)
     if not row.isFixed:
       let target = firstPickTarget + line
@@ -267,10 +271,14 @@ func addRows(page: var Page; view: PickView) =
     page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
     page.writeCentered(cells[1], [row.note],
                        style(small, if isTable and not row.isMarked: lightCyan else: color))
+    if view.rowButton != "":
+      page.addButton(cells[2].inside(1), [view.rowButton], some(firstRowButtonTarget + line),
+                     style(tiny, white), box(darkBlue))
   if first.isSome: page.opening.start = first
 
 func pickPage*(lettering: Lettering; view: PickView): Page =
-  ## The targets of the rows that are shown are counted from `firstPickTarget`.
+  ## The targets of the rows that are shown are counted from `firstPickTarget`, and those of the
+  ## buttons beside them from `firstRowButtonTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
                     leave = if view.canCancel: cancelButton else: doneButton, raised = 5)
   if view.path != "": # The end of a long one says more.

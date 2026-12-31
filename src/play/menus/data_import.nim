@@ -15,17 +15,21 @@ func title(): string = importDataItem.trName
 
 # --- Databases ---
 
+proc viewOf*(databases: seq[Collection]; title, advice: string): PickView =
+  ## A list of databases, with the first season of each.
+  result = PickView(title: title, subtitle: tr"Choose a Database", advice: advice)
+  for database in databases:
+    result.rows.add PickRow(name: database.name, isMarked: true,
+                            note: openOfficial(database.folder).readSeason.first.describeSeason)
+
 proc pickDatabase*(display: Display; library: Library; title: string): Option[Collection] =
   ## The only database, or the one that the player chooses; none if they give up, or if there is
   ## none.
   let databases = library.listDatabases
   if databases.len == 0: return none(Collection)
   if databases.len == 1: return some(databases[0])
-  var view = PickView(title: title, subtitle: tr"Choose a Database", canCancel: true,
-                      advice: tr"The first season of a game depends on the database.")
-  for database in databases:
-    view.rows.add PickRow(name: database.name, isMarked: true,
-                          note: openOfficial(database.folder).readSeason.first.describeSeason)
+  var view = databases.viewOf(title, tr"The first season of a game depends on the database.")
+  view.canCancel = true
   display.pick(view).map(proc (row: int): Collection = databases[row])
 
 func nameSeason(year: int): string = $year & "-" & align($((year + 1) mod 100), 2, '0')
@@ -205,12 +209,12 @@ proc mayReplace(display: Display; library: Library; title, name: string;
       text: tr("<{name}> will be lost forever. Proceed ?", name = name)))
 
 proc askForName*(display: Display; library: Library; title, suggested: string;
-                 kinds: set[DataKind]; before = ""; note = ""): Option[string] =
+                 kinds: set[DataKind]; before = ""): Option[string] =
   ## What a database or photos are to be called in the library; none if the player gives up. If they
   ## have had a name `before`, nothing is lost when that is only written in another way.
   const mostLetters = 30
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
-    prompt: tr"Please enter a name for it", note: note, text: suggested, needsText: true))
+    prompt: tr"Please enter a name for it", text: suggested, needsText: true))
   let name = typed.get("").toFolderName
   if name == "": none(string)
   elif cmpIgnoreCase(name, before) == 0 or display.mayReplace(library, title, name, kinds):

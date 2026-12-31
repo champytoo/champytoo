@@ -96,9 +96,9 @@ const
   sampleWidth = 24 ## of a color
   gap = 4
 
-func databaseMenu*(lettering: Lettering; kinds: openArray[string]): Page =
-  ## Which part of the database to change, or whether to see what is in it.
-  var menu = Menu(photo: anyPhoto, title: editItem.trName)
+func databaseMenu*(lettering: Lettering; database: string; kinds: openArray[string]): Page =
+  ## Which part of a database to change, or whether to see what is in it.
+  var menu = Menu(photo: anyPhoto, title: editItem.trName, subtitle: database)
   for number, kind in kinds: menu.items.add MenuItem(text: kind, number: number)
   menu.items.add MenuItem(text: tr"Statistics", number: statisticsTarget)
   menuPage(lettering, Game(), menu)

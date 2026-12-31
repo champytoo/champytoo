@@ -3,7 +3,7 @@
 import std/[deques, options, os, sequtils]
 from std/strutils import contains, endsWith, join, startsWith
 import helpers/[invented_worlds, own_games, suites]
-import app/exchange
+import app/[clickables, exchange, navigation, player_input]
 from app/sdl import version
 import io/[sealed_files, stored_values]
 import sim/[games, random]
@@ -12,6 +12,7 @@ import ui/[areas, controls, credits, display, game_options, input_help, language
            list_pages, menus, messages, notices, page, page_parts]
 import world/game_store
 from helpers/folders import newFolder
+from helpers/roaming import findLost
 
 const slot = 1
 
@@ -407,6 +408,19 @@ suite "the page about the controls":
     view.sections = dataSection.optionsSections(isInGame = false)
     check turnings(toPreviousPage) == @[controlsSection.targetOf]
     check turnings(toNextPage) == @[OptionsSection.low.targetOf]
+
+  test "leads from each row of a list to the button beside it, and back":
+    var view = PickView(rowButton: "Copy", pages: Pages(shown: 1, count: 1))
+    for number in 1 .. rowsPerPage: view.rows.add PickRow(name: $number)
+    var clickables = Clickables()
+    for target in lettering.pickPage(view).targets: clickables.add target
+    let controls = clickables.listControls(OpenPages.default)
+    proc find(number: int): Control = controls.filterIt(it.number == number)[0]
+    for line in 0 ..< rowsPerPage:
+      let (row, button) = (find(firstPickTarget + line), find(firstRowButtonTarget + line))
+      check controls.findNext(row, toRight) == some(button)
+      check controls.findNext(button, toLeft) == some(row)
+    check ShownPage(controls: controls).findLost.len == 0
 
   test "swaps the buttons of a controller for now and for later":
     let folder = newFolder()

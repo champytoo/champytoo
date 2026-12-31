@@ -92,11 +92,15 @@ proc drag*(clicker: Clicker; number, onto: int) =
   for buttons in [{leftButton}, {}]: clicker.moveTo(goal, buttons)
 
 proc write(clicker: Clicker; word: string) =
-  ## A `\b` takes a letter away.
+  ## A `\b` takes a letter away, and an `\e` at the end gives up.
   for letter in word:
-    let code = if letter == '\b': backspaceKey.code else: letter.code
+    let code = case letter
+               of '\b': backspaceKey.code
+               of '\e': escapeKey.code
+               else: letter.code
     clicker.inputs.addLast PlayerInput(kind: keyInput, code: code)
-  clicker.inputs.addLast PlayerInput(kind: keyInput, code: enterKey.code)
+  if not word.endsWith('\e'):
+    clicker.inputs.addLast PlayerInput(kind: keyInput, code: enterKey.code)
 
 proc enter*(clicker: Clicker; word: string) =
   ## Type an answer to a question.

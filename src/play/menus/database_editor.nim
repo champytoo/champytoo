@@ -9,6 +9,8 @@ import data_import, menus
 type
   Editor = ref object
     display: Display
+    library: Library
+    database: Collection ## where the changes go
     draft: DatabaseDraft
     columns: array[DatabaseKind, seq[string]] ## the fields that a list shows behind the names
   RecordList = object
@@ -29,6 +31,10 @@ func title(): string = editItem.trName
 
 proc tell(editor: Editor; heading, text: string) =
   editor.display.tell(Message(heading: title(), title: heading, text: text))
+
+proc tellNotSaved(editor: Editor) =
+  editor.tell(tr"Not Saved", tr("The files cannot be written to <{folder}>.",
+                                folder = editor.library.ownFolder.readable))
 
 func rowsOn[T](pages: Pages; rows: seq[T]; perPage: int): seq[T] =
   rows[pages.rowsShown(rows.len, perPage)]
@@ -399,44 +405,94 @@ proc showStatistics(editor: Editor) =
       number = editor.display.ask
       if not pages.turn(editor.display, number): break
 
+# --- Duplicates ---
+# A database can be changed itself, or a duplicate of it, so that the original stays as it is.
+
+proc suggestName(library: Library; original: string): string =
+  ## Such as `1997-98 edited`, or `1997-98 edited 2` if that is there already.
+  let name = original & " " & tr("edited", context = "the name of a database")
+  result = name
+  var number = 1
+  while library.hasCollection(databaseData, result):
+    inc number
+    result = name & " " & $number
+
+proc duplicate(editor: Editor): bool =
+  ## Go on with a duplicate that the player gives a name. False if they give up.
+  let (library, original) = (editor.library, editor.database)
+  result = false
+  while true:
+    let name = editor.display.askForName(library, tr"Duplicate Database",
+      library.suggestName(original.name), {databaseData}, before = original.name)
+    if name.isNone: return
+    if cmpIgnoreCase(name.get, original.name) != 0:
+      try: editor.database = library.duplicate(original, name.get)
+      except IOError, OSError:
+        editor.tellNotSaved
+        return
+      return true
+    editor.tell(tr"Not Possible", tr("The duplicate needs another name than <{name}>.",
+                                     name = original.name))
+
+proc prepare(editor: Editor; wantsDuplicate: bool): bool =
+  ## Make a duplicate if the player wants one. If they do not, but the database is an original that
+  ## is there only once, ask them again. False if they give up.
+  if wantsDuplicate: return editor.duplicate
+  let database = editor.database
+  if not editor.library.isOnlyOriginal(database): return true
+  let answer = editor.display.confirmOrLeave(Message(
+    heading: title(), title: tr"Original Database", expectsYes: true,
+    text: tr("<{name}> is your only copy of the original database.", name = database.name) &
+          " >" & tr"Do you want to edit a duplicate of it instead ?"))
+  answer.isSome and (not answer.get or editor.duplicate)
+
 # --- The editor ---
 
-func suggestName(name: string): string =
-  ## What to call a database that was changed: the changes do not replace what the player has
-  ## brought, unless they were made here too.
-  let ending = " " & tr("edited", context = "the name of a database")
-  if name.endsWith(ending): name else: name & ending
-
-proc save(editor: Editor; library: Library; before: Collection) =
-  ## Keep the changes if the player gives them a name.
-  let files = openOfficial(before.folder)
+proc save(editor: Editor) =
+  ## Keep the changes, unless the player is sure that they do not want them.
+  let (name, folder) = (editor.database.name, editor.database.folder)
+  let files = openOfficial(folder)
   while editor.draft.isChanged:
-    let name = editor.display.askForName(library, tr"Keep the Changes", before.name.suggestName,
-                                         {databaseData}, note = tr(
-        "The database that you began with stays as it is, unless you give the same name. Your " &
-        "saved games stay as they are."))
-    if name.isSome:
-      try: library.keep(name.get, editor.draft, files, files.readSeason)
-      except IOError, OSError:
-        editor.tell(tr"Not Saved", tr("The files cannot be written to <{folder}>.",
-                                      folder = library.mainFolder.readable))
-        return
+    if editor.display.confirm(Message(heading: title(), title: tr"Save Changes", expectsYes: true,
+        text: tr("New games with the database <{name}> will have your changes. Your saved games " &
+                 "stay as they are.", name = name) & " >" & tr"Save your changes ?")):
+      try: editor.library.keep(name, editor.draft, files, files.readSeason)
+      except IOError, OSError: editor.tellNotSaved
     elif editor.display.confirm(Message(heading: title(), isLine: true,
         text: tr"Your changes will be lost forever. Proceed ?")): return
 
-proc editDatabase*(display: Display; library: Library; database: Collection) =
-  ## Let the player change teams, players and managers until they are done.
-  let editor = Editor(display: display)
-  try: editor.draft = openDraft(openOfficial(database.folder))
+proc open(editor: Editor): bool =
+  ## Read the database. False if it is damaged, which the player is told.
+  let folder = editor.database.folder
+  try: editor.draft = openDraft(openOfficial(folder))
   except DatabaseError as error:
-    display.tell(error[].tellUnreadable(title(), database.folder.readable))
-    return
+    editor.display.tell(error[].tellUnreadable(title(), folder.readable))
+    return false
   for kind, columns in editor.columns.mpairs: columns = editor.draft.usualFields(kind)
+  true
+
+proc edit(editor: Editor) =
+  ## Let the player change teams, players and managers until they are done.
   while true:
-    display.show(databaseMenu(display.lettering, toSeq(DatabaseKind).mapIt(it.trName)))
-    let number = display.ask
+    editor.display.show(databaseMenu(editor.display.lettering, editor.database.name,
+                                     toSeq(DatabaseKind).mapIt(it.trName)))
+    let number = editor.display.ask
     case number
     of doneTarget: break
     of statisticsTarget: editor.showStatistics
     else: editor.editRecords(DatabaseKind(number))
-  editor.save(library, database)
+  editor.save
+
+proc editDatabases*(display: Display; library: Library) =
+  ## Let the player choose databases that they have imported, and change them or duplicates of them,
+  ## until they are done.
+  while true:
+    let databases = library.listImported
+    let button = tr"Duplicate"
+    var view = databases.viewOf(title(), tr(
+      "Choose the name of a database to edit it, or <{button}> to edit a copy.", button = button))
+    view.rowButton = button
+    let picked = display.pickOrPress(view)
+    if picked.isNone: return
+    let editor = Editor(display: display, library: library, database: databases[picked.get.row])
+    if editor.open and editor.prepare(wantsDuplicate = picked.get.isButton): editor.edit
