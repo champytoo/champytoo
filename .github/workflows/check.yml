@@ -2,8 +2,8 @@
 # that play with invented files pass. The rest runs on a computer with the original:
 # `sh tools/check.sh`. See "How a change gets its full check" in `docs/CONTRIBUTING.md`.
 #
-# Minutes on a Mac are dear while the repository is private, and cost nothing when it is public. Until
-# then only Linux checks each push, and a Mac does when somebody starts this by hand.
+# Only Linux checks a pull request, so that the answer comes quickly: a job may have to wait long for a
+# Mac. That checks `main` after each merge, and whatever somebody starts this for by hand.
 #
 # What was compiled before is kept, so that only what has changed is compiled again. That needs Clang:
 # with GCC the last step would take minutes each time. The packages for Linux are made with GCC, and
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON((github.event.repository.private && github.event_name != 'workflow_dispatch')
+        runner: ${{ fromJSON(github.event_name == 'pull_request'
           && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30

@@ -2,7 +2,7 @@
 # of a release, which nobody sees until somebody publishes it by hand. When this is started by hand on
 # a branch, they are only made and tried.
 #
-# Never on each push: minutes on a Mac are dear. See `docs/CONTRIBUTING.md`.
+# Never on each push: this takes half an hour. See `docs/CONTRIBUTING.md`.
 name: Release
 on:
   push:
