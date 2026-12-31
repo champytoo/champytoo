@@ -6,7 +6,7 @@ import host/[addresses, computer, devices, live_game, processor, slots]
 import io/game_files
 import original_saves/[original_folder, original_memory, stored_games]
 import play/menus/game_shelf
-import ui/[list_pages, menus, messages, page_parts]
+import ui/[game_options, list_pages, menus, messages, page_parts]
 import world/[game_store, new_people, soundness]
 import sim/games except Player
 import sim/start/entries
@@ -180,6 +180,18 @@ suite "the files of the original":
     for collections in [library.listDatabases, library.listPhotos]:
       check collections.mapIt(it.name) == @["Official 1997-98"]
     check openOfficial(library.listDatabases[0].folder).readSeason == usualSeason
+
+  test "keep their name, but a duplicate of the database can get another one":
+    let folder = newFolder()
+    for name in ["Mine", "Official 1997-98"]:
+      discard newGameStore(folder).library.duplicate(Collection(folder: gameFolder), name)
+    let clicks = [startTargets[StartItem.choicesItem], dataSection.targetOf, firstPickTarget,
+                  doneTarget, firstPickTarget + 1]
+    let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks,
+                                         gameFolder = "").clicker
+    check clicker.findPages("Delete").len > 0
+    check clicker.findPages("For games that begin in").len == 2
+    check clicker.findPages("Rename").len == 1
 
   test "are only edited themselves after a question, if there is no other copy of the database":
     let folder = newFolder()

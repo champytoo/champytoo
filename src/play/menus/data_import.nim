@@ -372,10 +372,17 @@ proc delete(display: Display; entry: LibraryEntry): bool =
     title: tr("Delete {kind}", kind = entry.kind.trName)))
   if result: entry.found.delete
 
+proc isOfficial(entry: LibraryEntry): bool =
+  ## Is it a database from Championship Manager itself, and called so? Then the name has to stay.
+  ## One that the player has changed is not, and a duplicate with a name of its own is not either.
+  entry.kind == databaseData and
+    entry.found.findKnownName.map(nameOfficial) == some(entry.found.name)
+
 proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
   ## Tell what it is, until the player leaves the page or has changed it.
   var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
-  if entry.found.name != "": bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
+  if entry.found.name != "" and not entry.isOfficial:
+    bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
   var buttons = newPage(display.lettering)
   buttons.addBar(cornerArea(cornerButtonArea.width * bar.len), bar)
   let message = Message(heading: dataTitle(), title: entry.nameOf, text: entry.describeContents)
