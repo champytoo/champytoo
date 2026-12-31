@@ -337,6 +337,16 @@ suite "the pages of the options":
       for section in [newGamesSection, matchesSection, displaySection]:
         lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself
 
+  test "name the photos behind the pages, or have a gray button if there are none":
+    let longName = strutils.repeat('W', 30) # with the most letters
+    for photos in ["", "Official 1997-98", longName]:
+      let page = lettering.optionsPage(Game(), displaySection, OptionsView(photos: photos))
+      let texts = page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
+      check page.targets.anyIt(it.number == ord(photosOption)) == (photos != "")
+      check "Background photos" in texts
+      if photos != longName: check (if photos == "": "None" else: photos) in texts
+      else: check texts.anyIt(it.startsWith("WWW") and it.endsWith("."))
+
   test "let nobody leave the full screen where there is no window":
     for canLeaveScreen in [true, false]:
       let page = lettering.optionsPage(

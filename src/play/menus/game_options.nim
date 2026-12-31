@@ -1,7 +1,7 @@
 ## The game options: what the player can decide about games and about the program, how the game is
 ## controlled, and the data that were imported.
 
-import std/[options, sequtils, setutils, strutils, times]
+import std/[options, os, sequtils, setutils, strutils, times]
 import ../../sim/games
 import ../../ui/[controls, display, input_help, languages, page_parts]
 import ../../ui/game_options as option_pages
@@ -64,7 +64,7 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
                            choices: if isInGame: game.choices else: display.settings.choices,
-                           window: display.window)
+                           photos: store.findPhotos.lastPathPart, window: display.window)
     display.show(optionsPage(display.lettering, game, section, view))
     var number = none(int)
     while number.isNone and display.window.fillsScreen == view.window.fillsScreen:

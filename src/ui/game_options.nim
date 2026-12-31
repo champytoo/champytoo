@@ -46,6 +46,7 @@ type
     choices*: set[GameChoice] ## of the game, or for new ones
     isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
     sounds*: FoundSounds ## Only those can be turned on that there are.
+    photos*: string ## the name of those behind the pages, or "" if the player has none
     window*: WindowState
   OptionText = object
     name, explanation, value: string
@@ -119,8 +120,11 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     explanation: if view.window.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
                  else: tr"On this device the game always fills the screen.")
   of photosOption: OptionText(
-    name: tr"Background photos", value: tr("Change", context = "a button"),
-    explanation: tr"Use the photos from your preferred CM2 version.")
+    name: tr"Background photos", isFixed: view.photos == "",
+    value: if view.photos == "": tr("None", context = "background photos") else: view.photos,
+    explanation: if view.photos == "": tr("Add the photos of a CM2 version with <{button}>.",
+                                          button = importDataItem.trName)
+                 else: tr"Use the photos from your preferred CM2 version.")
   of crtOption: OptionText(
     name: tr"CRT effects", isFixed: not view.window.canShowCrt,
     value: (if view.window.canShowCrt: view.settings.crt.look else: noLook).trName,
@@ -131,12 +135,14 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     explanation: tr"From poor skills to good ones. Cyan helps with red-green color blindness.")
 
 func addOption(page: var Page; place: Area; text: OptionText; target: int) =
-  ## A box with an option and its button. The button is wider if its text needs that. Raises an
-  ## error if there are so many boxes that the text does not fit into this one.
+  ## A box with an option and its button. The button is wider if its text needs that, but leaves
+  ## half of the box to the name. Raises an error if there are so many boxes that the text does not
+  ## fit into this one.
   page.addShade(place)
   let inner = place.inside(margin)
   let beside = besideValue + (if text.hasArrows: roomOfArrow else: 0)
-  let width = max(valueWidth, page.lettering.width(text.value, medium) + 2 * beside)
+  let width = clamp(page.lettering.width(text.value, medium) + 2 * beside, valueWidth,
+                    inner.width div 2)
   page.writeLeft(area(inner.x, inner.y, inner.width - width, headHeight), text.name,
                  style(large, softYellow))
   let button = area(inner.x + inner.width - width, inner.y, width, headHeight)
