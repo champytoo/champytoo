@@ -162,6 +162,11 @@ func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =
 func guessSeason*(draft: DatabaseDraft): int = draft.files[playerRecords].guessSeason
   ## In which year a season begins by these files.
 
+func officialSeason*(draft: DatabaseDraft): DatabaseSeason =
+  ## The one that a database of Championship Manager itself is for.
+  let year = draft.files[playerRecords].findOlderYear.get(usualSeason.first)
+  DatabaseSeason(first: year, inFiles: year)
+
 # --- Statistics ---
 # What is in the files, in numbers.
 

@@ -202,7 +202,7 @@ suite "importing game data":
         @newGameClicks)
     check start.clicker.findPages("Database ready to import: 02/03 (modified)").len > 0
     check start.clicker.findPages("The files seem to be for 2002").len > 0
-    check start.clicker.findPages("any year from 1997 to 2090").len == 1
+    check start.clicker.findPages("any year from 1995 to 2090").len == 1
     check start.clicker.findPages("Moved Clubs").len == 1
     check start.world.game.today == some(Date(year: 2026, month: 7, day: 16))
     let library = newGameStore(folder).library

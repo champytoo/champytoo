@@ -1,7 +1,8 @@
 ## The competitions of a new game, as they are in 1997, and how they ended before.
 
-import std/[options, parseutils, strutils, tables]
+import std/[options, parseutils, sequtils, strutils, tables]
 import ../games
+import ../start/entries
 
 # --- Official competitions ---
 # All that is known of each before the first day.
@@ -290,8 +291,16 @@ func toFinal(line: string): NamedFinal =
   if winner != "-": result.winner = some(winner)
   result.runnerUp = runnerUp
 
-func readPastFinals*(): Table[string, seq[NamedFinal]] =
-  ## The ends of each competition by its mark, the last one first.
+func findLastYear(finals: seq[NamedFinal]; firstSeason: int): int =
+  ## When the last one was held before a game that begins in this season. All are over in 1997. Some
+  ## cups end before the New Year, so that their last one was in 1996 then. Only tournaments, which
+  ## have hosts, are not held every year.
+  if finals[0].host != "": firstSeason
+  else: finals[0].year - (usualSeason.first - firstSeason)
+
+func readPastFinals*(firstSeason: int): Table[string, seq[NamedFinal]] =
+  ## The ends of each competition by its mark before a game that begins in this season, the last one
+  ## first.
   var mark = ""
   result = initTable[string, seq[NamedFinal]]()
   for line in finals.splitLines:
@@ -300,6 +309,9 @@ func readPastFinals*(): Table[string, seq[NamedFinal]] =
     else:
       mark = line
       result[mark] = @[]
+  for finals in result.mvalues:
+    let last = finals.findLastYear(firstSeason)
+    finals.keepItIf(it.year <= last)
 
 func misname*(name: string): string = misnamed.getOrDefault(name, name)
   ## How the original calls a club when it looks for it.

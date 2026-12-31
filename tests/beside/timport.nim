@@ -9,6 +9,7 @@ import play/menus/game_shelf
 import ui/[list_pages, menus, messages, page_parts]
 import world/[game_store, new_people, soundness]
 import sim/games except Player
+import sim/start/entries
 import world/worlds except Player
 
 # --- Imports ---
@@ -173,7 +174,9 @@ suite "the files of the original":
     let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [gameFolder], clicks,
                                          gameFolder = "").clicker
     check clicker.findPages("In which year does the first season begin").len == 0
-    check newGameStore(folder).library.listDatabases.mapIt(it.name) == @["1997-98"]
+    let library = newGameStore(folder).library
+    check library.listDatabases.mapIt(it.name) == @["1997-98"]
+    check openOfficial(library.listDatabases[0].folder).readSeason == usualSeason
 
   test "are only edited themselves after a question, if there is no other copy of the database":
     let folder = newFolder()

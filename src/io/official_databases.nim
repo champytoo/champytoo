@@ -123,15 +123,16 @@ func readTeam(team: var Club; database: Database; row: int) =
 
 func guessSeason*(players: Database): int =
   ## In which year a season begins by a database: when most players have joined their clubs. It is
-  ## the usual one if they do not say that, or if it makes no sense.
-  result = usualSeason.first
+  ## the usual one if they do not say that, or if it makes no sense. An older file only fits one.
+  result = players.findOlderYear.get(usualSeason.first)
+  if players.isOlder: return
   var joined: CountTable[int]
   for row in 0 ..< players.len:
     let parts = players.text(row, "Date Joined").partsOf(2)
     if parts.len == 2 and parts[1] in 0 ..< century: joined.inc parts[1]
   if joined.len == 0: return
   let year = joined.largest.key.toYear(latest = possibleSeasons.b)
-  if year in possibleSeasons: result = year
+  if year in usualSeason.first .. possibleSeasons.b: result = year
 
 func readTeams*(database: Database): seq[TeamEntry] =
   ## All clubs and countries of `TMDATA.DB1`.

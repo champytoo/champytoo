@@ -39,15 +39,15 @@ func rankInEurope(game: Game): seq[ClubId] =
 proc award(world: World; names: openArray[FamousCompetition]; ranking: seq[ClubId]) =
   ## Let two others of the best have played each last final whose winner or loser is not there. Such
   ## a name can also be taken for a country's: Roma, without a club of that name, for Romania. If
-  ## the game begins in another season than 1997, nobody has written down any last final.
+  ## the game begins after 1997, nobody has written down any last final.
   let lastYear = world.game.firstSeason
   for i, name in names:
     template finals: untyped = world.campaigns[world.game.famous[name]].finals
     if finals.len == 0: continue
-    if lastYear == usualSeason.first and world.game.isClub(finals[0].winner) and
+    if lastYear <= usualSeason.first and world.game.isClub(finals[0].winner) and
         world.game.isClub(finals[0].runnerUp): continue
     if ranking.len < 2 * i + 2: return
-    if lastYear != usualSeason.first: finals.insert PastFinal(year: lastYear)
+    if lastYear > usualSeason.first: finals.insert PastFinal(year: lastYear)
     finals[0].winner = some(ranking[2 * i])
     finals[0].runnerUp = some(ranking[2 * i + 1])
 
@@ -97,7 +97,7 @@ proc addPastFinals(world: World; mixesUpClubs: bool) =
   ## Who has won each competition in the years before, now that there are teams.
   let (clubsByName, nationsByName) = (world.names.index(clubs), world.names.index(nations))
   let unknown = clubsByName.findUnknownClub
-  let finals = readPastFinals()
+  let finals = readPastFinals(world.game.firstSeason)
   for number, official in officialCompetitions(world.game.playedLeagues):
     let isOfNations = official.competition.kind == international
     func find(name: string): Option[ClubId] =
@@ -121,16 +121,16 @@ func nextWith(tournament: FourYears; season: int): int =
   inc result
 
 proc chooseHosts(world: World) =
-  ## Decide where the next World Cup and the next European Championship are held. The first ones
-  ## after 1997 are in France and in the Netherlands.
+  ## Decide where the next World Cup and the next European Championship are held.
+  const known = {1996: england, 1998: france, 2000: netherlands}.toTable
   template game: untyped = world.game
   let countries = world.names.index(nations)
-  for (cup, season, known) in [(worldCup, withWorldCup, france),
-                               (europeanChampionship, withEuropeanChampionship, netherlands)]:
-    let isWorldCup = cup == worldCup
-    let planned = findPlannedHost(season.nextWith(game.firstSeason), isWorldCup)
+  for (cup, season) in [(worldCup, withWorldCup),
+                        (europeanChampionship, withEuropeanChampionship)]:
+    let (isWorldCup, year) = (cup == worldCup, season.nextWith(game.firstSeason))
+    let planned = findPlannedHost(year, isWorldCup)
     let host =
-      if game.firstSeason == usualSeason.first: game.nationOf(known)
+      if year in known: game.nationOf(known[year])
       elif planned.isSome: countries.findTeam(planned.get).get
       else: game.drawHost(isWorldCup, listPlannedHosts(isWorldCup).mapIt(
         countries.findTeam(it).get), past = @[], world.random)

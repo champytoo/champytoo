@@ -227,6 +227,8 @@ suite "a database for 1996/97":
     check openGameFiles(folder).missingFiles.len == 0
     let read = openOfficial(folder)
     check read.findFaults({england, scotland}).len == 0
+    let draft = openDraft(read)
+    check (draft.guessSeason, draft.officialSeason.first) == (1996, 1996)
     check read(playerFile).readDatabase.len ==
       openOfficial(inventedFolder)(playerFile).readDatabase.len
     removeFile(folder / "PLDATA2.DB1")
@@ -253,6 +255,8 @@ suite "a database for 1996/97":
     let folder = newFolder()
     folder.writeOldestGame
     let read = openOfficial(folder)
+    let draft = openDraft(read)
+    check (draft.guessSeason, draft.officialSeason.first) == (1995, 1995)
     check read.findFaults({england, scotland}).len == 0
     let world = newWorld(read)
     check world.findFault == ""

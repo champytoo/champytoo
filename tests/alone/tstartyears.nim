@@ -5,7 +5,7 @@ import helpers/[folders, invented_worlds, suites]
 import io/[game_files, official_databases]
 import play/everybody
 import play/days/football_year
-import sim/random
+import sim/[random, teams]
 import sim/countries/tournaments
 import sim/start/entries
 import world/soundness
@@ -74,9 +74,28 @@ suite "a game that begins in 2026":
     check usual.campaigns[usual.game.famous[championsLeague]].finals[0].year == 1997
     check world.game.dearestTransfer.date.isNone
 
+suite "a game that begins in 1996":
+  let world = DatabaseSeason(first: 1996, inFiles: 1996).newWorldFor
+
+  test "has a first day in that year":
+    check world.game.today == some(Date(year: 1996, month: 7, day: 16))
+    check world.game.weekday == tuesday
+    check world.findFault == ""
+
+  test "knows who had won by then, and nothing that came later":
+    for (name, year) in {championsLeague: 1996, worldClubCup: 1995, europeanChampionship: 1996,
+                         worldCup: 1994}:
+      check world.campaigns[world.game.famous[name]].finals[0].year == year
+    let before = DatabaseSeason(first: 1995, inFiles: 1995).newWorldFor
+    for (name, year) in {championsLeague: 1995, worldClubCup: 1994, europeanChampionship: 1992}:
+      check before.campaigns[before.game.famous[name]].finals[0].year == year
+    for (world, host) in {before: england, world: netherlands}:
+      check world.game.competitions[world.game.famous[europeanChampionship]].host ==
+        some(world.game.nationOf(host))
+
 proc checkTournaments(first: int) =
   ## Play the first season of a game that begins in this year. A tournament ends it in every second.
-  let world = DatabaseSeason(first: first, inFiles: 1997).newWorldFor
+  let world = DatabaseSeason(first: first, inFiles: min(first, 1997)).newWorldFor
   world.playSeason
   check world.findFault == ""
   for (tournament, season) in [(worldCup, withWorldCup),
@@ -92,6 +111,8 @@ suite "a first season after a World Cup":
 
 suite "a first season before a European Championship":
   test "ends with it": checkTournaments(2027)
+  test "ends with that of 1996": checkTournaments(1995)
 
 suite "a first season after a European Championship":
   test "has no tournament": checkTournaments(2028)
+  test "has none in 1996 either": checkTournaments(1996)

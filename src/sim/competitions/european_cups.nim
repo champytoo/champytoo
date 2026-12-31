@@ -190,17 +190,15 @@ func oddsOfFairPlay(region: int): int =
 func winsFairPlay*(game: Game; country: EuropeanCountry; given: int; random: var Random): bool =
   ## Does the country get one more place, if so many were given before? The last countries get what
   ## is left.
-  const firstByChance = 1999
   if given == fairPlayPlaces: return false
   template team: untyped = game.clubs[country.country]
   let year = game.today.get.year
   case year
   of 1997: team.englishShortName in fairestIn97
   of 1998: team.englishShortName in fairestIn98
-  elif year >= firstByChance:
+  else:
     random.isOneIn(team.region.oddsOfFairPlay) or
       country.rank + fairPlayPlaces - given > mostCountries
-  else: false
 
 # --- European points ---
 # How good the clubs of each country were against others from abroad in the last years. That decides

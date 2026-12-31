@@ -46,7 +46,7 @@ type
 
 const
   usualSeason* = DatabaseSeason(first: 1997, inFiles: 1997)
-  possibleSeasons* = 1997 .. 2090 ## in which a game can begin
+  possibleSeasons* = 1995 .. 2090 ## in which a game can begin
 
 func yearsAdded*(season: DatabaseSeason): int = season.first - season.inFiles
   ## What makes a year of the files a real one.

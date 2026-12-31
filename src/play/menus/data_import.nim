@@ -35,9 +35,6 @@ proc pickDatabase*(display: Display; library: Library; title: string): Option[Co
 func nameSeason(year: int): string = $year & "-" & align($((year + 1) mod 100), 2, '0')
   ## Such as `1997-98`, which can also be the name of a folder.
 
-func suggestName(draft: DatabaseDraft; season: DatabaseSeason): string =
-  draft.files[playerRecords].findOlderYear.get(season.first).nameSeason
-
 func describeStars(draft: DatabaseDraft; season: DatabaseSeason): string =
   ## How old the best known players are when the first season begins, so that the player can see
   ## whether it is the right one.
@@ -143,8 +140,7 @@ proc nameNew(found: FoundData; kind: DataKind): string =
   if result != "" or kind == photoData: return
   try:
     let draft = openDraft(openOfficial(found[kind]))
-    let season = draft.files[playerRecords].findOlderYear.get(draft.guessSeason).nameSeason
-    result = tr("{season} (modified)", season = season)
+    result = tr("{season} (modified)", season = draft.guessSeason.nameSeason)
   except DatabaseError: discard # The player hears of it when they import it.
 
 func joinKinds(kinds: set[DataKind]): string = toSeq(kinds).mapIt(it.trName).joinNames
@@ -195,7 +191,8 @@ proc readDatabase(task: DataImport): Option[NewDatabase] =
   var database = NewDatabase(files: openOfficial(source))
   database.draft = openDraft(database.files)
   database.moves = database.draft.moveClubs
-  let season = if task.found.findKnownName({databaseData}).isSome: some(usualSeason)
+  let isOfficial = task.found.findKnownName({databaseData}).isSome
+  let season = if isOfficial: some(database.draft.officialSeason)
                else: task.display.askForSeason(database.draft)
   if season.isNone: return none(NewDatabase)
   database.season = season.get
@@ -229,7 +226,7 @@ proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewData
   if known.isNone and databaseData in task.found.kindsIn - task.wanted:
     known = task.found.findKnownName({databaseData}) # photos beside a database that is there
   if known.isNone:
-    let suggested = if database.isSome: database.get.draft.suggestName(database.get.season)
+    let suggested = if database.isSome: database.get.season.first.nameSeason
                     else: tr"Photos"
     task.display.askForName(library, title(), suggested, kinds)
   elif task.display.mayReplace(library, title(), known.get, kinds): known
