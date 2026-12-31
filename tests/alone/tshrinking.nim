@@ -89,16 +89,10 @@ const
   gray = 100'u8
 
 suite "the size of the picture on a CRT monitor":
-  test "gives every two lines the same height":
-    check (1920, 1080).monitorScale == 2.25
-    check (1920, 1200).monitorScale == 2.5
-    check (2560, 1440).monitorScale == 3
-    check (2560, 1600).monitorScale == 3.25
-    check (3024, 1964).monitorScale == 4
-    check (3840, 2160).monitorScale == 4.5
-
-  test "is as large as fits where lines cannot be even, or are too fine to matter":
+  test "is as large as fits":
     check (1280, 800).areaOnMonitor == (107, 0, 1066, 800)
+    check (1364, 1023).areaOnMonitor == (0, 0, 1364, 1023)
+    check (3024, 1964).areaOnMonitor == (203, 0, 2618, 1964)
     check (5120, 2520).areaOnMonitor == (880, 0, 3360, 2520)
 
   test "is 4:3 in the middle of every window":
@@ -114,20 +108,16 @@ suite "screens on which the picture is soft":
     for screen in [(640, 480), (1280, 960), (960, 1280), (1920, 1080), (3024, 1964)]:
       check not screen.isSoft
 
-suite "a mouse on a CRT monitor":
-  test "points at the pixel that is there":
-    for window in usualWindows:
-      let area = window.areaOnMonitor
-      let (scale, fitting) = (window.monitorScale, window.fittingScale)
-      for (x, y) in [(0, 0), (100, 400), (pictureWidth - 1, pictureHeight - 1)]:
-        # The middle of that pixel in the window, and there on a picture that is as large as fits:
-        let (inWindowX, inWindowY) = (area.left.float + scale * (x.float + 0.5),
-                                      area.top.float + scale * (y.float + 0.5))
-        let (pointedX, pointedY) = window.placeOnMonitor(
-          pictureWidth / 2 + (inWindowX - window[0] / 2) / fitting,
-          pictureHeight / 2 + (inWindowY - window[1] / 2) / fitting)
-        check abs(pointedX - x.float - 0.5) <= 1 / scale
-        check abs(pointedY - y.float - 0.5) <= 1 / scale
+suite "the lines on a CRT monitor":
+  test "are about two rows high, and two of them always have a whole number of pixels":
+    for (window, height) in {(1364, 1023): 4.0, (1920, 1080): 4.5, (1920, 1200): 5.0,
+                             (2560, 1440): 6.0, (2560, 1600): 6.5, (3024, 1964): 8.0,
+                             (3840, 2160): 9.0}:
+      check window.lineHeight == height
+
+  test "are two rows high where they cannot be even, or are too fine to matter":
+    for window in [(1280, 800), (5120, 2520)]:
+      check window.lineHeight == 2 * window.fittingScale
 
 proc show(renderer: Renderer; monitor: var Monitor; window: WindowSize; page, box: uint8;
           boxSize = 8; effects = classicEffects; fineness = 1.0): ptr Surface =

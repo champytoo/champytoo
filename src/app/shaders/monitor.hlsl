@@ -19,9 +19,10 @@ cbuffer Settings : register(b0, space3) {
   float spreading; // how much light gray loses against white, at two thirds of the way
   float edge;      // how wide the way from one pixel to the next one is, of a pixel's width
   float dotWidth;  // how many pixels three phosphors take, red, green and blue
+
+  float lineHeight; // from the middle of one line to that of the next, in pixels
 };
 
-static const float rows = 2; // how many of the original's rows one line shows
 static const float pi = 3.14159265;
 
 // On dark parts of photos the lines and phosphors look like grain. So they are weaker where there is
@@ -140,7 +141,7 @@ float4 main(Place place) : SV_Target {
 
   // The middle of each line is bright.
   float strength = 1 - calmness * (1 - smoothstep(calm, endOfCalm, brightest(light)));
-  float beam = cos(2 * pi * ((pixel.y + 0.5) / scale / rows - 0.5));
+  float beam = cos(2 * pi * ((pixel.y + 0.5) / lineHeight - 0.5));
 
   // Three phosphors beside each other, about half as high as all three are wide, and in the next row
   // between those. If the rows were only one pixel high, the eye would see nothing but gray.

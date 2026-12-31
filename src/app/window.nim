@@ -238,8 +238,7 @@ func remember(page: var seq[DrawCommand]; commands: seq[DrawCommand]) =
 proc bestScale(window: GameWindow): int =
   ## How many pixels to paint for each of the original's. The shrinker makes the picture smaller if
   ## there is no room for all of them.
-  let scale = if window.isOnMonitor: window.size.monitorScale else: window.size.fittingScale
-  max(1, ceil(scale).int)
+  max(1, ceil(window.size.fittingScale).int)
 
 proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(Area)) =
   ## Show the window, with nothing in it yet, where it was `kept` the last time.
@@ -393,19 +392,6 @@ proc savePicture*(window: var GameWindow; path: string) =
   defer: destroySurface(surface)
   ensure savePNG(surface, cstring(path))
 
-proc findPlace(window: GameWindow; event: var Event) =
-  ## Give an event of the mouse or a finger its place on the picture.
-  discard convertEventToRenderCoordinates(window.renderer, event)
-  if not window.isOnMonitor: return
-  template toMonitor(place: untyped) =
-    let (x, y) = window.size.placeOnMonitor(place.x, place.y)
-    (place.x, place.y) = (cfloat(x), cfloat(y))
-  case event.`type`
-  of EVENT_MOUSE_MOTION: toMonitor(event.motion)
-  of EVENT_MOUSE_BUTTON_DOWN, EVENT_MOUSE_BUTTON_UP: toMonitor(event.button)
-  of fingerChanges: toMonitor(event.tfinger)
-  else: discard
-
 proc askForTexts(window: GameWindow) =
   ## Let the system send texts from now on. When it shows a keyboard on the screen, it moves the
   ## picture up so that this does not cover what is typed.
@@ -464,7 +450,7 @@ proc nextEvents*(window: var GameWindow; pace = moves): seq[PlayerEvent] =
     if event.`type` in EVENT_WINDOW_FIRST .. EVENT_WINDOW_LAST: window.follow(event)
     if window.devices.beginsTouch(event):
       window.asksForTexts = textInputActive(window.window)
-    window.findPlace(event)
+    discard convertEventToRenderCoordinates(window.renderer, event) # to places on the picture
     let events = window.devices.toPlayerEvents(event, keysWrite)
     if event.`type` == EVENT_MOUSE_MOTION: window.hasNews = true # also between two pixels
     result.add events

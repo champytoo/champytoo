@@ -140,7 +140,8 @@ letters for Polish, Greek and Russian. [ASSETS.md](ASSETS.md) says where each is
 **We maintain our own CRT shader** (`src/app/shaders/monitor.hlsl`). dosbox-staging was the model. These are its most
 important choices:
 
-- One line shows two rows of the picture. A real monitor had a line for each, but those are too fine to be seen today.
+- One line shows about two rows of the picture. A real monitor had a line for each, but those are too fine to be seen
+  today.
 - It counts light. What lines and dots take away comes back as a glow, so the picture does not get darker.
 - White has no lines and stays as bright as it can be, because star player names in the game are white in a list and
   others are gray.

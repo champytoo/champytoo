@@ -46,10 +46,8 @@ proc close*(shrinker: var Shrinker) = shrinker.program.close
 #
 # The player can choose how strong each of these effects is.
 #
-# Lines are only even if two of them have a whole number of the window's pixels. So the picture may
-# be a little smaller than the window. With less than two pixels for each of its own, as on a Steam
-# Deck, that would cost too much room. Then it fills the window, and nobody sees that the lines
-# differ a little.
+# Each line shows about two rows of the picture. Lines are only even if two of them have a whole
+# number of the window's pixels, so they can be a little lower than the rows, which nobody sees.
 
 type
   Monitor* = object
@@ -61,12 +59,13 @@ type
   WindowSize* = tuple[width, height: int] ## in the window's own pixels
   MonitorSettings = object
     ## As in `shaders/monitor.hlsl`.
-    scale, lineShare, dotShare, coloring, spreading, edge, dotWidth: cfloat
+    scale, lineShare, dotShare, coloring, spreading, edge, dotWidth, lineHeight: cfloat
 
 const
-  leastForEven = 2.0 ## From here on the picture may be smaller, to have even lines.
-  finelyDrawn = 5.0 ## From here on nobody sees that lines are uneven.
-  steps = 4.0 ## to the next scale with even lines
+  rowsOfLine = 2.0 ## of the original's picture
+  leastForEven = 2.0 ## pixels for each of the original's: with fewer, lines may be uneven
+  finelyDrawn = 5.0 ## From here on nobody sees that they are.
+  steps = 2.0 ## in a pixel, for the heights of even lines
   dotWidth = 4.0 ## of three phosphors, on a screen that is not finer than usual
   leastDotWidth = 3.0 ## a pixel for each of the three
   leastForLines = 1.5 ## In a smaller window there is no room for them.
@@ -85,11 +84,11 @@ func fittingScale*(window: WindowSize): float =
   ## How many pixels of the window there can be for each of the picture's, across and down.
   min(window.width / pictureWidth, window.height / pictureHeight)
 
-func monitorScale*(window: WindowSize): float =
-  ## How many there are on the monitor.
-  let fitting = window.fittingScale
-  if fitting < leastForEven or fitting >= finelyDrawn: fitting
-  else: floor(steps * fitting) / steps
+func lineHeight*(window: WindowSize): float =
+  ## How many pixels of the window a line of the beam has.
+  let scale = window.fittingScale
+  let height = rowsOfLine * scale
+  if scale < leastForEven or scale >= finelyDrawn: height else: floor(steps * height) / steps
 
 func isSoft*(screen: WindowSize): bool =
   ## Are the edges of letters soft when the picture fills this screen? With less than two pixels for
@@ -103,16 +102,9 @@ func areaOnMonitor*(window: WindowSize): tuple[left, top, width, height: int] =
   ## Parts of a pixel are left out, as SDL does without a monitor. If the picture were one pixel
   ## wider, letters would be scaled in another way.
   func whole(size: float): int = int(size + 0.001) # A product may be a tiny bit too small.
-  let scale = window.monitorScale
+  let scale = window.fittingScale
   let (width, height) = (whole(scale * pictureWidth), whole(scale * pictureHeight))
   ((window.width - width) div 2, (window.height - height) div 2, width, height)
-
-func placeOnMonitor*(window: WindowSize; x, y: float): tuple[x, y: float] =
-  ## The place on the monitor's picture for one on a picture that is as large as fits. Both have
-  ## the same middle.
-  let ratio = window.fittingScale / window.monitorScale
-  const (middleX, middleY) = (pictureWidth / 2, pictureHeight / 2)
-  (middleX + ratio * (x - middleX), middleY + ratio * (y - middleY))
 
 func works*(monitor: Monitor): bool = monitor.program.works
   ## Does the graphics card take the program?
@@ -168,12 +160,12 @@ proc show*(monitor: Monitor; window: WindowSize; effects = classicEffects;
   ## of a screen is 2 if its pixels are half as large as usual. The dots are as large on each, as
   ## those of a real monitor were: if they were as small as such pixels, nobody could see them.
   func strength(effect: CrtEffect): float = strengths[effect][effects[effect]]
-  let scale = window.monitorScale
+  let scale = window.fittingScale
   monitor.program.set MonitorSettings(
     scale: scale, lineShare: if scale < leastForLines: 0.0 else: scanlines.strength,
     dotShare: phosphorDots.strength, coloring: monitorColors.strength,
     spreading: highlights.strength, edge: 1 + scale * softness.strength,
-    dotWidth: max(leastDotWidth, round(dotWidth * fineness)))
+    dotWidth: max(leastDotWidth, round(dotWidth * fineness)), lineHeight: window.lineHeight)
   let place = window.areaOnMonitor
   var area = FRect(x: cfloat(place.left), y: cfloat(place.top), w: cfloat(place.width),
                    h: cfloat(place.height))

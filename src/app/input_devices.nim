@@ -36,7 +36,7 @@ const
   edge = 0.04 ## of a touch screen, on both sides: there Android has the gesture to go back
   windowChanges = [EVENT_WINDOW_FOCUS_GAINED, EVENT_WINDOW_RESIZED, EVENT_WINDOW_PIXEL_SIZE_CHANGED,
                    EVENT_WINDOW_ENTER_FULLSCREEN, EVENT_WINDOW_LEAVE_FULLSCREEN]
-  fingerChanges* = [EVENT_FINGER_DOWN, EVENT_FINGER_MOTION, EVENT_FINGER_UP, EVENT_FINGER_CANCELED]
+  fingerChanges = [EVENT_FINGER_DOWN, EVENT_FINGER_MOTION, EVENT_FINGER_UP, EVENT_FINGER_CANCELED]
 
 proc moveMouse(devices: var InputDevices; x, y: float) =
   ## Remember where the mouse is, on the picture.
