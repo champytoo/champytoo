@@ -22,7 +22,8 @@ Your saved games stay when you replace an older version.
 - **Windows** (10 or later): the `.zip`. Unpack it and start `ChampyToo.exe`. If Windows warns you, press "More info"
   and "Run anyway".
 - **Linux and Steam Deck**: the `.AppImage`, with `x86_64` in its name for most computers and `aarch64` for those with
-  an ARM processor. Allow it to run in its properties, or with `chmod +x`, and start it.
+  an ARM processor. Before you start it the first time, right-click it, open its properties, and tick the box that lets
+  it run as a program. `chmod +x` does the same.
 - **Android** (8 or later, with a 64-bit ARM processor): the `.apk`. Open it on the device. Android first asks you to
   allow the app that you open it with, such as your browser, to install others.
 """
