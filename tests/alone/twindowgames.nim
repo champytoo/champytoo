@@ -98,6 +98,27 @@ proc turnList(display: WindowDisplay) {.gcsafe.} =
     let patience = initDuration(milliseconds = if notches.len > 0: 5000 else: 100)
     turned[i].store(display.askFor(some(patience)).get(-1))
 
+var amount: Atomic[int] ## that the wheel has chosen
+
+proc chooseAmount(display: WindowDisplay) {.gcsafe.} =
+  ## A game whose player quickly turns the wheel up by four notches over an amount, and then back by
+  ## one.
+  const (row, stepper) = (area(20, 340, 600, 40), Stepper(first: 1, room: 11))
+  var page = newPage(display.lettering)
+  page.addStepper(row, row.columns([1, 4])[0], stepper, "0")
+  display.show(page)
+  discard display.askFor(some(initDuration(milliseconds = 100))) # until it can be seen
+  {.cast(gcsafe).}:
+    pushMotion(100, 100) # where it was when the window opened
+    pushMotion(480, 540) # onto the number
+    for y in [1.0, 1, 2, -1]: pushWheel(y)
+  while (let number = display.askFor(some(initDuration(milliseconds = 500))); number.isSome):
+    let change = stepper.findChange(number.get)
+    amount += (if change == some(more): 1 elif change == some(less): -1 else: 100)
+    var part = newPage(display.lettering)
+    part.showAmount(row, stepper, $amount.load)
+    display.change(part)
+
 proc begin(game: Game): GameSession =
   ## A game without any files.
   startSession(Random(state: 1), game)
@@ -117,6 +138,14 @@ suite "a window with a game":
     let session = begin(turnList)
     check window.play(session).reason == exited
     check [turned[0].load, turned[1].load, turned[2].load] == [2, -1, 1]
+    window[].close
+
+  test "changes the amount below the pointer with each notch of the wheel":
+    let window = new GameWindow
+    window.openUsual
+    let session = begin(chooseAmount)
+    check window.play(session).reason == exited
+    check amount.load == 3
     window[].close
 
   test "fills the screen when the game asks for it":

@@ -233,11 +233,12 @@ func update*(finger: var Fingertip; seconds: float; page: ShownPage): seq[Player
 # Each notch of a wheel turns a page. Two fingers on a trackpad send very many small steps instead,
 # and the system goes on with them for a while after the fingers are lifted. So all that comes
 # without a pause turns one page, unless it changes its direction or gets much faster again, as it
-# does when the player moves their fingers once more.
+# does when the player moves their fingers once more. An amount changes with all of it.
 
 type Wheel* = object
   isSmooth: bool ## Does it have steps smaller than a notch?
   rolled: float ## notches since it began to move
+  uncounted: float ## those of them that have not changed an amount yet
   last: float ## when it moved last, in seconds
   turned: Option[float] ## when it has turned a page since it began to move
   slowest: Option[float] ## step since it could be the system that goes on
@@ -247,20 +248,22 @@ const
   ownTime = 0.3 ## seconds after a page is turned in which the fingers may still get faster
   muchFaster = 3.0 ## times as fast as before
   almostNotch = 0.95 ## as parts of a notch may not make a whole one exactly
+  smoothStep = 4.0 ## notches of a trackpad that change an amount by one
 
 func isNewMove(wheel: Wheel; roll: Roll): bool =
   ## Does the player move it anew?
   roll.at - wheel.last > rollPause or roll.notches * wheel.rolled < 0 or
     wheel.slowest.isSome and abs(roll.notches) > muchFaster * wheel.slowest.get
 
-func turn*(wheel: var Wheel; roll: Roll): Option[Turning] =
+func countSteps(wheel: var Wheel): int =
+  ## By how much an amount changes now.
+  let size = if wheel.isSmooth: smoothStep else: 1.0
+  result = int(wheel.uncounted / size + (1 - almostNotch) * sgn(wheel.uncounted).float)
+  wheel.uncounted -= result.float * size
+
+func turnPage(wheel: var Wheel; roll: Roll): Option[Turning] =
   ## The page to turn to, if any.
-  if roll.notches == 0: return none(Turning) # as it only moves aside
-  if wheel.isNewMove(roll): wheel = Wheel()
-  wheel.last = roll.at
-  wheel.rolled += roll.notches
   let step = abs(roll.notches)
-  if step != round(step): wheel.isSmooth = true
   if wheel.isSmooth and wheel.turned.isSome:
     if roll.at - wheel.turned.get > ownTime:
       wheel.slowest = some(min(step, wheel.slowest.get(step)))
@@ -268,3 +271,13 @@ func turn*(wheel: var Wheel; roll: Roll): Option[Turning] =
   if abs(wheel.rolled) < almostNotch: return none(Turning)
   wheel.turned = some(roll.at)
   some(if roll.notches < 0: toPreviousPage else: toNextPage)
+
+func turn*(wheel: var Wheel; roll: Roll): WheelTurn =
+  ## What it means that the wheel has turned.
+  if roll.notches == 0: return WheelTurn() # as it only moves aside
+  if wheel.isNewMove(roll): wheel = Wheel()
+  wheel.last = roll.at
+  wheel.rolled += roll.notches
+  wheel.uncounted += roll.notches
+  if roll.notches != round(roll.notches): wheel.isSmooth = true
+  WheelTurn(page: wheel.turnPage(roll), steps: wheel.countSteps)

@@ -45,11 +45,6 @@ type
     screen: string ## of that page
     visits: seq[Visit] ## each screen once, and those that led to it before it
 
-func find*(controls: seq[Control]; number: int): Option[Control] =
-  for control in controls:
-    if control.number == number: return some(control)
-  none(Control)
-
 func findStart(page: ShownPage): Option[Place] =
   ## What the page says, or else its `Done`.
   var start = none(Control)
@@ -201,9 +196,16 @@ func comeUp(screen: Screen; button: MouseButton): seq[PlayerEvent] =
   mouse.buttons.excl button
   @[toMouse(mouse)]
 
-func clickBeside(mouse, rest: MouseState; button = leftButton): seq[PlayerEvent] =
+func clickBeside(mouse, rest: MouseState; button = leftButton; times = 1): seq[PlayerEvent] =
   ## Click somewhere, and let the pointer be where it rests.
-  @[toMouse(mouse)] & click(mouse, button) & toMouse(rest)
+  if times == 0: @[]
+  else: @[toMouse(mouse)] & click(mouse, button).cycle(times) & toMouse(rest)
+
+func pointAtHalf(control: Control; isForward: bool): MouseState =
+  ## The place on a button with two ways where a click goes forward, or back.
+  let quarter = control.width div 4
+  MouseState(x: if isForward: control.x + control.width - quarter else: control.x + quarter,
+             y: control.middle.y)
 
 func choose(controller: Controller; screen: Screen; button: MouseButton): seq[PlayerEvent] =
   ## Click what is selected, or begin to drag it.
@@ -212,10 +214,7 @@ func choose(controller: Controller; screen: Screen; button: MouseButton): seq[Pl
     return controller.pressDown(screen, button)
   result = controller.settle(screen)
   let rest = if result.len > 0: result[^1].mouse else: screen.mouse
-  let (control, y) = (selected.get, selected.get.middle.y)
-  let quarter = control.width div 4
-  let x = if button == leftButton: control.x + control.width - quarter else: control.x + quarter
-  result.add clickBeside(MouseState(x: x, y: y), rest)
+  result.add clickBeside(selected.get.pointAtHalf(isForward = button == leftButton), rest)
 
 func replaceLetter(controller: var Controller; screen: Screen; step: int): seq[PlayerEvent] =
   ## Put another letter in the place of the last one, with the same case.
@@ -300,12 +299,9 @@ func toCounter(command: Command): Option[Counter] =
 
 func findCounter(controller: Controller; screen: Screen; command: Command): Option[Control] =
   ## The button for less or for more that a command holds down, if one in the same row is selected.
-  result = none(Control)
   let (counter, selected) = (command.toCounter, controller.findSelected(screen))
-  if counter.isNone or selected.isNone or selected.get.counters.isNone: return
-  let number = selected.get.counters.get[counter.get]
-  for control in screen.controls:
-    if control.number == number: return some(control)
+  if counter.isNone or selected.isNone or selected.get.counters.isNone: return none(Control)
+  screen.controls.find(selected.get.counters.get[counter.get])
 
 func count(controller: var Controller; screen: Screen; command: Command;
            button: Control): seq[PlayerEvent] =
@@ -326,7 +322,7 @@ func stopCounting(controller: var Controller; screen: Screen; command: Command):
       (screen.mouse.x, screen.mouse.y) == counting.button.middle:
     result.add toMouse(MouseState(x: counting.pointer.x, y: counting.pointer.y))
 
-func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
+func turnPage*(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
   ## Click the button that turns the pages, if there is one, and let the pointer be where it was.
   if screen.typing.isTyping or screen.mouse.buttons != {}: return @[]
   for control in screen.controls:
@@ -339,18 +335,18 @@ func turnPage(controller: var Controller; screen: Screen; turning: Turning): seq
       return clickBeside(screen.pointAt(control), screen.mouse, turnButtons[turning])
   @[]
 
-func turnWheel*(controller: var Controller; screen: Screen; turning: Turning): seq[PlayerEvent] =
-  ## Turn the page, as the commands do. If the pointer is on a button for less or for more, change
-  ## that amount instead. For a mouse nothing is selected that is only near the pointer.
-  let here = screen.controls.findAt(screen.mouse.x, screen.mouse.y).get(Control())
-  if here.counters.isNone or screen.mouse.buttons != {}: return controller.turnPage(screen, turning)
-  let numbers = here.counters.get
-  let isFirst = here.number in [numbers[lessOfFirst], numbers[moreOfFirst]]
-  let number = case turning
-    of toPreviousPage: numbers[if isFirst: lessOfFirst else: lessOfSecond]
-    of toNextPage: numbers[if isFirst: moreOfFirst else: moreOfSecond]
-  let button = screen.controls.find(number)
-  if button.isNone: @[] else: clickBeside(screen.pointAt(button.get), screen.mouse)
+func changeHere*(screen: Screen; turn: WheelTurn): Option[seq[PlayerEvent]] =
+  ## What the wheel changes where the pointer is, or none if nothing there can be changed. An amount
+  ## becomes more when the wheel turns up, and a button with two ways goes back.
+  let (mouse, controls) = (screen.mouse, screen.controls)
+  let (here, amount) = (controls.findAt(mouse.x, mouse.y), controls.findAmount(mouse.x, mouse.y))
+  if mouse.buttons != {}: some(newSeq[PlayerEvent]())
+  elif amount.isSome:
+    let button = controls.find(if turn.steps < 0: amount.get.more else: amount.get.less).get
+    some(clickBeside(screen.pointAt(button), mouse, times = abs(turn.steps)))
+  elif here.isNone or not here.get.hasTwoWays: none(seq[PlayerEvent])
+  elif turn.page.isNone: some(newSeq[PlayerEvent]())
+  else: some(clickBeside(here.get.pointAtHalf(turn.page == some(toNextPage)), mouse))
 
 func goToEnd(controller: Controller; screen: Screen; direction: Direction): seq[PlayerEvent] =
   ## Go to the top or the bottom of the column that is selected.

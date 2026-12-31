@@ -17,11 +17,26 @@ type Lean* = Option[Direction]
 func covers(control: Control; x, y: int): bool =
   x in control.x ..< control.x + control.width and y in control.y ..< control.y + control.height
 
+func find*(controls: seq[Control]; number: int): Option[Control] =
+  for control in controls:
+    if control.number == number: return some(control)
+  none(Control)
+
 func findAt*(controls: seq[Control]; x, y: int): Option[Control] =
   ## The control that a click at a place would count for.
   for control in controls:
     if control.covers(x, y): return some(control)
   none(Control)
+
+func findAmount*(controls: seq[Control]; x, y: int): Option[Amount] =
+  ## The amount at a place, which can also be on one of its two buttons.
+  for less in controls:
+    if less.amount.isNone or less.number != less.amount.get.less: continue
+    let more = controls.find(less.amount.get.more)
+    if more.isSome and x in less.x ..< more.get.x + more.get.width and
+        y in less.y ..< less.y + less.height:
+      return less.amount
+  none(Amount)
 
 func isAcross*(control, other: Control): bool =
   ## Does it reach from one side of the other to its other side, or further?

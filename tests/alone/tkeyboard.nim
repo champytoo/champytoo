@@ -2,7 +2,7 @@
 
 import std/[math, options, os, sequtils, unicode]
 import helpers/[invented_worlds, own_games, own_display, suites]
-import app/[controller, exchange, photos, player_input, steering, window_display]
+import app/[controller, exchange, navigation, photos, player_input, steering, window_display]
 import io/game_files
 import play/menus/start
 import sim/random
@@ -231,7 +231,7 @@ func turnAll(rolls: openArray[Roll]): seq[Turning] =
   result = @[]
   var wheel = Wheel()
   for roll in rolls:
-    let turning = wheel.turn(roll)
+    let turning = wheel.turn(roll).page
     if turning.isSome: result.add turning.get
 
 func flick(start: float; isUp = false): seq[Roll] =
@@ -266,22 +266,59 @@ suite "the wheel of the mouse":
     check use.follow(@[event], MouseState()).len == 1
     check not use.isController
 
-  test "changes the amount that the pointer is on, and turns the page anywhere else":
-    var controls = list.controls
-    for number in 11 .. 14:
-      controls.add Control(number: number, x: 40 * (number - 10), y: 0, width: 20, height: 20,
-                           counters: some([11, 12, 13, 14]))
-    controls[0].turnings = {toPreviousPage, toNextPage}
-    for (pointed, less, more) in [(11, 11, 12), (12, 11, 12), (13, 13, 14), (14, 13, 14),
-                                  (nameNumber, nextNumber, nextNumber)]:
-      let (x, y) = controls.find(pointed).get.middle
-      let screen = Screen(mouse: MouseState(x: x, y: y), page: ShownPage(controls: controls))
-      for (turning, number) in [(toPreviousPage, less), (toNextPage, more)]:
-        var controller = Controller()
-        let events = controller.turnWheel(screen, turning)
-        let pressed = events.filterIt(it.mouse.buttons != {})
-        check pressed.mapIt((it.mouse.x, it.mouse.y)) == [controls.find(number).get.middle]
-        check events[^1].mouse == screen.mouse
+  test "changes an amount with each notch, and with a trackpad by a little of all that it moves":
+    var wheel = Wheel()
+    check [roll(1, 1), roll(1, 1.01), roll(-1, 1.02), roll(-3, 1.03)].mapIt(wheel.turn(it).steps) ==
+      [1, 1, -1, -3]
+    for isUp in [false, true]:
+      let moved = flick(1, isUp)
+      wheel = Wheel()
+      let steps = moved.mapIt(wheel.turn(it).steps)
+      check steps.sum == int(moved.mapIt(it.notches).sum / 4) and steps.allIt(abs(it) <= 2)
+
+suite "what the wheel changes":
+  func turnedBy(steps: int): WheelTurn =
+    ## By that many notches at once.
+    WheelTurn(page: some(if steps < 0: toPreviousPage else: toNextPage), steps: steps)
+
+  func changeAt(controls: seq[Control]; x, y: int; turn: WheelTurn): Option[seq[MouseState]] =
+    ## The clicks, after which the pointer is where it was.
+    let mouse = MouseState(x: x, y: y)
+    let events = Screen(mouse: mouse, page: ShownPage(controls: controls)).changeHere(turn)
+    if events.isNone: return none(seq[MouseState])
+    doAssert events.get.len == 0 or events.get[^1].mouse == mouse
+    some(events.get.mapIt(it.mouse).filterIt(it.buttons != {}))
+
+  test "is the amount that the pointer is on, or one of its buttons: more when it turns up":
+    var controls: seq[Control] = @[]
+    for number in 1 .. 4: # two amounts side by side
+      controls.add Control(number: number, x: 40 * number, y: 100, width: 20, height: 20,
+                           amount: some(if number < 3: (1, 2) else: (3, 4)))
+    for (x, less) in [(45, 1), (70, 1), (95, 1), (125, 3), (150, 3), (175, 3)]:
+      for (steps, number) in [(1, less), (-1, less + 1), (3, less), (-2, less + 1)]:
+        let clicks = controls.changeAt(x, 110, turnedBy(steps))
+        let (middle, y) = controls.find(number).get.middle
+        check clicks.get == repeat(MouseState(x: middle, y: y, buttons: {leftButton}), abs(steps))
+      check controls.changeAt(x, 110, WheelTurn()).get.len == 0 # it has not moved far enough
+    for (x, y) in [(110, 110), (30, 110), (70, 90), (70, 121)]:
+      check controls.changeAt(x, y, turnedBy(1)).isNone
+
+  test "is a button with two ways, wherever the pointer is on it: back when it turns up":
+    let controls = @[Control(number: 5, x: 100, y: 40, width: 80, height: 20, hasTwoWays: true),
+                     Control(number: 6, x: 200, y: 40, width: 80, height: 20)]
+    for x in [105, 175]:
+      for (steps, half) in [(-1, 100 .. 139), (1, 140 .. 179)]:
+        let clicks = controls.changeAt(x, 45, turnedBy(steps)).get
+        check clicks.len == 1 and clicks[0].buttons == {leftButton}
+        check clicks[0].x in half and clicks[0].y in 40 .. 59
+      check controls.changeAt(x, 45, WheelTurn(steps: 1)).get.len == 0 # too little for a page
+    check controls.changeAt(205, 45, turnedBy(1)).isNone
+
+  test "is nothing while a button is held":
+    let controls = @[Control(number: 5, width: 80, height: 20, hasTwoWays: true)]
+    let screen = Screen(mouse: MouseState(x: 5, y: 5, buttons: {leftButton}),
+                        page: ShownPage(controls: controls))
+    check screen.changeHere(turnedBy(1)).get.len == 0
 
 # --- Going back ---
 # Where the Escape key leads, and B on a controller.

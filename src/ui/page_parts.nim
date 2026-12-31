@@ -254,6 +254,7 @@ func addStepper*(page: var Page; row, labelArea: Area; stepper: Stepper; amount:
   page.write(columns[2], amount)
   page.addStep(3, "+", more)
   page.addStep(4, "=", startAgain)
+  page.letChange((stepper.first + ord(less), stepper.first + ord(more)))
 
 func showAmount*(page: var Page; row: Area; stepper: Stepper; amount: string) =
   ## Write another amount where the old one is.

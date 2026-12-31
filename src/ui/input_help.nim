@@ -52,7 +52,7 @@ func listMouseRows(): seq[HelpRow] =
   @[(tr"Click a name", tr"See the page of a player or a team"),
     (tr"Hold - or +", tr"Go on counting"),
     (tr"Click a button with arrows", tr"Right half: the next one. Left half: the one before"),
-    (tr"Turn the wheel", tr"Turn pages and tabs, or change a limit"),
+    (tr"Turn the wheel", tr"Turn pages and tabs. On an amount: change it"),
     (tr"Click during a match", tr"Stop the match"),
     (tr"Drag a player on the pitch", tr"Give him another place"),
     (tr"Drag with the right button", tr"Show him where to run"),

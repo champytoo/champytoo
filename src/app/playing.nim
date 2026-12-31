@@ -66,12 +66,14 @@ proc perform(playing: var Playing; command: Command) =
 proc turnWheel(playing: var Playing; roll: Roll): seq[PlayerEvent] =
   ## What the wheel does. While the next page is on its way, it does not turn the old one again, as
   ## something else may be there by then.
-  let turning = playing.wheel.turn(roll)
+  let turn = playing.wheel.turn(roll)
+  let changed = playing.screen.changeHere(turn)
+  if changed.isSome: return changed.get
   let isLeft = playing.page.number == playing.leftPage.number and
     roll.at - playing.leftPage.at < turningTime
-  if turning.isNone or isLeft: return @[]
+  if turn.page.isNone or isLeft: return @[]
   playing.leftPage = (playing.page.number, roll.at)
-  playing.controller.turnWheel(playing.screen, turning.get)
+  playing.controller.turnPage(playing.screen, turn.page.get)
 
 proc act(playing: var Playing; events: seq[PlayerEvent]) =
   ## Do what the player asks. Most of what a controller asks for is done with mouse and keys.

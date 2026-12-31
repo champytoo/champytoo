@@ -88,6 +88,10 @@ type
     ## The wheel of the mouse has turned, or two fingers have moved over a trackpad.
     notches*: float ## of a wheel, away from the player if there are less than none
     at*: float ## in seconds since the program began
+  WheelTurn* = object
+    ## What the wheel means. It depends on the place of the pointer which of the two counts.
+    page*: Option[Turning] ## the page to turn to, if any
+    steps*: int ## by how many to change an amount, less than none if the wheel turns up
   PlayerEventKind* = enum
     mouseEvent, wheelEvent, touchEvent, keyEvent, commandBegun, commandEnded, stickMoved,
     gamepadRemoved, steeringPressed, steeringReleased,

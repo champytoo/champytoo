@@ -2,7 +2,7 @@
 
 import std/[deques, options, os, sequtils]
 import helpers/[invented_worlds, own_games, suites]
-import app/[clickables, controller, exchange, player_input]
+import app/[clickables, controller, exchange, navigation, player_input]
 import sim/[clubs, games, random]
 import sim/players/careers
 import sim/competitions/[standings, tables]
