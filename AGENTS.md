@@ -50,11 +50,17 @@ This is for documents, comments, commit messages and what you tell the user.
 - Avoid over-compressed, inanimate-subject syntax (such as "A button held while the page opens does not click there").
   Use "when", "if" or other more common ways of communicating such things.
 
+## Texts in the game
+
+- **Do not add or change a text that a player sees without the user's approval.** Show them the text before and after,
+  and wait for the answer.
+
 ## Documents
 
-- **Do not create or update any Markdown document without the user's approval,** with two exceptions: the list in
-  `docs/FIXES.md`, and the notes on a font in `docs/ASSETS.md` when you change that font. If another rule asks you to
-  update a document, tell the user what should change, and wait for the answer.
+- **Do not create or update any Markdown document without the user's approval,** with three exceptions: the list in
+  `docs/FIXES.md`, the notes on a font in `docs/ASSETS.md` when you change that font, and `CHANGES.md`. If another rule
+  asks you to update a document, tell the user what should change, and wait for the answer.
+- When a player will notice what you have changed, say so in one line under "Unreleased" in `CHANGES.md`.
 - Do not add ledgers, journals or status files.
 - All Markdown files are in `docs/`, except `README.md`, `CHANGES.md`, `LICENSE-EXCEPTION.md` and this one. What a human
   contributor needs too goes there, not here.
