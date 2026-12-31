@@ -286,6 +286,14 @@ suite "the crowd and the referee":
     check sounds[0 .. 3].mapIt(it.recording) ==
       [crowdNoise, cheerNoise, cheerNoise, shortWhistle].mapIt(recordings.noise(it))
 
+  test "say of the goals that only 97/98 tells apart what they say of any other":
+    let recordings = openRecordings(olderGame)
+    for number in [606, 607]:
+      check recordings.speechesOn([number], hasName = true) ==
+        recordings.speechesOn([goal], hasName = true)
+    check recordings.speechesOn([goal], hasName = true).len > 0
+    check recordings.speechesOn([430], hasName = true).len == 0 # Nobody has spoken about a mistake.
+
   test "can be played without a device that anybody hears":
     putEnv("SDL_AUDIO_DRIVER", "dummy")
     var speaker = Loudspeaker()

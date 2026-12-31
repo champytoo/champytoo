@@ -1,6 +1,7 @@
 ## The recordings of Championship Manager 2, for 95/96 or 96/97: spoken comments on a match, the
 ## names of teams, and what the crowd and the referee do. Version 97/98 came without them, but its
-## comments still have the same numbers. The folder of the player's copy is only ever read.
+## comments still have the same numbers, and a few new ones. The folder of the player's copy is only
+## ever read.
 ##
 ## `SND.LIS` says which recordings a comment has, each with a digit before it:
 ##
@@ -43,6 +44,9 @@ const
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
+  olderNumbers = {606: 600, 607: 600, 455: 405, 457: 405, 456: 407, 458: 407}.toTable
+    ## What 95/96 and 96/97 said instead of a comment that only 97/98 has: that it is a goal, that
+    ## somebody clears the ball, or that the goalkeeper smothers it.
   quietSpell* = -1 ## stands for a comment when nothing has happened for a while
   nameList = staticRead("../../assets/spoken_names.txt")
   extraList = staticRead("../../assets/extra_comments.txt")
@@ -155,7 +159,10 @@ func speechesOn*(recordings: Recordings; trail: openArray[int]; hasName: bool;
                  withExtras = false): seq[Speech] =
   ## What can be said for the last one of some comments. Without a recording of the name, only what
   ## does not need one.
-  result = recordings.speeches.getOrDefault(trail[^1])
+  let number = trail[^1]
+  result = recordings.speeches.getOrDefault(number)
+  if result.len == 0 and number in olderNumbers:
+    result = recordings.speeches.getOrDefault(olderNumbers[number])
   if withExtras:
     for extra in extras:
       if extra.fits(trail): result.add extra.speeches
