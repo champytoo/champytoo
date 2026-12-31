@@ -68,12 +68,12 @@ NOTICES[LARGER_HELVETICA], NOTICES[BOLD_LUCIDA] = NOTICES[HELVETICA], NOTICES[LU
 
 # Letters that are drawn anew, for each font. `docs/ASSETS.md` says what was wrong with those of its source.
 TINY_DRAWINGS = {'6': '''
-..##.
-.#..#
+.###.
+#...#
 #....
 #....
-#.##.
-##..#
+####.
+#...#
 #...#
 #...#
 .###.''', '9': '''
@@ -142,12 +142,12 @@ SMALL_DRAWINGS = {'u': '''
 #....
 #....
 #####''', '6': '''
-..##.
-.#..#
+.###.
+#...#
 #....
 #....
-#.##.
-##..#
+####.
+#...#
 #...#
 #...#
 #...#
@@ -405,7 +405,7 @@ LARGE_DRAWINGS = {'C': '''
 ....######.##''', 'O': '''
 ....#####....
 ..#########..
-.####...####.
+.###.....###.
 .##.......##.
 ##.........##
 ##.........##
@@ -414,12 +414,12 @@ LARGE_DRAWINGS = {'C': '''
 ##.........##
 ##.........##
 .##.......##.
-.####...####.
+.###.....###.
 ..#########..
 ....#####....''', 'Q': '''
 ....#####....
 ..#########..
-.####...####.
+.###.....###.
 .##.......##.
 ##.........##
 ##.........##
@@ -428,7 +428,7 @@ LARGE_DRAWINGS = {'C': '''
 ##.........##
 ##.....##..##
 .##....##.##.
-.####...####.
+.###....####.
 ..#########..
 ....#####.##.
 ..........##.''', 'r': '''
@@ -452,16 +452,26 @@ LARGE_DRAWINGS = {'C': '''
 ##...###.
 #########
 .####..##''', 'e': '''
-...###...
 ..#####..
+.#######.
 .##...##.
 ##.....##
 #########
 #########
 ##.......
 .##....##
-..######.
-...###...''', 'h': '''
+.#######.
+..#####..''', 'o': '''
+..#####..
+.#######.
+.##...##.
+##.....##
+##.....##
+##.....##
+##.....##
+.##...##.
+.#######.
+..#####..''', 'h': '''
 ##......
 ##......
 ##......
@@ -509,9 +519,9 @@ LARGE_DRAWINGS = {'C': '''
 ..####..
 .######.
 ##....##
-###.....
+##......
 .#####..
-...####.
+..#####.
 ......##
 ##....##
 .######.
@@ -682,10 +692,10 @@ LARGE_DRAWINGS = {'C': '''
 .########.
 ###....###
 ##......##
+##......##
 ###.......
-.#####....
-..######..
-....#####.
+.######...
+...######.
 .......###
 ##......##
 ##......##
@@ -770,7 +780,87 @@ LARGE_DRAWINGS = {'C': '''
 ##....##
 .##..##.
 .######.
-..####..'''}
+..####..''', 'b': '''
+##.......
+##.......
+##.......
+##.......
+##.####..
+########.
+###...##.
+##.....##
+##.....##
+##.....##
+##.....##
+###...##.
+########.
+##.####..''', 'p': '''
+##.####..
+########.
+###...##.
+##.....##
+##.....##
+##.....##
+##.....##
+###...##.
+########.
+##.####..
+##.......
+##.......
+##.......
+##.......''', 'd': '''
+.......##
+.......##
+.......##
+.......##
+..####.##
+.########
+.##...###
+##.....##
+##.....##
+##.....##
+##.....##
+.##...###
+.########
+..####.##''', 'q': '''
+..####.##
+.########
+.##...###
+##.....##
+##.....##
+##.....##
+##.....##
+.##...###
+.########
+..####.##
+.......##
+.......##
+.......##
+.......##''', 'g': '''
+..####.##
+.########
+.##...###
+##.....##
+##.....##
+##.....##
+##.....##
+.##...###
+.########
+..####.##
+.......##
+.##...##.
+.#######.
+..#####..''', 'c': '''
+..#####.
+.#######
+.##...##
+##......
+##......
+##......
+##......
+.##...##
+.#######
+..#####.'''}
 
 LARGER_DRAWINGS = {'r': '''
 ##..##
@@ -956,7 +1046,41 @@ LARGER_DRAWINGS = {'r': '''
 ##......##........
 ###....####....###
 .########.#######.
-..#####....####...'''}
+..#####....####...''', 'k': '''
+##........
+##........
+##........
+##........
+##........
+##.....###
+##....###.
+##...###..
+##..###...
+##.###....
+#####.....
+#####.....
+##.###....
+##..###...
+##...###..
+##....###.
+##.....###''', 'K': '''
+##........###
+##.......###.
+##......###..
+##.....###...
+##....###....
+##...###.....
+##..###......
+##.###.......
+#####........
+##.###.......
+##..###......
+##...###.....
+##....###....
+##.....###...
+##......###..
+##.......###.
+##........###'''}
 SUBTITLE_DRAWINGS = {'4': '''
 ........###..
 .......####..
@@ -1050,7 +1174,43 @@ SUBTITLE_DRAWINGS = {'4': '''
 ...###
 ...###
 ...###
-...###'''}
+...###''', 'k': '''
+###.........
+###.........
+###.........
+###.........
+###.........
+###.....###.
+###....###..
+###...###...
+###..###....
+###.###.....
+######......
+######......
+#######.....
+###.####....
+###..####...
+###...####..
+###....####.
+###.....####''', 'K': '''
+###.......###..
+###......###...
+###.....###....
+###....###.....
+###...###......
+###..###.......
+###.###........
+######.........
+######.........
+#######........
+###.####.......
+###..####......
+###...####.....
+###....####....
+###.....####...
+###......####..
+###.......####.
+###........####'''}
 TITLE_DRAWINGS = {'G': '''
 ......#########.
 ....############
@@ -1191,14 +1351,46 @@ TITLE_DRAWINGS = {'G': '''
 ..#####
 ..#####
 ..#####
-..#####'''}
+..#####''', 'k': '''
+#####.........
+#####.........
+#####.........
+#####.........
+#####.........
+#####....####.
+#####...####..
+#####..####...
+#####.####....
+#########.....
+########......
+########......
+#########.....
+##########....
+#####.#####...
+#####..#####..
+#####...#####.
+#####....#####''', 'K': '''
+#####......####.
+#####.....####..
+#####....####...
+#####...####....
+#####..####.....
+#####.####......
+#########.......
+########........
+########........
+#########.......
+##########......
+#####.#####.....
+#####..#####....
+#####...#####...
+#####....#####..
+#####.....#####.
+#####......#####'''}
 
 # Digits that are moved a pixel, as the gaps between them were uneven, also in the original.
 SUBTITLE_NUDGES = {'3': -1, '5': -1, '7': -1}
 TITLE_NUDGES = {'5': -1, '7': -1, '8': -1}
-
-# Where the curves of its other round letters lose a pixel at the top and the bottom, to look as light.
-LIGHTER = {'o': 'left right', 'c': 'left right', 'b': 'right', 'p': 'right', 'd': 'left', 'q': 'left', 'g': 'left'}
 
 # Letters that X.org's Helvetica has in another, smaller shape, and one with the same accent in the right place.
 MISSHAPEN = {'\u0160': '\u010c', '\u0161': '\u010d', '\u017d': '\u010c', '\u0178': '\u00c4'}
@@ -1308,22 +1500,6 @@ def widen_edges(font):
     return result
 
 
-def lighten(pixels, sides):
-    """Take the ends of the curves away, in the first and last two rows of a small letter without its stem."""
-    result, sides_of_all = set(pixels), across(pixels)
-    for row in (-10, -1):
-        curve = next(({(x, row) for x in range(start, start + length)} for length in (5, 4) for start in range(12)
-                      if {(x, row) for x in range(start, start + length)} <= pixels), set())
-        if curve:
-            left, right = across(curve)
-            result -= {(end, row) for side, end in (('left', left), ('right', right)) if side in sides}
-    for row in (-9, -2):
-        left, right = across({(x, y) for x, y in pixels if y == row})
-        result -= {(end, row) for side, end in (('left', left), ('right', right))
-                   if side in sides and end not in sides_of_all}  # That is the open end of a "c".
-    return result
-
-
 def round_corners(font, letters, steps=(6, 4, 3, 2, 1, 1, 0)):
     """Let round capitals get wider in these steps, from the top and from the bottom, also with accents."""
     result = dict(font)
@@ -1342,7 +1518,7 @@ def round_corners(font, letters, steps=(6, 4, 3, 2, 1, 1, 0)):
     return result
 
 
-def redraw(font, drawings, lighter=()):
+def redraw(font, drawings):
     """Put new shapes in the place of some letters, also below and above accents."""
     result, shapes = dict(font), {}
     for letter, drawing in drawings.items():
@@ -1351,8 +1527,6 @@ def redraw(font, drawings, lighter=()):
         top = min(y for _, y in old)
         shapes[letter] = {(start + x, top + y) for y, row in enumerate(rows) for x, dot in enumerate(row)
                           if dot == '#'}
-    for letter in lighter:
-        shapes[letter] = lighten(font[ord(letter)][1], lighter[letter])
     for number, (width, pixels) in font.items():
         plain = unicodedata.normalize('NFD', chr(number))[0]
         for shift in range(-3, 4) if plain in shapes else ():
@@ -1503,7 +1677,7 @@ def main():
             font = mend(give_room(font, 'y'), {'\u00ff': '\u00fc'}, '')
         write_both(name, font, WINE, widen_edges(draw(sources / LIBERATION, size)))
     letters = read_original(original, 4)
-    large = mend(redraw(read_bdf(TARGET / HELVETICA), LARGE_DRAWINGS, LIGHTER))
+    large = mend(redraw(read_bdf(TARGET / HELVETICA), LARGE_DRAWINGS))
     write_both('large', space(large, letters), HELVETICA,
                space(widen(draw(sources / LIBERATION, 19)), letters))
     larger = flatten(mend(read_bdf(TARGET / LARGER_HELVETICA)), height=17, small_height=14)
