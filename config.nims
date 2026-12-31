@@ -10,11 +10,15 @@ switch("mm", "atomicArc") # the game has several threads, which share a little
 # Fast, but with every check of ranges, indexes and overflow left in: a mistake must not go unseen.
 switch("define", "release")
 switch("define", "nimStackTraceOverride") # see `src/app/problems.nim`
-const joining = when defined(linux): "-flto=auto" else: "-flto=thin" # as GCC and Clang call it
+let isClangOnLinux = defined(linux) and getEnv("CC") == "clang" # or else it is GCC there
+let joining = if defined(linux) and not isClangOnLinux: "-flto=auto" else: "-flto=thin"
 switch("passC", joining) # one module's small routines within another: half the time
 switch("passL", joining)
-when defined(macosx): # it keeps what it worked out, as most is the same the next time
-  switch("passL", "-Wl,-cache_path_lto," & thisDir() & "/work/lto")
+# Clang can keep what it worked out, as most is the same the next time.
+if isClangOnLinux: # CC=clang sh tools/check.sh
+  switch("cc", "clang")
+  switch("passL", "-fuse-ld=lld -Wl,--thinlto-cache-dir=" & thisDir() & "/work/lto")
+elif defined(macosx): switch("passL", "-Wl,-cache_path_lto," & thisDir() & "/work/lto")
 when defined(android) or defined(windows): # else Nim ends the program before `src/app/crashes.nim`
   switch("define", "noSignalHandler")
 switch("passC", "-ffp-contract=off") # else a Mac rounds sums of products differently from a PC

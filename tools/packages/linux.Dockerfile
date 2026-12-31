@@ -33,7 +33,7 @@ FROM setup AS tests
 RUN useradd -m player && chown player . && chown -R player work
 USER player
 ENV SDL_VIDEO_DRIVER=dummy
-RUN sh tools/check.sh 3
+RUN sh tools/check.sh --free-tests "$(nproc)"
 
 FROM setup AS build
 ARG CHAMPYTOO_BUILD

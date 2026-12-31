@@ -4,11 +4,21 @@
 #
 # Minutes on a Mac are dear while the repository is private, and cost nothing when it is public. Until
 # then only Linux checks each push, and a Mac does when somebody starts this by hand.
+#
+# What was compiled before is kept, so that only what has changed is compiled again. That needs Clang:
+# with GCC the last step would take minutes each time. The packages for Linux are made with GCC, and
+# the workflow for releases tests them.
 name: Check without the original
 on:
   push:
     branches: [main]
+    paths: &paths # Nothing here looks at what is left out.
+      - "**"
+      - "!**.md"
+      - "docs/FIXES.md"
+      - "!assets/videos/**"
   pull_request:
+    paths: *paths
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,23 +26,41 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  linux:
-    runs-on: ubuntu-latest # which has SDL 3.4 since 26.04
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON((github.event.repository.private && github.event_name != 'workflow_dispatch')
+          && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libsdl3-dev pkg-config
+      - uses: actions/cache/restore@v6
+        with:
+          path: &compiled |
+            work/nim
+            work/packages
+            work/nimcache
+            work/lto
+            work/test_times.txt
+          # The newest one counts. Another compiler or another library begins anew.
+          key: &key compiled-${{ runner.os }}-${{ hashFiles('tools/setup.sh', 'config.nims') }}-${{ github.sha }}
+          restore-keys: compiled-${{ runner.os }}-${{ hashFiles('tools/setup.sh', 'config.nims') }}-
+      - name: The library for the window
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install sdl3 pkg-config
+          else # Ubuntu has SDL 3.4 since 26.04.
+            sudo apt-get update -q
+            sudo apt-get install -qy --no-install-recommends libsdl3-dev pkg-config
+          fi
       - run: sh tools/setup.sh
-      - run: sh tools/check.sh 3
+      - run: sh tools/check.sh "$(getconf _NPROCESSORS_ONLN)"
         env:
+          CC: clang
           SDL_VIDEO_DRIVER: dummy
-
-  mac:
-    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - run: brew install sdl3 pkg-config
-      - run: sh tools/setup.sh
-      - run: sh tools/check.sh 3
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() }} # also when a test has failed
+        with:
+          path: *compiled
+          key: *key

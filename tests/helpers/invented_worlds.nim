@@ -50,10 +50,20 @@ const
   usualLuck = Random(state: 1997)
   names = ["Ada Lovelace", "Charles Babbage", "Grace Hopper"]
 
+var created: seq[tuple[leagues: set[Country]; luck: Random; kept: set[Bug]; world: World]]
+
 proc newInventedWorld*(leagues = {england}; luck = usualLuck; kept: set[Bug] = {}): World =
-  ## A new game, before its first day.
-  create(NewWorld(leagues: leagues, random: luck, readOfficial: openOfficial(inventedFolder),
-                  kept: kept))
+  ## A new game, before its first day. Creating one takes half a second and copying it almost none,
+  ## so each is only created once.
+  result = World()
+  for known in created:
+    if (known.leagues, known.luck, known.kept) == (leagues, luck, kept):
+      result[] = known.world[]
+      return
+  let world = create(NewWorld(leagues: leagues, random: luck, kept: kept,
+                              readOfficial: openOfficial(inventedFolder)))
+  created.add (leagues, luck, kept, world)
+  result[] = world[]
 
 func clubsOf*(world: World; division: FamousCompetition): seq[ClubId] =
   ## The clubs of a league.
