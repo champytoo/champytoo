@@ -181,8 +181,11 @@ jobs:
 
   draft:
     needs: [version, linux, windows, windows-tests, macos, android, try]
-    # Android may have been skipped, but nothing may have failed.
-    if: ${{ github.ref_type == 'tag' && !failure() && !cancelled() }}
+    # Android may have been skipped, but nothing may have failed. A job that never got a computer
+    # counts as cancelled, and `cancelled()` only looks at the whole run.
+    if: >-
+      ${{ github.ref_type == 'tag' && !failure() && !cancelled()
+      && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
