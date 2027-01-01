@@ -11,8 +11,8 @@ import sim/players/careers
 import sim/matches/matches
 import sim/teams/[availability, lineups, squads]
 import sim/transfers/[deals, transfers]
-import ui/[controls, display, game_options, lettering, list_pages, menus, messages, page,
-           page_parts, player, squad]
+import ui/[colors, controls, display, draw_commands, game_options, lettering, list_pages, menus,
+           messages, page, page_parts, player, squad]
 import world/creation
 import ui/managers as manager_pages
 from sim/transfers/transfers as moves import nil
@@ -402,6 +402,22 @@ suite "a page about something that is being done":
       display.show(newPage(display.lettering))
       display.finish
     check script.time == noticeableTime
+
+  test "has a bar that grows, but is not seen if the work is done at once":
+    let (exchange, script) = (newExchange(), newScript())
+    let display = newBusyDisplay(exchange, script)
+    proc widthOfBar(tell: proc (part: float) {.gcsafe.}; part: float): int =
+      tell(part)
+      exchange.takeDrawings.filterIt(it.kind == fillCommand and it.color == uint8(darkGray))
+        .mapIt(it.box.width).foldl(max(a, b), 0)
+    let tell = display.watchProgress(Message(text: "Copying", isLine: true))
+    let widths = [0.0, 0.25, 0.5, 1.0].mapIt(tell.widthOfBar(it))
+    check widths[0] == 1
+    for i in 1 .. 2: check abs(widths[i + 1] - 2 * widths[i]) < 2
+    let patient = display.watchProgress(Message(text: "Copying", isLine: true),
+                                        patience = initDuration(hours = 1))
+    patient(0.5)
+    check exchange.takeDrawings.len == 0
 
   test "comes for all that is done for a new game, but not where nothing has to be done":
     let folder = newFolder()

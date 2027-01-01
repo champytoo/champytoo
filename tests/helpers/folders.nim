@@ -119,6 +119,14 @@ proc isoFolder*(folder, iso, inner: string; hasLongNames = false) =
   writeFile(iso, ('\0'.repeat(16 * sectorSize) & volumes & pad("\xFFCD001"))
     .alignLeft(firstList * sectorSize, '\0') & lists & data)
 
+func withWholeSectors*(iso: string; mode = '\1'): string =
+  ## The same CD with all bytes of its sectors, as in an IMG file. There are two kinds of sectors.
+  const wholeSize = 2352
+  let head = '\0' & '\xFF'.repeat(10) & "\0\0\2\0" & mode & (if mode == '\2': "-subhead" else: "")
+  result = newStringOfCap(iso.len div sectorSize * wholeSize)
+  for start in countup(0, iso.high, sectorSize):
+    result.add (head & iso[start ..< start + sectorSize]).alignLeft(wholeSize, '\xEE')
+
 type Access* = enum
   reading, writing
 

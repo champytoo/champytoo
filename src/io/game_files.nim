@@ -28,12 +28,14 @@ func findPath*(files: GameFiles; name: string): Option[string] =
   let name = name.toLowerAscii
   if name in files.paths: some(files.paths[name]) else: none(string)
 
+proc readIfPossible*(path: string): string =
+  ## What is in a file that the program can do without: nothing if it cannot be read.
+  try: path.readAny except IOError: ""
+
 proc readIfPossible*(files: GameFiles; name: string): string =
-  ## What is in a file that the program can do without: nothing if it is not there, or if it cannot
-  ## be read.
+  ## The same with one that may not be there.
   let path = files.findPath(name)
-  try: (if path.isSome: path.get.readAny else: "")
-  except IOError: ""
+  if path.isSome: path.get.readIfPossible else: ""
 
 # --- Official files ---
 # The files that the game comes with, wherever they are and in whatever letters their names are.
@@ -131,9 +133,10 @@ proc listFolders*(folder: string): seq[string] =
   result.sort(cmpIgnoreCase)
 
 proc listArchives*(folder: string): seq[string] =
-  ## The same for the ZIP files and ISO files in a folder.
-  for (path, _) in folder.walkFolder:
-    if path.findKind.isSome and not path.extractFilename.startsWith('.'): result.add path
+  ## The same for the archives in a folder. In a ZIP file these are only CDs that stay closed there.
+  for (path, isFolder) in folder.walkFolder:
+    if not isFolder and path.findKind.isSome and not path.extractFilename.startsWith('.'):
+      result.add path
   result.sort(cmpIgnoreCase)
 
 proc listDrives*(): seq[string] =

@@ -169,7 +169,7 @@ func describe(task: DataImport): Finds =
       trCount(count, "There is no file {files} here.", "There are no files {files} here.",
               files = files)
     elif result.rows.len > 0: tr"Everything here has already been imported."
-    else: tr"Look for a folder, ZIP file or ISO file with a database, photos or sounds of CM2."
+    else: tr"Look for a folder, ZIP, ISO or IMG file with a database, photos or sounds of CM2."
 
 proc look(task: DataImport; folder: string): Finds =
   ## See what there is in a folder, and what of it is new.
@@ -240,15 +240,17 @@ proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option
   ## Raises an `IOError` or an `OSError` if that is not possible.
   let library = task.shelf.store.library
   for kind in kinds:
-    task.display.showBusy(Message(heading: title(), isLine: true,
+    let tell = task.display.watchProgress(Message(heading: title(), isLine: true,
       text: tr("Copying {files}", files = kind.trName)), noticeableTime)
     let source = task.found[kind]
+    tell(0)
     case kind
     of databaseData:
       library.keep(name, database.get.draft, database.get.files, database.get.season)
-    of photoData: library.bringPhotos(name, source)
+    of photoData: library.bringPhotos(name, source, tell)
     of commentData: library.bringComments(source)
-    of soundData: library.bringSounds(source)
+    of soundData: library.bringSounds(source, tell)
+    tell(1)
 
 proc use(task: DataImport; kinds: set[DataKind]; name, photosBefore: string) =
   ## Whoever has looked for sounds wants to hear them. The photos from the folder that was used
@@ -317,7 +319,8 @@ proc importData*(display: Display; shelf: GameShelf) =
   let task = DataImport(display: display, shelf: shelf)
   discard display.search(FolderSearch(title: title(), start: getHomeDir(),
     noteHead: tr("Details", context = "the head of a column"),
-    target: shelf.store.library.ownFolder, action: tr"Import",
+    target: shelf.store.library.ownFolder, workFolder: shelf.store.library.ownFolder,
+    action: tr"Import",
     prompt: tr"Please enter full path name of directory",
     look: proc (folder: string): Finds = task.look(folder),
     take: proc (folder: string; row: int): bool = task.bring))

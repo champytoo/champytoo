@@ -1,32 +1,49 @@
-## ZIP files, and ISO files with what is on a CD. The program can look into them as if they were
-## folders, and only ever reads them. A path can lead into one: `games/cm2.zip/CM2/TMDATA.DB1`.
+## ZIP files, and files with what is on a CD. The program can look into them as if they were
+## folders, and only ever reads them. A path can lead into one: `games/cm2.zip/CM2/TMDATA.DB1`. If
+## there is a CD in a ZIP file, the path goes on into that: `games/cm2.zip/cm2.iso/TMDATA.DB1`.
 ##
 ## The library zippy unpacks the files of a ZIP file. It could also read the list of them, but then
 ## it has no limit for what it unpacks, and does not say how large a file is.
 
-import std/[options, os, sequtils, sets, strutils, tables, times, unicode]
-import zippy/crc
+import std/[options, os, sequtils, sets, strutils, tables, tempfiles, times, unicode]
+from std/memfiles import close
+import zippy/[common, crc]
 import bytes, sealed_files
 
 type
+  TellProgress* = proc (part: float) {.gcsafe.}
+    ## Is called again and again while something takes its time, with how much of it is done: from 0
+    ## to 1.
   ArchiveKind* = enum
-    zipArchive, isoArchive
+    zipArchive, isoArchive, imgArchive
+  Cd = ref object
+    ## All sectors of a CD.
+    file: File
+    path: string ## of the file if it is only there until nobody looks into the archive any more
+    sectorSize, headSize: int ## Some copies have more of each sector than its data.
   InnerFile = object
-    start: int ## where it begins, in a ZIP file with a head of its own
+    start: int ## where it begins, in a ZIP file with a head of its own; for a CD its first sector
     size, packedSize: int
     isPacked: bool ## Some are only stored.
-    checksum: uint32 ## An ISO file has none.
+    checksum: uint32 ## A CD has none.
+    cd: Cd ## the one in a ZIP file that it is on, or nil
   Archive = ref object
     path: string
     kind: ArchiveKind
     changed: Time
+    cds: seq[Cd] ## that were packed in it
     files: Table[string, InnerFile] ## by their paths in it
     folders: Table[string, OrderedTable[string, bool]]
       ## The names in each folder, and whether they are folders too. The outermost one is "".
 
-const endings: array[ArchiveKind, string] = [".zip", ".iso"]
+const
+  endings: array[ArchiveKind, string] = [".zip", ".iso", ".img"]
+  cdKinds = {isoArchive, imgArchive}
 
-var lastOpened {.threadvar.}: Archive ## so that its list is not read again for each file
+var
+  lastOpened {.threadvar.}: Archive ## so that its list is not read again for each file
+  cdFolder {.threadvar.}: string ## for CDs from ZIP files; "" for that of the system
+  tellUnpacked {.threadvar.}: TellProgress ## none if nobody wants to know
 
 proc fail(path: string) {.noreturn.} =
   raise newException(IOError, "this archive cannot be read: " & path)
@@ -49,7 +66,8 @@ proc add(archive: Archive; name: string; file: InnerFile) =
   var folder = ""
   for i, part in parts:
     let isFolder = i < parts.high or name.endsWith('/')
-    discard archive.folders.mgetOrPut(folder).hasKeyOrPut(part, isFolder)
+    let known = addr archive.folders.mgetOrPut(folder)
+    if isFolder or part notin known[]: known[][part] = isFolder
     folder = if folder == "": part else: folder & "/" & part
   if not name.endsWith('/'): archive.files[folder] = file
 
@@ -64,6 +82,7 @@ const
   largeFacts = 1'u16 ## the kind of facts about a file that has the numbers without room elsewhere
   noRoom = int(high(uint32)) ## A number that says so stands elsewhere, with twice the width.
   (needsPassword, stored, deflated) = (1'u16, 0'u16, 8'u16)
+  mostUnpacked = 1 shl 28 ## bytes of a file
 
 proc takeLargeFacts(file: var InnerFile; more: string) =
   ## Some programs write all numbers in the way that is meant for very large files.
@@ -122,20 +141,96 @@ proc readZip(archive: Archive; file: File) =
   var list = Cursor(data: file.readPart(start, size))
   for _ in 1 .. count: archive.takeFile(list)
 
-proc unzip(file: File; packed: InnerFile): string =
-  ## One of the files. Raises an `IOError` or a `StoredError` if it is damaged.
+proc findStart(file: File; packed: InnerFile): int =
+  ## Where the data of a file begin. Raises an `IOError` or a `StoredError` if they are not there.
   var head = Cursor(data: file.readPart(packed.start, headSize))
   if head.takeBytes(fileMark.len) != fileMark:
     raise newException(StoredError, "no file begins here")
   discard head.takeBytes(22) # what the list says too
   let (nameSize, moreSize) = (int(head.takeNumber(uint16)), int(head.takeNumber(uint16)))
-  result = file.readPart(packed.start + headSize + nameSize + moreSize, packed.packedSize)
-  if packed.isPacked: result = result.unpack(start = 0)
-  if result.crc32 != packed.checksum: raise newException(StoredError, "it has changed")
+  result = packed.start + headSize + nameSize + moreSize
+  if packed.packedSize > file.getFileSize - result:
+    raise newException(IOError, "the file ends too soon")
 
-# --- ISO files ---
-# What is on a CD, sector by sector. Each folder has a list of what is in it. Many CDs have all
-# these lists twice: with short names in capitals, and with long ones, whose letters have two bytes.
+func check(packed: InnerFile; checksum: uint32) =
+  if checksum != packed.checksum: raise newException(StoredError, "it has changed")
+
+proc unzip(file: File; packed: InnerFile): string =
+  ## One of the files. Raises an `IOError` or a `StoredError` if it is damaged.
+  result = file.readPart(file.findStart(packed), packed.packedSize)
+  if packed.isPacked: result = result.unpack(start = 0, size = min(packed.size, mostUnpacked))
+  packed.check(result.crc32)
+
+# --- CDs in ZIP files ---
+# Not every device has room in its memory for all of a CD. So it is unpacked to a file, one part
+# after the other. The library can only unpack to a text, and makes that longer when it is full. For
+# this its routine becomes a part of this module, where it finds a `setLen` that writes the text to
+# the file instead. Only the end of it stays, as what follows can repeat some of that.
+
+const
+  mostOnCds = 1 shl 30 ## bytes, for all CDs in a ZIP file
+  farthest = 1 shl 15 ## bytes back that something can be repeated from
+  mostAdded = 1 shl 16 ## before the routine asks for room again
+  textSize = 1 shl 20
+
+var unpacking {.threadvar.}: tuple[target: File; size, room: int]
+  ## The file, how large it is going to be, and how much of that is still to come.
+
+proc writeOut(text: string; size: int) =
+  ## The first part of a text.
+  unpacking.room -= size
+  if unpacking.room < 0: raise newException(ZippyError, "more is packed in it than it says")
+  if unpacking.target.writeChars(text, 0, size) != size: raise newException(IOError, "no room")
+  if tellUnpacked != nil: tellUnpacked(1 - unpacking.room / unpacking.size)
+
+proc keepEnd(text: var string; filled: int): int =
+  ## Write out what is in the text, but for its end, which goes to the beginning. Returns how much
+  ## is in the text now.
+  if filled <= farthest: return filled
+  text.writeOut(filled - farthest)
+  moveMem(addr text[0], addr text[filled - farthest], farthest)
+  farthest
+
+template setLen(text: var string; length: int) {.dirty.} =
+  ## `op` is what the routine calls the place of the next byte.
+  if length == op: system.setLen(text, length) # All is unpacked.
+  elif op + mostAdded > text.len: op = text.keepEnd(op)
+
+include zippy/inflate
+
+proc unpackTo(target: File; data: pointer; packed: InnerFile) =
+  ## Write one of the files to the disk. Raises an `IOError` or a `StoredError` if it is damaged, or
+  ## if the disk is full.
+  if not packed.isPacked:
+    if target.writeBuffer(data, packed.size) != packed.size: raise newException(IOError, "no room")
+    return
+  unpacking = (target, packed.size, packed.size)
+  var text = newString(textSize)
+  try:
+    text.inflate(cast[ptr UncheckedArray[uint8]](data), packed.packedSize, pos = 0)
+    text.writeOut(text.len)
+  except ZippyError as error: raise newException(StoredError, error.msg)
+
+proc unzipTo(target: File; path, archive: string; packed: InnerFile) =
+  ## The same with a file of an archive, to a file with this path. The system reads only as much of
+  ## both as is needed at a time.
+  let file = open(archive)
+  defer: file.close
+  let start = file.findStart(packed)
+  var data = memfiles.open(archive)
+  defer: data.close
+  target.unpackTo(cast[pointer](cast[int](data.mem) + start), packed)
+  target.flushFile
+  var unpacked = memfiles.open(path)
+  defer: unpacked.close
+  packed.check(crc32(unpacked.mem, unpacked.size))
+
+# --- CDs ---
+# What is on a CD, sector by sector. An ISO file has only the data of each sector. An IMG file
+# usually has all of its bytes, also those with which a drive finds the sector and mends errors.
+#
+# Each folder has a list of what is in it. Many CDs have all these lists twice: with short names in
+# capitals, and with long ones, whose letters have two bytes.
 
 type Listing = object
   ## Where the list of a folder is.
@@ -143,7 +238,11 @@ type Listing = object
   sector, size: int
 
 const
-  sectorSize = 2048
+  dataSize = 2048 ## of a sector
+  wholeSize = 2352 ## of a sector with all of its bytes
+  sectorMark = '\0' & '\xFF'.repeat(10) & '\0' ## at the beginning of such a sector
+  modeAt = sectorMark.len + 3 ## where it says what kind it is, right in front of the data
+  secondModeSize = 8 ## what sectors of the second kind have there too
   firstVolume = 16 ## the sector that says where the outermost folder is
   mostVolumes = 16
   (volumeMark, volumeEnd) = ("CD001", '\xFF')
@@ -154,6 +253,23 @@ const
   folderFlag = 2'u8
   (itself, above) = ("\0", "\1") ## the names of the first two lines of each list
   mostListed = 1 shl 24 ## bytes for the list of a folder, far more than any CD needs
+
+proc openCd(file: File): Cd =
+  result = Cd(file: file, sectorSize: dataSize)
+  let head = file.readPart(0, modeAt + 1)
+  if not head.startsWith(sectorMark): return
+  result.sectorSize = wholeSize
+  result.headSize = head.len + (if head[modeAt] == '\2': secondModeSize else: 0)
+
+proc readData(cd: Cd; sector, size: int): string =
+  ## The data from a sector on. Raises an `IOError` if the CD has no such part.
+  if cd.sectorSize == dataSize: return cd.file.readPart(sector * dataSize, size)
+  let count = (size + dataSize - 1) div dataSize
+  let sectors = cd.file.readPart(sector * cd.sectorSize, count * cd.sectorSize)
+  result = newStringOfCap(size)
+  for i in 0 ..< count:
+    let start = i * cd.sectorSize + cd.headSize
+    result.add sectors[start ..< start + min(dataSize, size - result.len)]
 
 func nameLong(bytes: string): string =
   ## A name whose letters have two bytes, the higher one first.
@@ -174,12 +290,12 @@ func readName(line: string; isLong: bool): string =
   result = (if isLong: bytes.nameLong else: bytes).split(';')[0]
   result.removeSuffix('.')
 
-proc findOutermost(file: File): tuple[listing: Listing; isLong: bool] =
+proc findOutermost(cd: Cd): tuple[listing: Listing; isLong: bool] =
   ## The outermost folder, with long names if the CD has them.
   result = (Listing(), false)
   var isFound = false
   for sector in firstVolume ..< firstVolume + mostVolumes:
-    let volume = file.readPart(sector * sectorSize, sectorSize)
+    let volume = cd.readData(sector, dataSize)
     if volume[1 .. volumeMark.len] != volumeMark or volume[0] == volumeEnd: break
     let isLong = volume[0] == longNames and volume[longNameAt ..< longNameAt + 3] in longNameMarks
     if volume[0] == shortNames or isLong:
@@ -188,18 +304,20 @@ proc findOutermost(file: File): tuple[listing: Listing; isLong: bool] =
     if isLong: break
   if not isFound: raise newException(StoredError, "nothing says where its files are")
 
-proc readIso(archive: Archive; file: File) =
-  let (outermost, isLong) = file.findOutermost
+proc listFiles(cd: Cd): seq[tuple[path: string; file: InnerFile]] =
+  ## All that is on a CD. The paths of folders have a `/` at their end.
+  result = @[]
+  let (outermost, isLong) = cd.findOutermost
   var (waiting, seen) = (@[outermost], [outermost.sector].toHashSet)
   while waiting.len > 0:
     let folder = waiting.pop
     if folder.size > mostListed: raise newException(StoredError, "a folder is too large")
-    let list = file.readPart(folder.sector * sectorSize, folder.size)
+    let list = cd.readData(folder.sector, folder.size)
     var at = 0
     while at < list.len:
       let size = ord(list[at])
       if size == 0: # The next line had no room in this sector.
-        at = (at div sectorSize + 1) * sectorSize
+        at = (at div dataSize + 1) * dataSize
         continue
       if size <= nameAt or at + size > list.len:
         raise newException(StoredError, "a line is cut off")
@@ -209,18 +327,65 @@ proc readIso(archive: Archive; file: File) =
       if name == "": continue
       let found = line.readListing(folder.path & name)
       if (uint8(line[flagsAt]) and folderFlag) == 0:
-        archive.add(found.path, InnerFile(start: found.sector * sectorSize, size: found.size))
+        result.add (found.path, InnerFile(start: found.sector, size: found.size))
       elif not seen.containsOrIncl(found.sector):
-        archive.add(found.path & "/", InnerFile())
+        result.add (found.path & "/", InnerFile())
         waiting.add Listing(path: found.path & "/", sector: found.sector, size: found.size)
 
-# --- Both of them ---
+# --- All of them ---
 
-proc findKind*(path: string): Option[ArchiveKind] =
-  ## None if it is no such file. Some folders are called so too.
+func kindByName(path: string): Option[ArchiveKind] =
   result = none(ArchiveKind)
   for kind, ending in endings:
-    if path.toLowerAscii.endsWith(ending) and fileExists(path): return some(kind)
+    if path.toLowerAscii.endsWith(ending): return some(kind)
+
+func isCd(path: string): bool = path.kindByName.get(zipArchive) in cdKinds
+
+proc openUnpacked(archive: Archive; packed: InnerFile): Cd =
+  ## A CD in a ZIP file. Other systems than Windows can delete a file that is still open, and then
+  ## it is gone as soon as the program ends, whatever happens.
+  if cdFolder != "": createDir(cdFolder)
+  let (file, path) = createTempFile("cd_", ".unpacked", cdFolder)
+  result = nil
+  try:
+    file.unzipTo(path, archive.path, packed)
+    result = file.openCd
+    result.path = path
+  except IOError, OSError, StoredError:
+    file.close
+    raise
+  finally: discard tryRemoveFile(path)
+
+proc openCds(archive: Archive) =
+  ## Turn each CD in a ZIP file into a folder with its name. It stays a file if it cannot be read,
+  ## or if there is no room for it.
+  var room = mostOnCds
+  for path in toSeq(archive.files.keys).filterIt(it.isCd):
+    let packed = archive.files[path]
+    if packed.size > room: continue
+    try:
+      let cd = archive.openUnpacked(packed)
+      room -= packed.size
+      archive.cds.add cd
+      for (inner, found) in cd.listFiles:
+        var found = found
+        found.cd = cd
+        archive.add(path & "/" & inner, found)
+      archive.files.del path
+    except IOError, OSError, StoredError: discard
+
+proc forgetArchive*() =
+  ## Do this when nobody looks into archives any more, as a whole CD may have been unpacked.
+  if lastOpened == nil: return
+  for cd in lastOpened.cds:
+    cd.file.close
+    discard tryRemoveFile(cd.path)
+  lastOpened = nil
+
+proc unpackCdsIn*(folder: string; tell: TellProgress) =
+  ## Where CDs from ZIP files are to be for so long. They can be larger than what fits into the
+  ## folder that the system has for such things.
+  (cdFolder, tellUnpacked) = (folder, tell)
 
 proc openArchive(path: string): Archive =
   ## Raises an `IOError` if it cannot be read, or has files that need a password.
@@ -229,30 +394,32 @@ proc openArchive(path: string): Archive =
     let changed = path.getLastModificationTime
     if lastOpened != nil and (lastOpened.path, lastOpened.changed) == (path, changed):
       return lastOpened
-    result = Archive(path: path, kind: path.findKind.get(zipArchive), changed: changed)
+    forgetArchive()
+    result = Archive(path: path, kind: path.kindByName.get(zipArchive), changed: changed)
     let file = open(path)
     defer: file.close
     case result.kind
-    of zipArchive: result.readZip(file)
-    of isoArchive: result.readIso(file)
+    of zipArchive:
+      result.readZip(file)
+      result.openCds
+    of cdKinds:
+      for (inner, found) in file.openCd.listFiles: result.add(inner, found)
     lastOpened = result
   except OSError, StoredError: path.fail
-
-proc forgetArchive*() = lastOpened = nil
-  ## A thread does this at its end, as nobody does it for it.
 
 proc read(archive: Archive; name: string): string =
   ## A file in it. Raises an `IOError` if it is not there, or damaged.
   result = ""
   if name notin archive.files: archive.path.fail
   let inner = archive.files[name]
+  if inner.cd != nil: return inner.cd.readData(inner.start, inner.size)
   let file = open(archive.path)
   defer: file.close
   case archive.kind
   of zipArchive:
     try: result = file.unzip(inner)
     except StoredError: archive.path.fail
-  of isoArchive: result = file.readPart(inner.start, inner.size)
+  of cdKinds: result = file.openCd.readData(inner.start, inner.size)
 
 # --- Folders and files anywhere ---
 # On the disk, or in an archive.
@@ -266,7 +433,7 @@ proc findPlace(path: string): Place =
   let lower = path.toLowerAscii
   if not endings.anyIt(it in lower): return
   for archive in path.parentDirs:
-    if archive.findKind.isSome:
+    if archive.kindByName.isSome and fileExists(archive): # Some folders are called so too.
       return (archive, path[archive.len .. ^1].replace('\\', '/').strip(chars = {'/'}))
 
 proc openIfPossible(archive: string): Archive =
@@ -291,11 +458,17 @@ proc mayLookInto*(folder: string): bool =
   ## Does the system let the program see what is in a folder, or can the archive be read?
   let place = folder.findPlace
   try:
-    if place.archive != "": discard place.archive.openArchive
-    else:
-      for _ in walkDir(folder, checkDir = true): break
+    if place.archive != "":
+      let archive = place.archive.openArchive
+      return place.inner == "" or place.inner in archive.folders
+    for _ in walkDir(folder, checkDir = true): break
     true
   except IOError, OSError: false
+
+proc findKind*(path: string): Option[ArchiveKind] =
+  ## What kind of archive it is, also for a CD in a ZIP file. None if it is something else.
+  let (archive, inner) = path.findPlace
+  if archive != "" and (inner == "" or inner.isCd): path.kindByName else: none(ArchiveKind)
 
 proc readAny*(path: string): string =
   ## What is in a file. Raises an `IOError` if it cannot be read.

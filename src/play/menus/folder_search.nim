@@ -1,6 +1,6 @@
 ## Let the player go through folders, for what the program can use and for saves of the original.
 
-import std/[options, os, sequtils]
+import std/[options, os, sequtils, times]
 import ../../io/[game_files, texts]
 import ../../original_saves/[original_folder, stored_games]
 import ../../ui/[display, languages, menus, wording]
@@ -22,6 +22,7 @@ type
     prompt*: string ## to type another one
     noteHead*: string ## above the second column of the list
     target*: string ## where files are copied to, if the player is to know that
+    workFolder*: string ## for what has to be unpacked meanwhile
     action*: string ## what a button does with all that is in the folder, if there is one
     look*: proc (folder: string): Finds {.gcsafe.}
     take*: proc (folder: string; row: int): bool {.gcsafe.}
@@ -48,13 +49,15 @@ proc listWays(folder: string): seq[Way] =
     for drive in listDrives():
       if drive != folder:
         result.add (drive, PickRow(name: tr("Drive {letter}", letter = drive[0])))
-  for inner in folder.listFolders:
-    result.add (inner, PickRow(name: inner.extractFilename.readable, note: tr"Folder"))
-  for archive in folder.listArchives:
-    let note = case archive.findKind.get
-      of zipArchive: tr"ZIP file"
-      of isoArchive: tr"ISO file"
-    result.add (archive, PickRow(name: archive.extractFilename.readable, note: note))
+  for inner in folder.listFolders & folder.listArchives:
+    let kind = inner.findKind
+    let note = if kind.isNone: tr"Folder"
+               else:
+                 case kind.get
+                 of zipArchive: tr"ZIP file"
+                 of isoArchive: tr"ISO file"
+                 of imgArchive: tr"IMG file"
+    result.add (inner, PickRow(name: inner.extractFilename.readable, note: note))
 
 proc askForAccess(display: Display; title: string) =
   ## Say that the program cannot see any files, and show where the player can change that.
@@ -71,14 +74,30 @@ proc lookInto(search: FolderSearch; folder: string): Finds =
   if folder.mayLookInto: return
   let kind = folder.findKind
   if kind.isSome:
-    result.advice = case kind.get
-      of zipArchive: tr"This ZIP file cannot be opened. It may be damaged or need a password."
-      of isoArchive: tr"This ISO file cannot be opened. It may be damaged."
+    result.advice =
+      if not fileExists(folder):
+        tr"This CD cannot be opened inside a ZIP file. Unpack the ZIP file and try again."
+      else:
+        case kind.get
+        of zipArchive: tr"This ZIP file cannot be opened. It may be damaged or need a password."
+        of isoArchive: tr"This ISO file cannot be opened. It may be damaged."
+        of imgArchive: tr"This IMG file cannot be opened. It may be damaged."
     return
   result.advice = tr"ChampyToo is not allowed to open this folder."
   if defined(macosx):
     result.rows.add PickRow(isFixed: true,
       name: tr"Allow it in System Settings, Privacy & Security, Files and Folders.")
+
+proc watchUnpacking(display: Display; title: string): TellProgress =
+  ## Show how much of a CD is unpacked, if that is not done at once. Each one begins anew.
+  const patience = initDuration(milliseconds = 200)
+  var tell: TellProgress = nil
+  result = proc (part: float) =
+    if tell == nil:
+      tell = display.watchProgress(Message(heading: title, isLine: true,
+                                           text: tr"Opening the ZIP file"), patience = patience)
+    tell(part)
+    if part == 1: tell = nil
 
 proc search*(display: Display; search: FolderSearch): bool =
   ## Let the player go from folder to folder. False if they leave without a find.
@@ -86,6 +105,8 @@ proc search*(display: Display; search: FolderSearch): bool =
     display.askForAccess(search.title)
     return false
   var folder = search.start.normalizedPath
+  unpackCdsIn(search.workFolder, display.watchUnpacking(search.title))
+  defer: forgetArchive()
   result = false
   while not result:
     let (finds, ways) = (search.lookInto(folder), folder.listWays)
@@ -152,6 +173,7 @@ proc importGame*(display: Display; shelf: GameShelf): bool =
   ## True if there is a game now to go on with.
   var games: seq[OriginalGame] ## in the folder whose page is shown
   display.search(FolderSearch(title: title(), start: getHomeDir(),
+    workFolder: shelf.store.library.ownFolder,
     noteHead: tr("Details", context = "the head of a column"),
     prompt: tr"Please enter the folder with your saved game. ~ is your home folder",
     look: proc (folder: string): Finds =

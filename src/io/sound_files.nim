@@ -179,40 +179,59 @@ proc read*(recordings: Recordings; speech: Speech; team: string): string =
 # --- Copies ---
 # The recordings in the program's own folder. Several threads pack the voices: there are thousands.
 
-const packers = 4
+const
+  packers = 4
+  voicesAtOnce = 16 ## for each of them: about three megabytes
 
-type Packing = object
-  ## The work of one thread.
-  source, target: string
-  files: seq[string]
-  isDone: bool
+type
+  Packing = object
+    ## The work of one thread.
+    voices: seq[tuple[target, recording: string]]
+    isDone: bool
+  Packings = array[packers, Packing]
 
 proc pack(packing: ptr Packing) {.thread.} =
   try:
-    let files = openGameFiles(packing.source)
-    for file in packing.files:
-      writeFile(packing.target / file.toPacked, files.readIfPossible(file).toOgg(speechRate))
+    for voice in packing.voices: writeFile(voice.target, voice.recording.toOgg(speechRate))
     packing.isDone = true
   except CatchableError: discard # whoever waits for it sees that
-  forgetArchive()
 
-proc packVoices(source, target: string) =
+type Voice = tuple[path, target: string] ## where a recording is, and where it goes
+
+proc listVoices(source, target: string): seq[Voice] =
+  result = @[]
+  for name in [commentFolder, teamFolder]:
+    let files = source.openInner(name)
+    for file in files.findNames("", ending):
+      result.add (files.findPath(file).get, target / name / file.toPacked)
+
+proc readVoices(voices: openArray[Voice]): Packings =
+  ## What each thread has to do for these. The threads do not read them themselves, as each would
+  ## have to open an archive anew. One that cannot be read is empty.
+  result = default(Packings)
+  for i, voice in voices:
+    result[i mod packers].voices.add (voice.target, voice.path.readIfPossible)
+
+proc packVoices(voices: seq[Voice]; tell: TellProgress) =
   ## Raises an `IOError` if that is not possible.
-  if source == "": return
-  createDir(target)
-  var packings: array[packers, Packing]
-  for packing in packings.mitems: (packing.source, packing.target) = (source, target)
-  for i, file in openGameFiles(source).findNames("", ending): packings[i mod packers].files.add file
-  var threads: array[packers, Thread[ptr Packing]]
-  for i, thread in threads.mpairs: createThread(thread, pack, addr packings[i])
-  joinThreads(threads)
-  if not packings.allIt(it.isDone): raise newException(IOError, "not all voices were packed")
+  const atOnce = packers * voicesAtOnce
+  for folder in voices.mapIt(it.target.parentDir).deduplicate: createDir(folder)
+  var packings = default(Packings)
+  for start in countup(0, voices.len + atOnce - 1, atOnce):
+    # While the threads do one part, the next one is read. At first they have nothing to do.
+    var threads: array[packers, Thread[ptr Packing]]
+    for i, packing in packings.mpairs: createThread(threads[i], pack, addr packing)
+    let next = readVoices(voices[min(start, voices.len) ..< min(start + atOnce, voices.len)])
+    joinThreads(threads)
+    if not packings.allIt(it.isDone): raise newException(IOError, "not all voices were packed")
+    if tell != nil: tell(min(start, voices.len) / max(voices.len, 1))
+    packings = next
 
-proc copyRecordings*(source, target: string) =
+proc copyRecordings*(source, target: string; tell: TellProgress = nil) =
   ## Copy all that can be heard in a match, the voices in an eighth of their size.
   let list = openGameFiles(source).readIfPossible(listFile)
   if list != "": writeFile(target / listFile, list)
-  for name in [commentFolder, teamFolder]: packVoices(source.findInner(name), target / name)
+  packVoices(listVoices(source, target), tell)
   let noises = source.findInner(noiseFolder)
   if noises == "": return
   createDir(target / noiseFolder)

@@ -27,23 +27,25 @@ func letTurnTabs*(page: var Page; tabs: openArray[int]; shown: int; pages: Pages
   page.letTurnTabs(tabs, shown, if pages.shown > 1: some(previous) else: none(int),
                    if pages.shown < pages.count: some(next) else: none(int))
 
-func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1): seq[Area] =
+func cells*(weights: openArray[int]; line: int; lines = rowsPerPage + 1;
+            place = listArea): seq[Area] =
   ## The cells of a row of the list, which begins half a row below the upper edge.
-  listArea.inside(listMargin).shiftedRows(lines - 1)[line].columns(weights)
+  place.inside(listMargin).shiftedRows(lines - 1)[line].columns(weights)
 
-func headerCells*(weights: openArray[int]; lines: int; line = 0): seq[Area] =
+func headerCells*(weights: openArray[int]; lines: int; line = 0; place = listArea): seq[Area] =
   ## The cells of a row at the upper edge, or of one so many lines below it.
-  listArea.inside(listMargin).rows(lines)[line].columns(weights)
+  place.inside(listMargin).rows(lines)[line].columns(weights)
 
 func listPage*(lettering: Lettering; game: Game; title: string; colors: Colors; subtitle: string;
-               pages: Pages; isCounted = true; leave = doneButton; raised = 0): Page =
-  ## The page with no rows yet.
+               pages: Pages; isCounted = true; leave = doneButton; place = listArea;
+               lowered = 0): Page =
+  ## The page with no rows yet. The subtitle can be `lowered`.
   result = newPage(lettering)
   result.addTitle(title, colors)
-  result.addSubtitle(subtitle, raised)
+  result.addSubtitle(subtitle, lowered)
   result.addToday(game)
   if isCounted: result.addPageCount(pages.shown, pages.count)
-  result.addShade(listArea)
+  result.addShade(place)
   result.addBottom(previousTarget, nextTarget, leave)
 
 func listPage*(lettering: Lettering; game: Game; competition: CompetitionId; subtitle: string;

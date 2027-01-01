@@ -240,17 +240,18 @@ const
   (cornerRow*, actionRow*) = (-1, -2)
     ## The player has pressed one of the buttons above the list, and not picked a row.
   actionTarget* = 97
-  actionArea = area(520, 95, 101, 21)
+  pickArea = area(20, 140, 601, 281) ## There is more above this list than above others.
+  actionArea = area(520, 113, 101, 21)
   pickWeights = [3, 1]
   buttonWeights = [6, 5, 2] ## with a button beside each row
   pathRoom = 480
   headHeight = 21
-  aboveList = area(20, 104, 495, 16) ## The button for all is on the right of it.
+  aboveList = area(20, 117, 495, 16) ## The button for all is on the right of it.
   belowList = area(20, 423, 601, 18)
 
 func addHeads(page: var Page; heads: array[2, string]) =
   ## As above a league table.
-  for i, cell in headerCells(pickWeights, rowsPerPage + 1):
+  for i, cell in headerCells(pickWeights, rowsPerPage + 1, place = pickArea):
     page.addTextBox(area(cell.x, cell.y, cell.width, headHeight), heads[i], style(small, black),
                     box(gray))
 
@@ -263,16 +264,16 @@ func addRows(page: var Page; view: PickView) =
   for i in shown:
     let row = view.rows[i]
     let line = i - shown.a
-    let cells = if isTable: headerCells(pickWeights, rowsPerPage + 1, line + 1)
-                elif view.rowButton != "": buttonWeights.cells(line)
-                else: pickWeights.cells(line)
+    let cells = if isTable: headerCells(pickWeights, rowsPerPage + 1, line + 1, pickArea)
+                elif view.rowButton != "": buttonWeights.cells(line, place = pickArea)
+                else: pickWeights.cells(line, place = pickArea)
     if not row.isFixed:
       let target = firstPickTarget + line
       page.addTarget(target, cells[0].upTo(cells[1]))
       if first.isNone: first = some(target)
     elif isTable and i < shown.b and not view.rows[i + 1].isFixed:
       let y = cells[0].y + cells[0].height
-      let inner = listArea.inside(listMargin)
+      let inner = pickArea.inside(listMargin)
       page.addLine(inner.x, y, inner.x + inner.width - 1, y, cyan, isDashed = true)
     let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
     page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
@@ -288,7 +289,8 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
   ## The targets of the rows that are shown are counted from `firstPickTarget`, and those of the
   ## buttons beside them from `firstRowButtonTarget`.
   result = listPage(lettering, Game(), view.title, titleColors, view.subtitle, view.pages,
-                    leave = if view.canCancel: cancelButton else: doneButton, raised = 5)
+                    leave = if view.canCancel: cancelButton else: doneButton,
+                    place = pickArea, lowered = 3)
   if view.path != "": # The end of a long one says more.
     result.addNote(noteRight, belowTitle, lettering.endOf(view.path, tiny, pathRoom), toLeft = true)
   result.addCorner(view.corner)

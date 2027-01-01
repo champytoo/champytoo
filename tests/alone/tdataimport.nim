@@ -258,7 +258,7 @@ suite "importing game data":
     check not source.mayLookInto
     let start = newFolder().playAlone([source], importData, typed, doneTarget)
     check start.clicker.findPages("ChampyToo is not allowed to open this folder.").len == 1
-    check start.clicker.findPages("Look for a folder, ZIP file or ISO file").len == 1 # before it
+    check start.clicker.findPages("Look for a folder, ZIP, ISO or IMG file").len == 1 # before it
     check start.clicker.findPages("Privacy & Security").len == (if defined(macosx): 1 else: 0)
 
   test "looks into a ZIP file as if it were a folder":
@@ -273,6 +273,26 @@ suite "importing game data":
     for file in @databaseFiles & commentaryFile:
       check imported(file) == openOfficial(inventedFolder)(file)
     check library.listPhotos[0].countPhotos == Collection(folder: inventedFolder).countPhotos
+
+  test "looks into a CD in a ZIP file, and does not count it as a folder":
+    let source = newFolder()
+    createDir(source / "cds")
+    inventedFolder.isoFolder(source / "cds" / "cm2.iso", inner = "CM2")
+    (source / "cds").zipFolder(source / "game.zip", inner = "Games/97")
+    let cd = source / "game.zip" / "Games" / "97" / "cm2.iso"
+    check (source / "game.zip").findData[databaseData] == cd / "CM2"
+    let start = newFolder().playAlone([cd.parentDir], importData, typed, doneTarget)
+    check start.clicker.findPages("cm2.iso ISO file").len == 1
+
+  test "says so if a CD cannot be opened in a ZIP file":
+    let source = newFolder()
+    createDir(source / "cds")
+    writeFile(source / "cds" / "cm2.img", "no CD")
+    (source / "cds").zipFolder(source / "game.zip")
+    let start = newFolder().playAlone([source / "game.zip"], importData, typed, firstPickTarget + 1,
+                                      doneTarget)
+    check start.clicker.findPages("cm2.img IMG file").len == 1
+    check start.clicker.findPages("This CD cannot be opened inside a ZIP file.").len == 1
 
   test "says so if a ZIP file cannot be opened":
     let source = newFolder()

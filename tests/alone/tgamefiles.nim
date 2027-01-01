@@ -1,7 +1,7 @@
 ## The folder with the player's copy of the game, when files are missing or damaged.
 
 import std/[algorithm, options, os, sequtils, strutils, tables]
-import zippy/ziparchives
+import zippy/[crc, ziparchives]
 import helpers/[invented_worlds, own_games, suites]
 import app/[photos, window_display]
 import io/[bytes, comments_file, databases, game_files, hall_of_fame_file, official_databases,
@@ -13,7 +13,7 @@ import ui/[menus, page, page_parts, pictures, squad]
 import world/soundness
 import sim/start/entries except Table
 from std/times import initDuration, `+`
-from helpers/folders import isoFolder, newFolder, putUnreadable, zipFolder
+from helpers/folders import isoFolder, newFolder, putUnreadable, withWholeSectors, zipFolder
 from world/game_store import SavedGameError
 
 # --- Missing files ---
@@ -234,6 +234,30 @@ proc zip(files: openArray[(string, string)]): string =
   result = newFolder() / "Game.ZIP"
   writeFile(result, createZipArchive(files.toTable))
 
+func toStoredZip(files: openArray[(string, string)]): string =
+  ## The same as the contents of a ZIP file, in which nothing is packed.
+  result = ""
+  var list = ""
+  for (name, contents) in files:
+    var facts = '\0'.repeat(26)
+    for (at, number) in {10: contents.crc32, 14: uint32(contents.len), 18: uint32(contents.len),
+                         22: uint32(name.len)}: facts.write(at, number)
+    var place = '\0'.repeat(14)
+    place.write(10, uint32(result.len))
+    list.add "PK\1\2\0\0" & facts & place & name
+    result.add "PK\3\4" & facts & name & contents
+  var ending = "PK\5\6" & '\0'.repeat(18)
+  for at in [8, 10]: ending.write(at, uint16(files.len))
+  ending.write(12, uint32(list.len))
+  ending.write(16, uint32(result.len))
+  result.add list & ending
+
+proc watchUnpacking(folder: string): ref seq[float] =
+  ## What is told from now on, while CDs are unpacked to a folder.
+  let parts = new seq[float]
+  unpackCdsIn(folder, proc (part: float) = parts[].add part)
+  parts
+
 proc damage(path, name: string) =
   ## Change the first bytes of a file in a ZIP file, which come behind its name and a few facts.
   const factsSize = 20
@@ -263,6 +287,59 @@ suite "archives":
         check readAny(inner / path.extractFilename) == readFile(path)
         check sizeOfAny(inner / path.extractFilename) == path.getFileSize
       check inner.openGameFiles.missingFiles.len == 0
+
+  test "can be CDs with all bytes of their sectors, also in a ZIP file":
+    let folder = newFolder()
+    inventedFolder.isoFolder(folder / "a.iso", inner = "CM2")
+    let iso = readFile(folder / "a.iso")
+    for mode in ['\1', '\2']: writeFile(folder / "b" & mode & ".img", iso.withWholeSectors(mode))
+    let zip = zip({"Game/a.iso": iso, "Game/b.IMG": iso.withWholeSectors, "Game/c.cue": text})
+    check zip.listFolders == @[zip / "Game"]
+    check (zip / "Game").listFolders.mapIt(it.findKind.get) == @[isoArchive, imgArchive]
+    check (zip / "Game").listArchives.len == 0 and readAny(zip / "Game" / "c.cue") == text
+    for cd in folder.listArchives & (zip / "Game").listFolders:
+      check cd.mayLookInto and cd.listFolders == @[cd / "CM2"]
+      for kind, path in walkDir(inventedFolder):
+        if kind == pcFile: check readAny(cd / "CM2" / path.extractFilename) == readFile(path)
+
+  test "can be CDs that are larger than what the program unpacks at a time":
+    let (folder, source, work) = (newFolder(), newFolder(), newFolder())
+    var (noise, random) = ("", Random(state: 1))
+    while noise.len < 3_000_000: # with parts that come again from as far away as possible
+      for _ in 1 .. 8_192: noise.add char(random.below(256))
+      for back in [32_768, 8_192, 1]:
+        for _ in 1 .. 9_000: noise.add noise[max(0, noise.len - back)]
+    writeFile(source / "NOISE.RAW", noise)
+    source.isoFolder(folder / "a.iso", inner = "CM2")
+    let iso = readFile(folder / "a.iso")
+    writeFile(folder / "stored.zip", {"a.iso": iso}.toStoredZip)
+    let parts = work.watchUnpacking
+    defer: unpackCdsIn("", nil)
+    for archive in [zip({"a.iso": iso}), folder / "stored.zip"]:
+      check readAny(archive / "a.iso" / "CM2" / "NOISE.RAW") == noise
+    check parts[].len > 2 and parts[] == parts[].sorted and parts[][^1] == 1
+    forgetArchive()
+    check toSeq(walkDir(work)).len == 0
+
+  test "leave a CD closed if its data is damaged, or if there is more of it than the list says":
+    let folder = newFolder()
+    inventedFolder.isoFolder(folder / "a.iso", inner = "CM2")
+    let path = zip({"a.iso": readFile(folder / "a.iso")})
+    let whole = readFile(path)
+    const sizeAt = 24 ## in a line of the list
+    for (at, change) in {whole.len div 2: "\xFF\xFF\xFF\xFF", whole.find(listMark) + sizeAt: "\1"}:
+      check (path / "a.iso").hasFolder
+      writeFile(path, whole[0 ..< at] & change & whole[at + change.len .. ^1])
+      forgetArchive()
+      check path.mayLookInto and not (path / "a.iso").hasFolder
+      writeFile(path, whole)
+      forgetArchive()
+
+  test "leave a CD closed that cannot be read in a ZIP file":
+    let zip = zip({"a.iso": "no CD", "b.img": '\0'.repeat(100_000), "c.txt": text})
+    check zip.mayLookInto and zip.listFolders.len == 0 and readAny(zip / "c.txt") == text
+    check zip.listArchives == @[zip / "a.iso", zip / "b.img"]
+    for cd in zip.listArchives: check not cd.hasFolder and not cd.mayLookInto
 
   test "are read again when they have changed":
     let path = zip({"a.txt": text})

@@ -50,6 +50,22 @@ func addAnswers(page: var Page; answers: Answers) =
     if answers == yesNoOrBack: buttons.add goBackButton(escapeTarget)
     page.addBar(bottomBar, buttons, answerWeights[0 .. buttons.high])
 
+func addProgress*(page: var Page; part: float) =
+  ## How much is done, from 0 to 1, in the place of `Please Wait`. The original has this bar while
+  ## it makes a new game, but there it never gets further than four fifths of its length.
+  const (sides, rim, depth) = (50, 7, 2)
+  let (left, right) = (bottomBar.x + sides, bottomBar.x + bottomBar.width - sides)
+  let (top, bottom) = (bottomBar.y + rim, bottomBar.y + bottomBar.height - rim)
+  let (dark, light) = (gray.darken(depth), gray.lighten(depth))
+  page.addBox(bottomBar, box(gray))
+  page.addLine(left, top, left, bottom, dark)
+  page.addLine(left, top, right, top, dark)
+  page.addLine(right, top, right, bottom, light)
+  page.addLine(left, bottom, right, bottom, light)
+  let filled = int(part * float(right - left - 2))
+  page.addFill(area(left + 1, top + 1, filled + 1, bottom - top - 1), darkGray)
+  page.writeCentered(bottomBar, [$int(100 * part) & "%"], style(small, white).onBox(gray))
+
 func isYes*(target: int): bool = target == yesTarget
   ## Whether the player has answered a question with yes.
 

@@ -71,6 +71,7 @@ proc load(display: Display; shelf: GameShelf; name: string) =
     if step notin emptySteps:
       display.showBusy(Message(heading: title(), title: news, text: step.trName, isLine: true),
                        stepTime)
+      display.showProgress(ord(step) / LoadingStep.high.ord)
     shelf.load(step)
 
 proc prepare(display: Display; shelf: GameShelf; rules: NewGameRules;

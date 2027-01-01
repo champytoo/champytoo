@@ -128,6 +128,10 @@ func addDashes*(page: var Page; x, y, toX: int; color: PaletteColor) =
   for start in countup(x, toX, 2 * dash):
     page.addLine(start, y, min(start + dash - 1, toX), y, color)
 
+func addFill*(page: var Page; area: Area; color: PaletteColor) =
+  ## Fill an area with a color, without any edges.
+  page.strokes.add Stroke(kind: fillStroke, area: area, color: color)
+
 func addPicture*(page: var Page; picture: Picture; x, y: int) =
   page.strokes.add Stroke(kind: pictureStroke, picture: picture, pictureX: x, pictureY: y)
 
@@ -297,11 +301,11 @@ func addTitle*(page: var Page; text: string; colors = titleColors; area = titleA
   let colors = if colors == Colors(): colorsOfNobody else: colors
   page.addTextBox(area, text, style(title, colors.text), box(colors.background))
 
-func addSubtitle*(page: var Page; text: string; raised = 0) =
-  ## A second title below the band. It can be `raised`, if there is something else below it.
+func addSubtitle*(page: var Page; text: string; lowered = 0) =
+  ## A second title below the band. It can be `lowered`, if there is something else above it.
   page.opening.screen.add "/" & text
   var place = subtitleArea
-  place.y -= raised
+  place.y += lowered
   page.writeCentered(place, [text], style(subtitle, white))
 
 func addNote*(page: var Page; area: Area; text: string; background = lightGray) =

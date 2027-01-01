@@ -49,6 +49,29 @@ suite "messages":
       compare(mainMenu, lineAt, "Title", "A line", answers)
       compare(created, lineAt, "", "A line", answers)
 
+const
+  (progressAt, allProgressAt) = (0xA06D50'u32.listed, 0xA06EE8'u32.listed)
+    ## how much is done, and of how much
+  allProgress = 123 ## for a new game
+
+proc compareProgress(done: int) =
+  ## The bar that the original has while it makes a new game, and ChampyToo also elsewhere.
+  let where = $done & " steps"
+  var pair = newPair(mainMenu, proc (memory: OriginalMemory) = memory.write("Title", "A line"))
+  pair.ignoresAnswers = true # nobody has given one
+  check pair.open(lineAt, 0, where)
+  if not pair.isAlone:
+    let computer = pair.original.computer
+    computer.memory.write(progressAt, uint32(done - 1)) # It counts this step first.
+    computer.memory.write(allProgressAt, uint32(allProgress))
+    discard computer.call(showProgressAt, {eax: 0, edx: 0})
+  pair.ours.computer.newHostDisplay.showProgress(done / allProgress)
+  pair.comparePages(where)
+
+suite "progress":
+  test "is shown with the original's bar":
+    for done in [1, 30, 62, 99]: compareProgress(done) # Then the original's bar stays as it is.
+
 # --- Typing ---
 # Typing a text on ChampyToo's page against the original's.
 

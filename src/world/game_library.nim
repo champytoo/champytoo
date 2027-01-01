@@ -42,7 +42,7 @@ iterator walkNear(folder: string): string =
     if depth == mostDepth or folder.isAboveHome: continue
     for inner in current.listFolders:
       folders.add inner
-      depths.add depth + 1
+      depths.add depth + ord(inner.findKind.isNone) # A CD in a ZIP file is no folder of its own.
 
 proc findData*(folder: string): FoundData =
   ## What there is in a folder, or else in the folders within it. Those nearest to it count.
@@ -82,16 +82,16 @@ proc findPhotoFiles(folder: string): Table[string, string] =
 const
   knownNames: array[DataKind, seq[(uint64, string)]] = [
     @{0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
-      0x405602BAE6DD2DAE'u64: "1997-98 v2.81", 0xE52F407F602C368A'u64: "1997-98 v2.81",
-      0xC50DC722906E7548'u64: "1997-98"},
+      0x93C975868D331D77'u64: "1996-97", 0x405602BAE6DD2DAE'u64: "1997-98 v2.81",
+      0xE52F407F602C368A'u64: "1997-98 v2.81", 0xC50DC722906E7548'u64: "1997-98"},
     @{0xAF7FCF1E23E32313'u64: "1995-96", 0x0D1EBA25673C41B1'u64: "1996-97",
       0x3302BA1B6A2F980A'u64: "1997-98"},
     @{0x6EA818C8AE04ABCA'u64: "1995-96", 0x1E28D1141B80EBF0'u64: "1996-97",
       0x19FD3964D4D809ED'u64: "1997-98"},
     @{0xFD2813731A3020DF'u64: "1995-96 & 1996-97"}]
-    ## by the checksum of what tells them from others. The database of v2.81 has a second one, as an
-    ## import moves two of its clubs. Those without a version are from v2.93, but v2.81 has the same
-    ## photos and comments.
+    ## by the checksum of what tells them from others. The database of 96/97 has two, as some copies
+    ## have its clubs in another order, and so does that of v2.81, as an import moves two of its
+    ## clubs. Those without a version are from v2.93, but v2.81 has the same photos and comments.
   tellingPhotos = ["gen_1.pcx", "middlesb.pcx"]
     ## The photos of 95/96 and 96/97 are the same, but for the ground of Middlesbrough.
 
@@ -294,9 +294,14 @@ proc countBytes*(entry: LibraryEntry): BiggestInt =
     try: result += getFileSize(path)
     except OSError: discard
 
-proc bringPhotos*(library: Library; name, source: string) =
+proc bringPhotos*(library: Library; name, source: string; tell: TellProgress = nil) =
+  let photos = source.findPhotoFiles
+  var copied = 0
   library.bring(library.folderOf(photoData, name), folder):
-    for name, path in source.findPhotoFiles: path.copyAny(folder / name)
+    for name, path in photos:
+      path.copyAny(folder / name)
+      inc copied
+      if tell != nil: tell(copied / photos.len)
 
 proc findCollection*(library: Library; source: string): Option[string] =
   ## What the collection with exactly these photos is called, if it was brought in. It is enough if
@@ -325,8 +330,8 @@ proc hasNewerComments*(library: Library; source: string): bool =
   let (here, there) = (commentData.findKnownName(ours), commentData.findKnownName(source))
   here.isSome and there.isSome and here.get > there.get
 
-proc bringSounds*(library: Library; source: string) =
-  library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder)
+proc bringSounds*(library: Library; source: string; tell: TellProgress = nil) =
+  library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder, tell)
 
 proc hasSounds*(library: Library; source: string): bool =
   isCopied(source, library.folderOf(soundData))

@@ -1,6 +1,6 @@
 ## Where pages are shown, and what the player does there.
 
-import std/[math, options, times]
+import std/[math, monotimes, options, times]
 import ../sim/[clubs, lists]
 import controls, messages, page, page_parts, preferences, sounds
 
@@ -258,6 +258,25 @@ proc showBusy*(display: Display; message: Message; leastTime = DurationZero) =
   ## that the player sees what it was. Only what is done rarely should take such a time.
   discard display.open(message, pleaseWait)
   display.keepShown(leastTime)
+
+proc showProgress*(display: Display; part: float) =
+  ## Show how much is done of what the page tells, from 0 to 1.
+  var page = newPage(display.lettering)
+  page.addProgress(part)
+  display.addNote(page, bottomBar)
+
+proc watchProgress*(display: Display; message: Message; leastTime = DurationZero;
+                    patience = DurationZero): proc (part: float) {.gcsafe.} =
+  ## Show what is being done, with a bar for how much of it. The result is to be called again and
+  ## again with that, from 0 to 1. With some `patience`, what is done sooner shows no page.
+  var shown = -1 # in percent; no page yet
+  let begun = getMonoTime()
+  result = proc (part: float) =
+    let percent = int(100 * part)
+    if percent == shown or shown < 0 and getMonoTime() - begun < patience: return
+    if shown < 0: display.showBusy(message, leastTime)
+    display.showProgress(percent / 100)
+    shown = percent
 
 proc confirm*(display: Display; message: Message): bool = display.open(message, yesOrNo).isYes
   ## Ask a question that is answered with yes or no.
