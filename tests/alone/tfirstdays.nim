@@ -1,15 +1,16 @@
 ## The first days of a game that a world has created itself. Nothing was played yet, so much is
 ## empty that is not so in a snapshot.
 
-import std/[options, sequtils]
-import helpers/[displays, invented_worlds, suites]
+import std/[deques, options, os, sequtils]
+import helpers/[displays, folders, invented_worlds, own_games, suites]
 import play/[doors, everybody]
 import play/competitions/organizer
 import play/days/[football_year, season_end]
 import play/managers/job_days
 import sim/teams
 import sim/managers/manager_years
-import ui/lettering
+import sim/random
+import ui/[controls, display, lettering, menus, messages, page_parts]
 import world/[jobs, soundness]
 
 const
@@ -24,10 +25,11 @@ func findTeam(game: Game): ClubId =
   let division = game.leagues[game.listPlayed[0]].divisions[0]
   game.clubs.ids.toSeq.filterIt(game.clubs[it].division == some(division))[^1]
 
-proc begin(leagues: set[Country]): People =
+proc begin(leagues: set[Country]; display: Display = nil): People =
   ## A new game in which a person leads a team of the first league.
   let world = newInventedWorld(leagues)
-  result = newPeople(world, newQuietDisplay(readGameFonts().measure, isRead = true))
+  result = newPeople(world, if display != nil: display
+                            else: newQuietDisplay(readGameFonts().measure, isRead = true))
   let news = News()
   let team = world.game.findTeam
   world.join(team, world.game.newManager(team, "Ada", "Lovelace"), news)
@@ -56,6 +58,53 @@ proc playDays(leagues: set[Country]) =
     year.perform(people, step)
     if step == talksGoOn: inc played # the last one that every day has
     year.goOn(step)
+
+proc countDays(key = none(char)): int =
+  ## How many days go by from one main menu to the next, when the player presses a key after the
+  ## first one?
+  let watcher = newQuickWatcher()
+  let people = begin({england}, watcher)
+  let year = people.beginYears
+  year.goOnAfterStart(isSavedGame = false)
+  var left = none(Date)
+  result = 0
+  while result == 0:
+    let step = year.nextStep.get
+    let today = people.world.game.today.get
+    if step == menuOpens:
+      if left.isSome: result = left.get.daysUntil(today)
+      left = some(today)
+      people.world.game.lastTurn = left
+      watcher.key = key
+    year.perform(people, step)
+    year.goOn(step)
+
+proc clickThroughDays(button: MouseButton; escapesAfter = 0): int =
+  ## How many days go by in the window from one main menu to the next, when the player goes on with
+  ## this button, and presses Escape after so many days if that is not 0?
+  var days = 0
+  proc prepare(clicker: Clicker; world: World) =
+    var left = none(Date)
+    (clicker.numbers, clicker.words) = (newGameClicks.toDeque, newGameNames.toDeque)
+    clicker.decide = proc (clicker: Clicker) =
+      if not clicker.isAtMenu:
+        clicker.click(if clicker.has(doneTarget): doneTarget else: noTarget)
+      elif left.isNone:
+        left = world.game.today
+        clicker.click(ord(goOnItem), button)
+      else:
+        days = left.get.daysUntil(world.game.today.get)
+        clicker.leave
+    var hasEscaped = escapesAfter == 0
+    clicker.atGlance = proc (clicker: Clicker) =
+      if not hasEscaped and left.isSome and
+          left.get.daysUntil(world.game.today.get) == escapesAfter:
+        hasEscaped = true
+        clicker.enter("\e")
+  let folder = newFolder()
+  discard folder.playWith(newAutosave(folder / "autosave"), Random(state: 1997), prepare,
+                          gameFolder = inventedFolder)
+  days
 
 proc playEverything(leagues: set[Country]) =
   ## Do every step on the first day, also those of other days. Only the end of a league needs its
@@ -124,6 +173,15 @@ suite "a game that a world has created":
     test "goes through its first days with " & $leagues: playDays(leagues)
   test "can do every step on its first day":
     for leagues in leaguesOfGames: playEverything(leagues)
+  test "stops at the main menu when the player presses a key for that":
+    let days = countDays()
+    check days > 1
+    for key in ['m', 'M', backCharacter]: check countDays(some(key)) == 1
+    check countDays(some('x')) == days
+    check clickThroughDays(leftButton) > 4
+    check clickThroughDays(leftButton, escapesAfter = 4) == 4
+  test "goes on day by day when the player clicks Done with the right button":
+    check clickThroughDays(rightButton) == 1
   test "has clubs with two managers, of whom one can retire without the other":
     check letRivalRetire({}, isVacant = false) == (true, true)
     check letRivalRetire({}, isVacant = true) == (true, true)

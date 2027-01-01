@@ -146,7 +146,9 @@ proc clearDesk(menus: Menus) =
   if menus.beforeMenu != nil: menus.beforeMenu()
 
 proc openMenu(menus: Menus) =
-  ## Show the menu, and what is chosen from it, until the player goes on.
+  ## Show the menu, and what is chosen from it, until the player goes on. With the right button that
+  ## is only to the next day.
+  menus.isDayByDay = false
   while true:
     menus.clearDesk
     menus.finishSaving
@@ -158,7 +160,9 @@ proc openMenu(menus: Menus) =
       return
     if answer.get == doneTarget: continue # the Enter key, though there is no such button
     case MainItem.clicked(answer.get)
-    of goOnItem: return
+    of goOnItem:
+      menus.isDayByDay = menus.hasNewItems and menus.display.wasRightButton
+      return
     of competitionsItem: menus.showCompetitions
     of squadsItem: menus.showSquads
     of managersItem: menus.showManagers

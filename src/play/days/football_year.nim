@@ -48,6 +48,9 @@ method hasPersonalMatch*(year: FootballYear; date: Date): bool {.base, gcsafe.} 
   ## Does a team play that a person leads?
   fail()
 
+method goesOnByDay*(year: FootballYear): bool {.base, gcsafe.} = false
+  ## Does the player only want to go on to the next day? The original does not ask.
+
 method hasEverybodyNamedSquads*(year: FootballYear): bool {.base, gcsafe.} =
   ## The answer of the step before: do all persons have the squads that they need by now?
   fail()
@@ -67,7 +70,7 @@ proc doAtOnce(year: FootballYear; step: DayStep; day: YearDay): bool =
   case step
   of dayIsPlanned: year.keepPlan(day.planDay(year.lookAhead(day.today)))
   of menuCloses: # The days go by now, but the menu opens again after a match of a person.
-    year.keepWaiting(day, year.hasPersonalMatch(day.today))
+    year.keepWaiting(day, year.hasPersonalMatch(day.today) or year.goesOnByDay)
   of dayEnds: year.turnPage(day.today)
   of newSeasonBegins:
     year.keepWaiting(day, true)
@@ -113,9 +116,10 @@ type
     organizer: Organizer
     matchDay: MatchDay
     next: Option[DayStep] ## the one that has begun, if there is a game
+    isDayByDay*: bool ## as the player has asked for on the main menu
     hasSquads: bool ## Do all persons have the squads that they need, as far as was checked?
 
-const menuKey = 'M'
+const menuKeys = {'M', backCharacter} ## The original only has the first one.
 
 template world(year: WorldYear): World = year.people.world
 
@@ -215,12 +219,14 @@ method keepPlan(year: WorldYear; plan: DayPlan) = year.world.plan = plan
 method lookAhead(year: WorldYear; today: Date): Outlook =
   let (world, key) = (year.world, year.people.display.pressedKey)
   Outlook(hasMatches: world.game.hasSeasonMatchLeft(today, world.fixturesOn),
-          wantsMenu: key.isSome and key.get.toUpperAscii == menuKey,
+          wantsMenu: key.isSome and key.get.toUpperAscii in menuKeys,
           hasMatchToday: world.game.hasPersonsMatch(today, world.fixturesOn),
           daysToCountry: world.game.countDaysToPersonsCountry(today, world.fixturesOn))
 
 method hasPersonalMatch(year: WorldYear; date: Date): bool =
   year.world.game.hasPersonsMatch(date, year.world.fixturesOn)
+
+method goesOnByDay(year: WorldYear): bool = year.isDayByDay
 
 method hasEverybodyNamedSquads(year: WorldYear): bool = year.hasSquads
 

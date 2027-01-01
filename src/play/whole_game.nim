@@ -94,6 +94,7 @@ proc perform*(parts: GameParts; step: DayStep) =
   ## Do a step of the day from its beginning to its end.
   if step == menuOpens:
     parts.whileInMenu: parts.menus.showMainMenu
+    parts.year.isDayByDay = parts.menus.isDayByDay
   elif step == newYearIsSaved: parts.save(afterStatistics)
   elif step == seasonIsSaved: parts.save(beforeStatistics)
   elif step == longGameIsSaved: parts.save(fourWeeksLater)

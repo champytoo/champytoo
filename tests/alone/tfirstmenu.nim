@@ -398,6 +398,11 @@ suite "the page about the controls":
         if device == touchDevice: others.add touchTarget
         check page.targets.len == InputDevice.toSeq.len + OptionsSection.toSeq.len + others.len
 
+  test "gives the names of keys a color of their own":
+    let page = lettering.helpPage(InputHelp(device: keyboardDevice))
+    for (text, color) in {"Alt": softYellow, " on Done": white}:
+      check page.strokes.anyIt(it.kind == textStroke and it.text == text and it.color == color)
+
   test "calls the buttons of a controller what they are called there":
     for (kind, action, back) in [(xboxController, "A", "B"), (nintendoController, "B", "A"),
                                  (playStationController, "Cross", "Circle"),
@@ -469,5 +474,5 @@ suite "the page about the controls":
       clicker.leaves = true
     let clicker = folder.playWith(newAutosave(""), Random(state: 1997), prepare,
                                   gameFolder = inventedFolder).clicker
-    check clicker.findPages("Minus and Plus").len == 1
+    check clicker.findPages("Minus").len == 1
     check clicker.findPages("Take a screenshot").len > 0

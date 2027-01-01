@@ -19,6 +19,7 @@ type Menus* = ref object
   display*: Display
   doors*: Doors
   beforeMenu*: proc () {.gcsafe.} ## done each time that the main menu opens, also after a page
+  isDayByDay*: bool ## Did the player only want to go on to the next day, when the menu closed?
   hasNewItems*: bool ## Do the menus offer what the original did not have?
   version*: string ## of the program, or "" if they are to say what the original's do
   kept*: set[Bug] ## of the original that stay

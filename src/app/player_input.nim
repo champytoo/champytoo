@@ -37,7 +37,9 @@ func isTypeable*(letter: Rune): bool = int(letter) in ascii or int(letter) in ot
 
 func character*(code: KeyCode): char =
   ## The character of a key, for those who only ask for a few of them.
-  if int(code) in ascii: char(code) else: noCharacter
+  if int(code) in ascii: char(code)
+  elif code in [escapeKey.code, backKey.code]: backCharacter
+  else: noCharacter
 
 func toTypedKey*(code: KeyCode): Option[TypedKey] =
   ## What a key means for a text, if anything.

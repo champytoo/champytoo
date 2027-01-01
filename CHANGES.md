@@ -6,6 +6,7 @@ GitHub.
 ## Unreleased
 
 - Game data and saved games can also be imported from IMG files, and from an ISO or IMG file inside a ZIP file.
+- A right click on `Done` in the main menu goes on by one day only. Escape or Start stops the days at the main menu.
 
 ## 0.9.3 (2027-01-01)
 

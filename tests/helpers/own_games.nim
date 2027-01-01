@@ -27,6 +27,8 @@ export bugs, game_store, newAutosave, worlds
 type Clicker* = ref object of InputSource
   exchange*: Exchange
   decide*: proc (clicker: Clicker) {.gcsafe.} ## does something when there is no list any more
+  atGlance*: proc (clicker: Clicker) {.gcsafe.}
+    ## does something each time that the game looks for it, even if it does not wait
   watchesFast*: bool ## Does more time go by while a match is played?
   goesOn*: bool ## The game does not stop to wait, so that nothing has to be done.
   numbers*: Deque[int] ## still to be clicked
@@ -155,6 +157,7 @@ method letPass(clicker: Clicker; time: Duration) = clicker.now += time
 method next(clicker: Clicker; patience: Option[Duration]): Option[PlayerInput] =
   let isWatching = clicker.goesOn and clicker.watchesFast
   clicker.now += (if isWatching: passage else: moment)
+  if clicker.atGlance != nil: clicker.atGlance(clicker)
   if clicker.inputs.len == 0:
     inc clicker.glances
     if patience.isSome and clicker.glances <= mostGlances: return none(PlayerInput)

@@ -27,7 +27,8 @@ suite "the keyboard":
 
   test "has a character only for letters that a page may ask for":
     check 'c'.code.character == 'c'
-    for key in [escapeKey.code, "ö".runeAt(0).code]: check key.character == noCharacter
+    for key in [enterKey.code, "ö".runeAt(0).code]: check key.character == noCharacter
+    for key in [escapeKey, backKey]: check key.code.character == backCharacter
 
 # --- The keyboard alone ---
 

@@ -181,6 +181,8 @@ method isPressed*(display: Display): bool {.base, gcsafe.} =
   ## Is a button pressed right now, wherever the pointer is?
   false
 
+const backCharacter* = '\e' ## for the Escape key, and for any other way to go back
+
 method pressedKey*(display: Display): Option[char] {.base, gcsafe.} =
   ## The key that was pressed last, if there was one.
   none(char)

@@ -195,6 +195,19 @@ func writeLeft*(page: var Page; area: Area; text: string; style: Style) =
   page.addText(area.x + besideEdge, style.size.rowStart(area.y, area.height, 0, 1),
                page.lettering.shorten(text, style.size, area.width, style.leastRoom), style)
 
+func writeMarked*(page: var Page; area: Area; text: string; style: Style; marked: PaletteColor) =
+  ## Write at the left edge of an area. What is between `<` and `>` has a color of its own.
+  let plain = text.multiReplace(("<", ""), (">", ""))
+  let (parts, unmarked) = (text.split({'<', '>'}), style.color)
+  var style = page.fitting(style, [plain], area.width)
+  var rest = area
+  for i, part in parts:
+    if part == "": continue
+    style.color = if i mod 2 == 1: marked else: unmarked
+    page.writeLeft(rest, part, style)
+    let width = page.lettering.width(part, style.size, style.leastRoom)
+    rest = area(rest.x + width, rest.y, rest.width - width, rest.height)
+
 func writeAt*(page: var Page; x, y: int; text: string; style: Style) =
   ## Write from a place on, which is the upper left corner of the capitals.
   page.addText(x, style.size.riseTo(y), text, style)
