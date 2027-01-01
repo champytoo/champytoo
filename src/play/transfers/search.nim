@@ -1,8 +1,6 @@
 ## Let the player search for others, and learn what the scouts can say about them.
 
-import std/[algorithm, options, sequtils]
-from std/strutils import strip
-from std/unicode import cmpRunesIgnoreCase
+import std/[options, sequtils]
 import ../../sim/[games, lists, teams]
 import ../../sim/players/skills
 import ../../sim/transfers/[bids, joining, scouts, search, shortlists, worth]
@@ -267,30 +265,21 @@ proc choose(page: var SearchPage; question: Question): Step =
   wait
 
 proc keepPreset(page: var SearchPage) =
-  ## Keep what to look for under a name that the player types, but without the words. The name of
-  ## the preset that they used last is there already, so that they can change it.
+  ## Keep what to look for under a name that the player types, but without the words.
   template presets: untyped = page.display.settings.presets
-  let typed = page.display.askForText(TextRequest(title: tr"Save Preset",
-    prompt: tr"Please enter a name for this preset", mostLetters: mostLetters, text: page.preset,
-    needsText: true, hidesKeys: true), page.game)
-  if typed.isNone: return
-  let name = typed.get.strip
-  let before = presets.filterIt(cmpRunesIgnoreCase(it.name, name) == 0)
-  if before.len > 0 and not page.display.confirm(Message(heading: presetsTitle(), isLine: true,
-      text: tr("Replace the preset <{name}> ?", name = before[0].name))): return
+  let name = page.display.namePreset(page.game, presetsTitle(), presets.mapIt(it.name),
+                                     page.preset)
+  if name.isNone: return
   var criteria = page.search.criteria
   criteria.hasWords = false
-  presets.keepItIf(it notin before)
-  presets.add SearchPreset(name: name, criteria: criteria)
-  presets.sort(func (one, other: SearchPreset): int = cmpRunesIgnoreCase(one.name, other.name))
-  page.preset = name
+  presets.put(SearchPreset(name: name.get, criteria: criteria))
+  page.preset = name.get
 
 proc deletePreset(page: var SearchPage; place: int) =
   ## If the player is sure.
   template presets: untyped = page.display.settings.presets
   let name = presets[place].name
-  if not page.display.confirm(Message(heading: presetsTitle(), isLine: true,
-      text: tr("Delete the preset <{name}> ?", name = name))): return
+  if not page.display.confirmDeleting(presetsTitle(), name): return
   presets.delete(place)
   if page.preset == name: page.preset = ""
 
@@ -304,7 +293,7 @@ proc choosePreset(page: var SearchPage): Step =
   result = showAgain
   while true:
     let (presets, search, scouting) = (page.display.settings.presets, page.search, page.scouting)
-    let view = presetsView(presets, page.preset)
+    let view = presetsView(presetsTitle(), presets.mapIt(it.name), page.preset)
     let picked = page.display.pickOrPress(view, proc (row: int): string =
       search.searchWith(presets[row]).describeCount(scouting))
     if picked.isNone: break

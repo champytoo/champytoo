@@ -5,7 +5,7 @@ GitHub.
 
 ## Unreleased
 
-- You can now save searches for players as presets, and use them in all your games.
+- You can now save tactics and searches for players as presets, and use them in all your games.
 
 ## 0.9.2 (2026-12-31)
 

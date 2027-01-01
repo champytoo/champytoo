@@ -1,6 +1,6 @@
 ## The page of a team's tactics: its formation, who takes set pieces, and the rules of the match.
 
-import std/options
+import std/[options, sequtils, strutils]
 import ../sim/games
 import ../sim/competitions/competition_ranks
 import ../sim/matches/matches
@@ -151,6 +151,8 @@ type
     lineup*: Lineup
     match*: Match
     formation*: Option[int] ## none if the team plays in one of its own
+    preset*: string ## the name of the one that the team plays in, or ""
+    offersPresets*: bool ## which the original did not have
     nextMatch*: Option[Fixture]
   Duty* = enum
     ## What a mark behind a name stands for.
@@ -175,11 +177,11 @@ const
   styleTarget* = 96
   rulesTarget* = 97
   undoTarget* = 98
+  presetsTarget* = 148
 
   styles* = [english"Passing Style", english"Direct Style", english"Long Ball Style"]
   titleArea = area(10, 5, 314, 50)
   choicesBar = area(10, 65, 315, 31) ## above the list; the pitch is beside both
-  bottomWeights = [4, 1]
   listArea = area(10, 100, 315, 341)
   columnWeights: array[Column, int] = [3, 1, 15, 3, 3, 3, 3, 4, 3, 1]
 
@@ -258,20 +260,32 @@ func addChoice(page: var Page; area: Area; text: string; number: Option[int]) =
   page.addButton(area, text.inRows, number, style(tiny, white), box(gray))
   if number.isSome: page.addArrows(area, gray)
 
+func describeStyle(style: int): string =
+  if style in 1 .. styles.len: styles[style - 1].tr else: tr"Custom Style"
+
 func addButtons(page: var Page; tactics: Tactics) =
   ## Those above the list, and those at the bottom.
   func forUs(number: int): Option[int] = (if tactics.isOurs: some(number) else: none(int))
-  let style = tactics.lineup.club.currentStyle
   let top = choicesBar.columns(3)
-  let formation = if tactics.formation.isNone: tr"Custom Formation"
+  let formation = if tactics.preset != "": tactics.preset
+                  elif tactics.formation.isNone: tr"Custom Formation"
                   else: allFormations[tactics.formation.get].name.trName
   page.addChoice(top[0], formation, forUs(formationTarget))
-  page.addChoice(top[1], if style in 1 .. styles.len: styles[style - 1].tr else: tr"Custom Style",
-                 forUs(styleTarget))
+  page.addChoice(top[1], describeStyle(tactics.lineup.club.currentStyle), forUs(styleTarget))
   page.addButton(top[2], barButton(if tactics.nextMatch.isSome: some(rulesTarget) else: none(int),
                                    tr"Match Rules".inRows, tiny, silver))
-  page.addBar(bottomBar, [doneButton, barButton(forUs(undoTarget), tr"Undo Changes".inRows, tiny)],
-              bottomWeights)
+  let undoButton = barButton(forUs(undoTarget), tr"Undo Changes".inRows, tiny)
+  if tactics.offersPresets and tactics.isOurs:
+    let presetsButton = barButton(some(presetsTarget), @[tr"Presets"], tiny)
+    page.addBar(bottomBar, [doneButton, presetsButton, undoButton], [3, 1, 1])
+  else: page.addBar(bottomBar, [doneButton, undoButton], [4, 1])
+
+func tacticsPresetsTitle*(): string = tr"Tactics Presets"
+
+func describe*(preset: TacticsPreset): string =
+  ## Such as `4-4-2, Passing Style`.
+  let formation = preset.places.countLines.mapIt($it).join("-")
+  tr("{formation}, {style}", formation = formation, style = describeStyle(preset.style))
 
 func titleColors(tactics: Tactics): Colors =
   ## Those that the team wears in the match, or else its own.

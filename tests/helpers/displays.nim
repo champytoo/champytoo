@@ -1,6 +1,6 @@
 ## Displays for tests: one that nobody looks at, and two for somebody who plans or only watches.
 
-import std/[deques, options, sequtils, strutils, times]
+import std/[deques, options, sequtils, strutils, times, unicode]
 import ui/[display, lettering, messages, notices, page, page_parts]
 
 # --- Quiet display ---
@@ -68,6 +68,30 @@ method isDraggable(display: ReaderDisplay; number: int): bool =
 method address(display: ReaderDisplay; message: Message; answers: Answers): Letter =
   Letter(heading: message.heading & " " & $int(message.team), title: message.title,
          text: message.text, answers: answers)
+
+type NamingReader* = ref object of ReaderDisplay
+  ## One who also types names, and sees questions as a player does.
+  names*: Deque[string]
+  offered*: seq[string] ## what was there already each time that they began to type
+  isTyping: bool
+
+method askForKey(display: NamingReader; typed: string): TypedKey =
+  ## Type the next name in place of what is there.
+  if not display.isTyping: display.offered.add typed
+  let name = display.names[0]
+  display.isTyping = typed != name
+  if typed == name:
+    discard display.names.popFirst
+    TypedKey(kind: accepts)
+  elif name.startsWith(typed):
+    TypedKey(kind: addsLetter, letter: $name.runeAt(typed.len))
+  else: TypedKey(kind: takesLetter)
+
+method address(display: NamingReader; message: Message; answers: Answers): Letter =
+  message.address(answers)
+
+func texts*(page: Page): seq[string] =
+  page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
 
 # --- Quick watcher ---
 # A display for somebody who watches matches to their end, with a clock that goes on by itself.

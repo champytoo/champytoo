@@ -1,14 +1,14 @@
 ## The search for players: what it does that is not the same in the original, or cannot be compared,
 ## and its presets, which the original did not have.
 
-import std/[deques, options, sequtils, strutils, unicode]
+import std/[deques, options, sequtils, strutils]
 import helpers/[displays, invented_worlds, suites]
 import play/everybody
 import play/transfers/search
 import sim/[clubs, games, players, teams]
 import sim/players/skills
 import sim/transfers/deals
-import ui/[display, messages, notices, page, page_parts]
+import ui/[display, messages, page, page_parts]
 import ui/menus as menu_pages
 import ui/search as search_page
 
@@ -54,9 +54,6 @@ proc visit(target: int): seq[Page] =
   visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true)
   visitor.seen
 
-func texts(page: Page): seq[string] =
-  page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
-
 suite "the search for players":
   test "asks about removing after another page too":
     # The original forgets it then, and opens the player's page.
@@ -92,12 +89,6 @@ suite "the search for players":
 
 # --- Presets ---
 
-type Seeker = ref object of ReaderDisplay
-  ## Somebody who also types names.
-  names: Deque[string]
-  offered: seq[string] ## what was there already each time that they began to type
-  isTyping: bool
-
 const
   # A click on one of these goes back by one answer.
   (positionTarget, sideTarget) = (firstQuestionTarget + ord(positionQuestion),
@@ -105,27 +96,11 @@ const
   savePreset = [presetsTarget, actionTarget]
   morePace = 2 + 4 * searchedSkills.find(pace) ## raises the least of it on the page of skills
 
-method askForKey(seeker: Seeker; typed: string): TypedKey =
-  ## Type the next name in place of what is there.
-  if not seeker.isTyping: seeker.offered.add typed
-  let name = seeker.names[0]
-  seeker.isTyping = typed != name
-  if typed == name:
-    discard seeker.names.popFirst
-    TypedKey(kind: accepts)
-  elif name.startsWith(typed):
-    TypedKey(kind: addsLetter, letter: $name.runeAt(typed.len))
-  else: TypedKey(kind: takesLetter)
-
-method address(seeker: Seeker; message: Message; answers: Answers): Letter =
-  ## As a player sees it, with a question in one line.
-  message.address(answers)
-
 proc seek(clicks: openArray[int]; names: openArray[string] = [];
-          presets: seq[SearchPreset] = @[]): tuple[seeker: Seeker; searches: Searches] =
+          presets: seq[SearchPreset] = @[]): tuple[seeker: NamingReader; searches: Searches] =
   ## Somebody searches with these clicks, and types these names.
   let world = newListWorld()
-  let seeker = Seeker(lettering: newReader([]).lettering, names: names.toDeque,
+  let seeker = NamingReader(lettering: newReader([]).lettering, names: names.toDeque,
                       answers: clicks.toSeq.toDeque, settings: Settings(presets: presets))
   var scouting = seeker.scoutFor(world)
   scouting.searches.offersPresets = true
@@ -137,7 +112,7 @@ func preset(name: string; position = anyPosition): SearchPreset =
   result = SearchPreset(name: name, criteria: usualCriteria(basedAtHome))
   result.criteria.position = position
 
-func presetNames(seeker: Seeker): seq[string] = seeker.settings.presets.mapIt(it.name)
+func presetNames(seeker: NamingReader): seq[string] = seeker.settings.presets.mapIt(it.name)
 
 suite "the presets of the search for players":
   test "keep what to look for, and find it again":
@@ -168,7 +143,7 @@ suite "the presets of the search for players":
 
   test "say nothing about a budget for a country, which has none":
     let world = newListWorld()
-    let seeker = Seeker(lettering: newReader([]).lettering,
+    let seeker = NamingReader(lettering: newReader([]).lettering,
                         answers: [presetsTarget, doneTarget, doneTarget].toDeque,
                         settings: Settings(presets: @[preset("All")]))
     var scouting = seeker.scoutFor(world)

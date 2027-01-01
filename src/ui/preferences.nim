@@ -2,6 +2,7 @@
 
 import std/options
 import ../sim/games
+import ../sim/teams/lineups
 import ../sim/transfers/search
 from areas import Area
 
@@ -98,4 +99,5 @@ type
     photos*: string ## the name of the collection behind the pages; another one if it is not there
     choices*: set[GameChoice] ## for the next new game
     presets*: seq[SearchPreset] ## for the search for players, in the order of their names
+    tactics*: seq[TacticsPreset] ## in the same order
     window*: Option[WindowSettings] ## none before it has been closed for the first time

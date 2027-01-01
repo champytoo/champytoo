@@ -17,6 +17,7 @@ type TeamPages* = ref object
   doors*: Doors
   kept*: set[Bug] ## of the original that stay
   ignoresShirtClicks*: bool ## numbers of shirts are only dragged, for tests beside the original
+  offersPresets*: bool ## for tactics, which the original did not have
 
 const
   mostWithDeadButton = 2 ## pages of competitions that can be open at the same time

@@ -276,9 +276,10 @@ func addRows(page: var Page; view: PickView) =
       page.addLine(inner.x, y, inner.x + inner.width - 1, y, cyan, isDashed = true)
     let color = if row.isMarked: softYellow elif row.isFixed: cyan else: silver
     page.writeLeft(cells[0], " " & row.name, style(if row.isFixed: small else: large, color))
-    page.writeCentered(cells[1], [row.note],
-                       style(small, if isTable and not row.isMarked: lightCyan else: color))
-    if view.rowButton != "":
+    let noteStyle = style(small, if isTable and not row.isMarked: lightCyan else: color)
+    if view.rowButton == "": page.writeCentered(cells[1], [row.note], noteStyle)
+    else:
+      page.writeLeft(cells[1], row.note, noteStyle)
       page.addButton(cells[2].inside(1), [view.rowButton], some(firstRowButtonTarget + line),
                      style(tiny, white), box(darkBlue))
   if first.isSome: page.opening.start = first
@@ -306,3 +307,9 @@ func pickPage*(lettering: Lettering; view: PickView): Page =
                          style(tiny, white))
   result.addRows(view)
   if view.sections.tabs.len > 0: result.addSections(view.sections)
+
+func presetsView*(title: string; names: seq[string]; last: string): PickView =
+  ## What the player has kept under a name. The button beside a preset deletes it, and the one above
+  ## them keeps another. The `last` one that was used is marked.
+  PickView(title: title, action: tr"Save Preset", canAct: true, rowButton: tr"Delete",
+           rows: names.mapIt(PickRow(name: it, isMarked: it == last)))

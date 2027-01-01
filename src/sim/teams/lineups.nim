@@ -13,9 +13,13 @@ type
     club*: Club
     shirtsInUse*: int ## the numbers from 1 to this one
     appearances*: Option[array[1 .. shirtCount, Appearance]] ## only during a match
+  TacticsPreset* = object
+    ## Where each shirt plays, and in which style, kept under a name to be used again.
+    name*: string
+    places*, runs*: array[1 .. shirtCount, int]
+    style*: int
 
 const
-  lineupSize* = 11
   usualPenaltyTaker = 9
   usualCornerTaker = 11
   usualFreeKickTaker = 8
@@ -88,19 +92,55 @@ func putGoalkeeperInGoal(lineup: var Lineup; players: List[PlayerId, Player]) =
       lineup.club.swapPlaces(inGoal.get, number)
       return
 
+func givePlaces(club: var Club; places, runs: array[1 .. shirtCount, int]) =
+  for number, shirt in club.shirts.mpairs:
+    shirt.place = places[number]
+    shirt.run = runs[number]
+
 func takeFormation*(club: var Club; index: int) =
   ## Give each shirt its place in a formation.
-  for number, shirt in club.shirts.mpairs:
-    shirt.place = allFormations[index].places[number]
-    shirt.run = allFormations[index].runs[number]
+  club.givePlaces(allFormations[index].places, allFormations[index].runs)
   club.currentFormation = index
 
-func useFormation*(lineup: var Lineup; index: int; players: List[PlayerId, Player]) =
-  ## Let the team play in a formation. During a match those who play get its places.
-  lineup.club.takeFormation(index)
+func placeThosePlaying(lineup: var Lineup; players: List[PlayerId, Player]) =
+  ## During a match, give the places of a new formation to those who play.
   if lineup.appearances.isSome:
     lineup.fillPlaces
     lineup.putGoalkeeperInGoal(players)
+
+func useFormation*(lineup: var Lineup; index: int; players: List[PlayerId, Player]) =
+  ## Let the team play in a formation.
+  lineup.club.takeFormation(index)
+  lineup.placeThosePlaying(players)
+
+# --- Presets ---
+
+func toPreset*(lineup: Lineup; name: string): TacticsPreset =
+  ## How the team plays now. During a match the first eleven get back the places of those who came
+  ## on for them, as they will play again next time.
+  var lineup = lineup
+  if lineup.appearances.isSome: lineup.fillPlaces
+  result = TacticsPreset(name: name, style: lineup.club.currentStyle)
+  for number, shirt in lineup.club.shirts:
+    result.places[number] = shirt.place
+    result.runs[number] = shirt.run
+
+func usePreset*(lineup: var Lineup; preset: TacticsPreset; players: List[PlayerId, Player]) =
+  ## Let the team play as in a preset.
+  lineup.club.givePlaces(preset.places, preset.runs)
+  lineup.club.currentStyle = preset.style
+  lineup.placeThosePlaying(players)
+
+func isPlacedAs*(lineup: Lineup; preset: TacticsPreset): bool =
+  ## Does everybody have a place of the first eleven in this preset, and run where it says?
+  for number, shirt in lineup.club.shirts:
+    let isIn = if lineup.appearances.isSome: lineup.plays(number) else: number <= lineupSize
+    if isIn:
+      let place = preset.places.find(shirt.place) + 1
+      if place notin 1 .. lineupSize or preset.runs[place] != shirt.run: return false
+  true
+
+# --- Changes ---
 
 func takeLineup*(club: var Club; other: Club) =
   ## Let the club play as this earlier version of it: the same players at the same places.

@@ -4,7 +4,7 @@ import std/[math, options, sequtils, strutils]
 import ../sim/[games, teams]
 import ../sim/clubs/finances
 import ../sim/transfers/search
-import languages, menus, names, page, page_parts, wording
+import languages, names, page, page_parts, wording
 
 # --- Search ---
 # The page with what to look for, and a list of who was found.
@@ -288,12 +288,6 @@ func describeCount*(players: int; affordable: Option[int]): string =
   result = trCount(players, "1 player", "{count} players")
   if affordable.isSome and players > 0:
     result = tr("{players}, {number} within budget", players = result, number = affordable.get)
-
-func presetsView*(presets: seq[SearchPreset]; last: string): PickView =
-  ## The button beside a preset deletes it, and the one above them keeps another. The `last` one
-  ## that was used is marked.
-  PickView(title: presetsTitle(), action: tr"Save Preset", canAct: true, rowButton: tr"Delete",
-           rows: presets.mapIt(PickRow(name: it.name, isMarked: it.name == last)))
 
 # --- Skill limits ---
 # The page for how much of each skill a search is for.

@@ -140,6 +140,7 @@ proc putTogether(game: WholeGame) =
   game.parts.menus.version = version
   game.parts.matchHost.saysHow = true
   game.parts.searches.offersPresets = true
+  game.parts.teamPages.offersPresets = true
   game.display.game = game.parts.shownWorld
   let doors = game.parts.doors
   doors.connect(game.display, game.parts.teamPages)

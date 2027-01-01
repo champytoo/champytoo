@@ -1,5 +1,6 @@
 ## The places on the pitch, the formations that a team can choose, and where each player is at home.
 
+import std/sequtils
 import ../[clubs, players]
 
 # --- Places ---
@@ -7,6 +8,7 @@ import ../[clubs, players]
 # six lines of five, from 1 at the left in front of the goal to 30 at the right in attack.
 
 const
+  lineupSize* = 11
   goalPlace* = 0
   lastPlace* = 30
   lineWidth* = 5
@@ -100,6 +102,27 @@ const
     Formation(name: allOutAttack,
               places: [0, 9, 7, 8, 20, 16, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6],
               runs: [0, 10, 6, 8, 14, 12, 18, 26, 30, 29, 27, 8, 0, 18, 10, 6])]
+
+func isWide(place: Place): bool = place.columnOf in [0, lineWidth - 1]
+
+func countLines*(places: array[1 .. shirtCount, int]): seq[int] =
+  ## How many of the first eleven play in each part of a formation from the defense to the attack,
+  ## as people write it: 4, 4 and 2. A sweeper and wing-backs count as defenders. Wingers count as
+  ## attackers, unless somebody plays between them.
+  const
+    (sweeperLine, defense, wingBackLine, wingerLine, attack) = (1, 2, 3, 5, 6)
+    mostBesideWingBacks = 3
+  var all, wide: array[Line, int]
+  for place in places[1 .. lineupSize]:
+    inc all[place.lineOf]
+    if place.isWide: inc wide[place.lineOf]
+  func move(all: var array[Line, int]; count: int; origin, target: Line) =
+    all[origin] -= count
+    all[target] += count
+  all.move(all[sweeperLine], sweeperLine, defense)
+  if all[defense] <= mostBesideWingBacks: all.move(wide[wingBackLine], wingBackLine, defense)
+  if all[wingerLine] == wide[wingerLine]: all.move(wide[wingerLine], wingerLine, attack)
+  all[defense .. attack].filterIt(it > 0)
 
 # --- Playing roles ---
 # Where on the pitch a player plays best.

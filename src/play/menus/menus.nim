@@ -1,7 +1,9 @@
 ## What all menus share: the game, where it is saved, choosing from a list, typing, and asking to
 ## save.
 
-import std/options
+import std/[algorithm, options, sequtils]
+from std/strutils import strip
+from std/unicode import cmpRunesIgnoreCase
 import ../../sim/[bugs, games, teams]
 import ../../sim/teams/team_search
 import ../../ui/[display, languages, list_pages, menus, notices, page, page_parts, typing]
@@ -147,3 +149,35 @@ proc isSavingMeant*(display: Display; occasion: SaveOccasion): bool =
     display.tell(about(tr("The in-game stats have now been updated. The computer is now going " &
       "to save the game data.")))
     result = true
+
+# --- Presets ---
+# What the player keeps under a name, to use it again in any of their games.
+
+const mostPresetLetters = 30
+
+func isSameName(name, other: string): bool = cmpRunesIgnoreCase(name, other) == 0
+
+proc namePreset*(display: Display; game: Game; title: string; names: seq[string];
+                 last: string): Option[string] =
+  ## Let the player type a name for something to keep. That of the preset that they used last is
+  ## there already, so that they can change it. None if they give up, or do not want to replace the
+  ## one that has this name.
+  let typed = display.askForText(TextRequest(title: tr"Save Preset",
+    prompt: tr"Please enter a name for this preset", mostLetters: mostPresetLetters, text: last,
+    needsText: true, hidesKeys: true), game)
+  if typed.isNone: return none(string)
+  let name = typed.get.strip
+  for before in names:
+    if before.isSameName(name) and not display.confirm(Message(heading: title, isLine: true,
+        text: tr("Replace the preset <{name}> ?", name = before))): return none(string)
+  some(name)
+
+func put*[Preset](presets: var seq[Preset]; preset: Preset) =
+  ## Keep it in the order of the names, and in place of the one that has the same name.
+  presets.keepItIf(not it.name.isSameName(preset.name))
+  presets.add preset
+  presets.sort(func (one, other: Preset): int = cmpRunesIgnoreCase(one.name, other.name))
+
+proc confirmDeleting*(display: Display; title, name: string): bool =
+  display.confirm(Message(heading: title, isLine: true,
+                          text: tr("Delete the preset <{name}> ?", name = name)))

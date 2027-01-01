@@ -5,7 +5,9 @@ import ../../sim/[games, teams]
 import ../../sim/matches/[match_plans, matches]
 import ../../sim/teams/lineups
 import ../../ui/[display, languages, names, page_parts, tactics, wording]
+import ../../ui/menus as menu_pages
 import ../../world/[guests, player_facts, worlds]
+import ../menus/menus
 import ../teams/team_pages
 
 type
@@ -22,6 +24,7 @@ type
     formation: Option[int]
       ## The one that was found or chosen. It stays until somebody is moved, though another one may
       ## have the same places.
+    preset, presetBefore: string ## the name of the one that was found or used last, or ""
 
 func shirtRange(first: int): Slice[int] = first .. first + shirtCount - 1
   ## The targets of all shirts, from the first one on.
@@ -41,6 +44,10 @@ proc prepare(pages: TeamPages; session: Session): Tactics =
                    nextMatch: pages.world.findNextMatch(request.team, game.today.get))
   result.formation = session.formation
   if result.formation.isNone: result.formation = result.lineup.findFormation
+  result.offersPresets = pages.offersPresets
+  for preset in pages.display.settings.tactics:
+    if preset.name == session.preset and result.lineup.isPlacedAs(preset):
+      result.preset = preset.name
 
 proc moveDuty(display: Display; tactics: var Tactics; duty: Duty; picked: int) =
   ## Let another player do what the mark that is dragged stands for.
@@ -128,7 +135,57 @@ proc undo(pages: TeamPages; session: var Session) =
   pages.world.game.clubs[team].takeLineup(session.clubBefore)
   pages.world.current.match = session.matchBefore
   session = Session(request: session.request, clubBefore: session.clubBefore,
-                    matchBefore: session.matchBefore)
+                    matchBefore: session.matchBefore, preset: session.presetBefore,
+                    presetBefore: session.presetBefore)
+
+# --- Presets ---
+
+proc findPreset(pages: TeamPages; tactics: Tactics): string =
+  ## The name of the first one that the team plays in, or "".
+  result = ""
+  if tactics.isOurs and pages.offersPresets:
+    for preset in pages.display.settings.tactics:
+      if tactics.lineup.isPlacedAs(preset): return preset.name
+
+proc keepPreset(pages: TeamPages; tactics: Tactics; session: var Session) =
+  ## Keep how the team plays now under a name that the player types.
+  template presets: untyped = pages.display.settings.tactics
+  let game = pages.world.game
+  let name = pages.display.namePreset(game, tacticsPresetsTitle(), presets.mapIt(it.name),
+                                      session.preset)
+  if name.isNone: return
+  presets.put(tactics.lineup.toPreset(name.get))
+  session.preset = name.get
+
+proc deletePreset(pages: TeamPages; session: var Session; place: int) =
+  ## If the player is sure.
+  template presets: untyped = pages.display.settings.tactics
+  let name = presets[place].name
+  if not pages.display.confirmDeleting(tacticsPresetsTitle(), name): return
+  presets.delete(place)
+  if session.preset == name: session.preset = ""
+
+proc choosePreset(pages: TeamPages; tactics: var Tactics; session: var Session): bool =
+  ## Let the team play as in a preset. Before that the player can keep and delete some. True if they
+  ## have chosen one.
+  result = false
+  while true:
+    let presets = pages.display.settings.tactics
+    var view = presetsView(tacticsPresetsTitle(), presets.mapIt(it.name), session.preset)
+    for i, row in view.rows.mpairs: row.note = presets[i].describe
+    let picked = pages.display.pickOrPress(view)
+    if picked.isNone: break
+    let row = picked.get.row
+    if row == actionRow: pages.keepPreset(tactics, session)
+    elif picked.get.isButton: pages.deletePreset(session, row)
+    else:
+      pages.world.withTeam(tactics.team):
+        tactics.lineup.usePreset(presets[row], pages.world.game.players)
+      session.formation = none(int)
+      session.preset = presets[row].name
+      return true
+
+# --- Buttons and changes ---
 
 proc turn(display: Display; choice, count: int): int =
   ## The next of so many choices, or the one before it.
@@ -149,11 +206,13 @@ proc useButton(pages: TeamPages; tactics: var Tactics; session: var Session; num
     pages.world.withTeam(tactics.team):
       tactics.lineup.useFormation(formation, pages.world.game.players)
     session.formation = some(formation)
+    session.preset = ""
     return true
   of styleTarget:
     club.currentStyle =
       passingStyle + pages.display.turn(club.currentStyle - passingStyle, styles.len)
     return true
+  of presetsTarget: return pages.choosePreset(tactics, session)
   of undoTarget: pages.undo(session)
   of rulesTarget: pages.showRules(tactics.nextMatch.get)
   else: discard # the button to leave, or a name, whose page has been shown already
@@ -188,6 +247,8 @@ proc showTactics*(pages: TeamPages; request: TacticsRequest) =
   var session = Session(request: request, clubBefore: world.game.clubs[team],
                         matchBefore: world.current.match)
   if world.game.isLedByHuman(team): world.game.clubs[team].nameTakers(request.isShootout)
+  session.presetBefore = pages.findPreset(pages.prepare(session))
+  session.preset = session.presetBefore
   var number = -1
   while number != doneTarget:
     var tactics = pages.prepare(session)
