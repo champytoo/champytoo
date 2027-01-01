@@ -1,9 +1,9 @@
 ## The game options: what the player can decide about games and about the program, how the game is
 ## controlled, and the data that were imported.
 
-import std/[options, os, sequtils, setutils, strutils, times]
+import std/[options, sequtils, setutils, times]
 import ../../sim/games
-import ../../ui/[controls, display, input_help, languages, names, page_parts]
+import ../../ui/[controls, display, input_help, languages, page_parts]
 import ../../ui/game_options as option_pages
 import ../../world/game_store
 import data_import, menus
@@ -24,19 +24,28 @@ proc chooseCrtLook(display: Display; game: Game) =
 proc choosePhotos(display: Display; store: GameStore) =
   ## Let the player choose the photos behind the pages, and see them at once.
   template preferences: untyped = display.settings.preferences
+  let photos = store.library.list(photoData)
   display.visit:
     while true:
-      let photos = store.library.listPhotos
-      let folder = store.findPhotos
-      let current = photos.filterIt(it.folder == folder).mapIt(it.shownName).join
-      let row = display.pick(photosView(photos.mapIt(it.shownName), current,
+      let row = display.pick(photosView(photos.map(shownName), store.findPhotos.shownName,
                                         fades = screenFades in preferences))
       if row.isNone: break
       if row.get == photos.len: preferences.toggle {screenFades}
       else:
         display.settings.photos = photos[row.get].name
         store.keepSettings(display.settings)
-        display.usePhotos(photos[row.get].folder)
+        store.lookAgain
+
+proc chooseComments(display: Display; store: GameStore) =
+  ## Let the player choose what is written during the next matches. What is spoken goes with it.
+  let comments = store.library.list(commentData)
+  display.visit:
+    while true:
+      let row = display.pick(commentsView(comments.map(shownName), store.findComments.shownName))
+      if row.isNone: break
+      display.settings.comments = comments[row.get].name
+      store.keepSettings(display.settings)
+      store.lookAgain
 
 proc change(display: Display; store: GameStore; game: Game; option: GameOption;
             sounds: FoundSounds) =
@@ -48,7 +57,8 @@ proc change(display: Display; store: GameStore; game: Game; option: GameOption;
   of playerCountOption: settings.choices.toggle {allPlayers}
   of speedOption: settings.matchSpeed = settings.matchSpeed.turned(step)
   of crowdOption: settings.preferences.toggle {crowdSounds}
-  of commentsOption:
+  of commentsOption: display.chooseComments(store)
+  of speechOption:
     settings.commentary = settings.commentary.turned(step, sounds.commentaries)
   of screenOption: display.fillScreen(not display.window.fillsScreen)
   of photosOption: display.choosePhotos(store)
@@ -61,11 +71,12 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
   ## Show the options of a section, and change them, until the player presses `Done` or a tab. What
   ## comes of it is the number of that.
   result = doneTarget
-  let sounds = store.findSounds
+  var sounds = store.findSounds
   while true:
     let view = OptionsView(settings: display.settings, isInGame: isInGame, sounds: sounds,
                            choices: if isInGame: game.choices else: display.settings.choices,
-                           photos: store.findPhotos.lastPathPart.shortenSeason,
+                           photos: store.findPhotos.shownName,
+                           comments: store.findComments.shownName,
                            window: display.window)
     display.show(optionsPage(display.lettering, game, section, view))
     var number = none(int)
@@ -73,7 +84,9 @@ proc showOptions(display: Display; store: GameStore; game: Game; section: Option
       number = display.askFor(some(glance))
     if number.isNone: continue
     if number.get == doneTarget or number.get.sectionOf.isSome: return number.get
-    display.change(store, game, GameOption.clicked(number.get), sounds)
+    let option = GameOption.clicked(number.get)
+    display.change(store, game, option, sounds)
+    if option == commentsOption: sounds = store.findSounds # They follow its language.
 
 proc changeTouch(display: Display) =
   ## Turn touch input on or off. Who taps on `Off` could never tap on it again, so they are asked.

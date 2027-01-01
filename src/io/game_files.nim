@@ -50,6 +50,7 @@ const
   databaseFiles* = [teamFile, playerFile, managerFile]
   commentaryFile* = "eng_mtch.txt"
   olderCommentaryFile = "mtchdsc1.txt" ## in the versions before 2.93
+  foreignCommentary = "_mtch.txt" ## the end of its name in other languages, such as `fre_mtch.txt`
   ownCommentary* = staticRead("../../assets/match_comments.txt")
   careerFile* = "plhist98.bin"
   (extraNamesFile*, oldHallFile*) = ("exnmes.txt", "hiscores.bin")
@@ -80,8 +81,10 @@ func hasOlderPlayers(files: GameFiles): bool =
 
 func findCommentary*(files: GameFiles): Option[string] =
   ## Where the comments on matches are.
-  result = files.findPath(commentaryFile)
-  if result.isNone: result = files.findPath(olderCommentaryFile)
+  result = none(string)
+  for name in @[commentaryFile, olderCommentaryFile] & files.findNames("", foreignCommentary):
+    result = files.findPath(name)
+    if result.isSome: return
 
 func missingFiles*(files: GameFiles): seq[string] =
   ## What a folder lacks for a new game: the teams, the players or the managers.
@@ -103,8 +106,8 @@ proc openOfficial*(folder: string): ReadOfficial =
     let path = if name == commentaryFile: files.findCommentary else: files.findPath(name)
     if path.isSome: return path.get.readPart(name)
     if name == playerFile and files.hasOlderPlayers:
-      let parts = olderPlayerFiles.mapIt(pathOf(it).readPart(name))
-      return joinDatabases(parts[0], parts[1])
+      let parts = (@olderPlayerFiles & thirdPlayerFile).filterIt(files.findPath(it).isSome)
+      return parts.mapIt(pathOf(it).readPart(name)).foldl(joinDatabases(a, b))
     let ours = name.standIn
     if ours.isNone: raise newException(IOError, "there is no " & name & " in " & folder)
     ours.get

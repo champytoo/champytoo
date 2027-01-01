@@ -183,6 +183,11 @@ the names in 97/98. The list of 95/96 had the Croatian clubs mixed up, which is 
 `assets/extra_comments.txt` says when the comments fit that were recorded, but never used. It was written for ChampyToo
 and has the same license as the code. It only has the names of files too.
 
+## Names of countries
+
+`assets/foreign_names.txt` has the French and Italian names of countries and regions in the databases of Championship
+Manager 2, with the English ones. It was put together from those databases.
+
 ## Icon
 
 `assets/icon/` has a football, once for each kind of system. `football.png` there is for a line of text in a document,

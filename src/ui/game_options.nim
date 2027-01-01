@@ -38,8 +38,8 @@ func optionsSections*(shown: OptionsSection; isInGame: bool): Sections =
 
 type
   GameOption* = enum
-    payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, screenOption,
-    photosOption, crtOption, skillsOption, countriesOption
+    payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, speechOption,
+    screenOption, photosOption, crtOption, skillsOption, countriesOption
   OptionsView* = object
     ## All that these pages tell.
     settings*: Settings
@@ -47,6 +47,7 @@ type
     isInGame*: bool ## Has the game begun, so that they cannot be changed any more?
     sounds*: FoundSounds ## Only those can be turned on that there are.
     photos*: string ## the name of those behind the pages, or "" if the player has none
+    comments*: string ## the same for what is written during a match
     window*: WindowState
   OptionText = object
     name, explanation, value: string
@@ -56,14 +57,14 @@ type
 const
   optionsOf: array[OptionsSection, set[GameOption]] = [
     newGamesSection: {payRisesOption, playerCountOption},
-    matchesSection: {speedOption, crowdOption, commentsOption},
+    matchesSection: {speedOption, crowdOption, commentsOption, speechOption},
     newsSection: {countriesOption},
     displaySection: {screenOption, photosOption, crtOption, skillsOption},
     controlsSection: {}, dataSection: {}]
   optionsArea = area(32, 101, 576, 337)
   optionsGap = 6
   mostHeight = 126 ## of an option
-  (headHeight, textGap, lineHeight, margin) = (28, 8, 19, 8)
+  (headHeight, textGap, lineHeight, margin) = (28, 4, 19, 7)
   valueWidth = 130
   besideValue = 8 ## at least, between the text of a button and its sides or arrows
 
@@ -98,6 +99,23 @@ func orMissing(sounds: OptionText; areThere: bool): OptionText =
     explanation: tr("Needs Championship Manager 2, 95/96 or 96/97. Add it with <{button}>.",
                     button = importDataItem.trName))
 
+func describeComments(used: string): OptionText =
+  ## Where what is written during a match comes from.
+  OptionText(name: tr"Written commentary", isFixed: used == "",
+    value: if used == "": "ChampyToo" else: used,
+    explanation: if used == "": tr("Add the commentary of a CM2 version with <{button}>.",
+                                   button = importDataItem.trName)
+                 else: tr("Use the commentary from your preferred CM2 version. Spoken " &
+                          "commentary follows its language, if you have it."))
+
+func describePhotos(used: string): OptionText =
+  ## The same for the photos behind the pages.
+  OptionText(name: tr"Background photos", isFixed: used == "",
+    value: if used == "": tr("None", context = "background photos") else: used,
+    explanation: if used == "": tr("Add the photos of a CM2 version with <{button}>.",
+                                   button = importDataItem.trName)
+                 else: tr"Use the photos from your preferred CM2 version.")
+
 func describe(option: GameOption; view: OptionsView): OptionText =
   case option
   of payRisesOption: fullBonuses.describe(view)
@@ -105,11 +123,12 @@ func describe(option: GameOption; view: OptionsView): OptionText =
   of speedOption: OptionText(
     name: tr"Match speed", value: view.settings.matchSpeed.trName, hasArrows: true,
     explanation: tr"During a match, the space bar changes it, or Select on a controller.")
+  of commentsOption: view.comments.describeComments
   of crowdOption: OptionText(
     name: tr"Crowd and referee sounds", value: onOrOff(crowdSounds in view.settings.preferences),
     explanation: tr"In faster matches, only the murmur of the crowd can be heard.")
     .orMissing(areThere = view.sounds.hasCrowd)
-  of commentsOption: OptionText(
+  of speechOption: OptionText(
     name: tr"Spoken commentary", value: view.settings.commentary.trName,
     hasArrows: view.sounds.commentaries.len > 2,
     explanation: tr("Only heard at normal match speed. Extra includes commentary that was " &
@@ -120,12 +139,7 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     isFixed: not view.window.canLeaveScreen,
     explanation: if view.window.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
                  else: tr"On this device the game always fills the screen.")
-  of photosOption: OptionText(
-    name: tr"Background photos", isFixed: view.photos == "",
-    value: if view.photos == "": tr("None", context = "background photos") else: view.photos,
-    explanation: if view.photos == "": tr("Add the photos of a CM2 version with <{button}>.",
-                                          button = importDataItem.trName)
-                 else: tr"Use the photos from your preferred CM2 version.")
+  of photosOption: view.photos.describePhotos
   of crtOption: OptionText(
     name: tr"CRT effects", isFixed: not view.window.canShowCrt,
     value: (if view.window.canShowCrt: view.settings.crt.look else: noLook).trName,
@@ -178,13 +192,20 @@ func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
   result.addDone
   result.opening.start = some(first)
 
+func collectionsView(title, subtitle: string; names: seq[string]; current: string): PickView =
+  ## The names of all collections of a kind.
+  result = PickView(title: title, subtitle: subtitle, advice: adviceToImport())
+  for name in names:
+    let isUsed = name == current
+    result.rows.add PickRow(name: name, isMarked: isUsed, note: if isUsed: tr"In Use" else: "")
+
+func commentsView*(comments: seq[string]; current: string): PickView =
+  collectionsView(tr"Written Commentary", tr"Choose the Commentary for Matches", comments, current)
+
 func photosView*(photos: seq[string]; current: string; fades: bool): PickView =
-  ## The names of the collections, and below them whether the screen goes dark between two photos.
-  result = PickView(title: tr"Background Photos", subtitle: tr"Choose the Photos behind the Pages",
-                    advice: adviceToImport())
-  for name in photos:
-    let isShown = name == current
-    result.rows.add PickRow(name: name, isMarked: isShown, note: if isShown: tr"In Use" else: "")
+  ## Below the photos it says whether the screen goes dark between two of them.
+  result = collectionsView(tr"Background Photos", tr"Choose the Photos behind the Pages", photos,
+                           current)
   result.rows.add PickRow(name: tr"Fade between photos, as in the original",
                           note: onOrOff(fades))
 

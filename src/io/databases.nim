@@ -1,7 +1,7 @@
 ## The game's databases, `.DB1` files, also those of the versions before 97/98: a header that names
 ## every field, and then the records.
 
-import std/[math, options, sets, strutils, tables]
+import std/[math, options, sets, strutils, tables, unicode]
 import bytes, texts
 import ../sim/games except Table
 
@@ -29,6 +29,20 @@ const
     "Central America", "Eastern Europe", "France", "Germany", "Italy", "Low Countries",
     "Middle East", "North Africa", "North America", "Northern Europe", "Oceania", "Russia",
     "Scandinavia", "South Africa", "South America", "Southern Europe", "Spain"]
+
+  foreignNames = staticRead("../../assets/foreign_names.txt")
+
+func readForeignNames(list: string): Table[string, string] =
+  result = initTable[string, string]()
+  for line in list.splitLines:
+    if line == "" or line.startsWith('#'): continue
+    let parts = line.split(": ", maxsplit = 1)
+    for name in parts[1].split(" | "): result[unicode.toLower(name)] = parts[0]
+
+const englishNames = foreignNames.readForeignNames
+
+func inEnglish*(name: string): string = englishNames.getOrDefault(unicode.toLower(name), name)
+  ## The English name of a country or of a part of the world, which can be in French or Italian.
 
 func findWord*(words: openArray[string]; text: string): int =
   ## Where a word is in a list, in small or large letters; -1 if it is not there.
@@ -239,10 +253,11 @@ func contents*(database: Database): string = database.data
 
 # --- Those for 1995/96 and 1996/97 ---
 # They say almost the same as those for 1997/98, but partly under other names, and the players are
-# in two files.
+# in two files. The versions for France, Italy and Spain have those who play there in a third one.
 
 const
   olderPlayerFiles* = ["pldata1.db1", "pldata2.db1"] ## those in Britain, and those elsewhere
+  thirdPlayerFile* = "pldata3.db1"
   otherNames = [("UK Long Name", "Long Name"), ("UK Short Name", "Short Name"),
     ("City or Area", "City"), ("Stadium Name", "Stadium"), ("Reputation", "Standard"),
     ("Home Text Col", "Home Col 1"), ("Home Back Col", "Home Col 2"),
@@ -251,7 +266,8 @@ const
     ("Current Club", "Club"), ("Date of Birth", "Birth Date"), # of players
     ("Current Club", "M/Club"), ("National Job", "M/Int"), ("Date Joined", "Ap/Club"),
     ("Date Started", "Ap/Int"), ("Favoured Club", "Favoured"), ("Playing ?", "Playing"),
-    ("Motivating Abil", "Ability"), ("Judgement", "Ability")] # of managers
+    ("Motivating Abil", "Ability"), ("Judgement", "Ability"), ("Yrs In Game", "Yrs in game"),
+    ("Yrs In Game", "Seasons")] # of managers
     ## Each field that the files for 1997/98 have, and what it was called before.
   nationality = "UK description" ## of a country, such as "Swedish"; new in version 2.93
   lackingTexts = ["Date Joined", "Contract Ends"]

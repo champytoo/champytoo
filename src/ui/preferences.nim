@@ -97,6 +97,7 @@ type
     touch*: TouchInput
     crt*: CrtSettings
     photos*: string ## the name of the collection behind the pages; another one if it is not there
+    comments*: string ## the same for what is written during a match
     choices*: set[GameChoice] ## for the next new game
     presets*: seq[SearchPreset] ## for the search for players, in the order of their names
     tactics*: seq[TacticsPreset] ## in the same order

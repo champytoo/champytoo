@@ -202,7 +202,7 @@ proc newListener(commentary = originalCommentary; hearsCrowd = false; speed = no
   result.show.lines = [kickOff, corner, goal, lostBall, cornerTaken, comesToNothing].mapIt(
     CommentLine(number: it, text: "Something", pause: longPause))
   let folder = newFolder()
-  copyDir(olderGame, folder / "data" / "sounds") # as they are: an import would compress them
+  copyDir(olderGame, folder / "data" / "sounds" / "Mine") # An import would compress them.
   result.show.sounds = newMatchSounds(result.show.display, newGameStore(folder))
   var contest = newContest({})
   contest.clubOf(homeSide).shortName = home
@@ -302,8 +302,9 @@ suite "the crowd and the referee":
     for kind in SoundKind: speaker.play(@[Sound(kind: kind, recording: "some noise")])
     speaker.close
 
-proc start(folder: string; clicks: varargs[int]): Played =
-  folder.playUntilClosed(newAutosave(folder / "autosave"), [], clicks, gameFolder = inventedFolder)
+proc start(folder: string; clicks: openArray[int]; words: openArray[string] = []): Played =
+  folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks,
+                         gameFolder = inventedFolder)
 
 suite "extra comments":
   proc hear(listener: Listener; numbers: varargs[int]): string =
@@ -327,13 +328,13 @@ suite "extra comments":
   test "are not heard any more in the next match when the player has deleted them":
     var listener = newListener()
     let store = newGameStore(newFolder())
-    store.library.bringSounds(olderGame)
+    store.library.bringSounds("Mine", olderGame)
     listener.show.sounds = newMatchSounds(listener.show.display, store)
     for canHear in [true, false]:
       listener.show.sounds.beginMatch(newContest({}))
       discard listener.say(kickOff)
       check (listener.heard(speechBegins).len > 0) == canHear
-      if canHear: removeDir(store.library.findSounds)
+      if canHear: removeDir(store.findRecordings)
 
   test "can need others before them":
     let listener = newListener(extraCommentary)
@@ -351,8 +352,7 @@ suite "extra comments":
 proc hearFirstMatch(): seq[SoundKind] =
   ## Begin a new game, and play until the first match of the player's team is over.
   let folder = newFolder()
-  createDir(folder / "data" / "sounds")
-  copyRecordings(olderGame, folder / "data" / "sounds")
+  newGameStore(folder).library.bringSounds("Mine", olderGame)
   let listener = newListener(extraCommentary, hearsCrowd = true)
   folder.bringGame(inventedFolder)
   newGameStore(folder).keepSettings(listener.show.display.settings)
@@ -407,7 +407,7 @@ suite "a match of a whole game":
 suite "the folder with the recordings":
   const
     options = [startTargets[StartItem.choicesItem], matchesSection.targetOf]
-    switches = [ord(crowdOption), ord(commentsOption)]
+    switches = [ord(crowdOption), ord(speechOption)]
 
   test "is found from the first menu, and then everything can be heard":
     let folder = newFolder()
@@ -415,11 +415,12 @@ suite "the folder with the recordings":
     let before = folder.start(@options)
     for switch in switches: check not before.clicker.has(switch)
     check before.clicker.findPages("Add it with <Import Game Data>").len == 1
-    let after = folder.start(@[startTargets[importDataItem], actionTarget, doneTarget] & @options)
+    let after = folder.start(@[startTargets[importDataItem], actionTarget, doneTarget] & @options,
+                             words = [""])
     for switch in switches: check after.clicker.has(switch)
     check crowdSounds in after.display.settings.preferences
     check after.display.settings.commentary == originalCommentary
-    let copied = folder / "data" / "sounds"
+    let copied = folder / "data" / "sounds" / "Sounds"
     for noise in Noise:
       check openRecordings(copied).noise(noise) == openRecordings(olderGame).noise(noise)
     check fileExists(copied / "teams" / "arsenal1.ogg")
@@ -448,7 +449,7 @@ suite "the folder with the recordings":
 
   test "can also be used for comments that were never heard before":
     let folder = newFolder()
-    newGameStore(folder).library.bringSounds(olderGame)
+    newGameStore(folder).library.bringSounds("Mine", olderGame)
     let original = folder.start(@options & switches[1])
     check original.display.settings.commentary == originalCommentary
     check original.clicker.findPages("Original").len > 0
@@ -459,14 +460,14 @@ suite "the folder with the recordings":
 
   test "does not turn on again what the player has turned off":
     let folder = newFolder()
-    newGameStore(folder).library.bringSounds(olderGame)
+    newGameStore(folder).library.bringSounds("Mine", olderGame)
     for (clicks, isOn) in {@options & switches[0]: true, @options & switches[0]: false,
                            @options: false}:
       check (crowdSounds in folder.start(clicks).display.settings.preferences) == isOn
 
   test "can be gone, and then nothing can be turned on":
     let folder = newFolder()
-    newGameStore(folder).library.bringSounds(olderGame)
+    newGameStore(folder).library.bringSounds("Mine", olderGame)
     removeDir(folder / "data")
     let start = folder.start(@options)
     for switch in switches: check not start.clicker.has(switch)

@@ -47,7 +47,7 @@ proc bringGame*(folder, gameFolder: string) =
   if library.listDatabases.len > 0 or openGameFiles(gameFolder).missingFiles.len > 0: return
   const name = "1997-98"
   discard library.duplicate(Collection(folder: gameFolder), name)
-  library.bringComments(gameFolder)
+  library.bringComments(name, gameFolder)
   if gameFolder.isInvented: library.bringPhotos(name, gameFolder)
 
 proc zipFolder*(folder, zip: string; inner = "") =

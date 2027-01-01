@@ -6,6 +6,8 @@ GitHub.
 ## Unreleased
 
 - Game data and saved games can also be imported from IMG files, and from an ISO or IMG file inside a ZIP file.
+- The French versions of 95/96 and 97/98, the Italian version of 96/97 and the Spanish version of 95/96 can be imported.
+- You can import several commentaries, and choose one under `Matches` in `Game Options`.
 - A right click on `Done` in the main menu goes on by one day only. Escape or Start stops the days at the main menu.
 
 ## 0.9.3 (2027-01-01)

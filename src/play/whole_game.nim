@@ -135,7 +135,7 @@ proc playSteps(game: WholeGame) =
 
 proc putTogether(game: WholeGame) =
   ## Get ready for the first menu.
-  let lines = game.store.library.openUsual.readLines
+  let lines = game.store.openUsual.readLines
   game.parts = game.world.newGameParts(game.display, newDoors(), game.store, lines, game.kept,
                                        beforeMenu = proc () = game.keepPlace)
   game.parts.menus.version = version
@@ -148,6 +148,12 @@ proc putTogether(game: WholeGame) =
   doors.quitGame = proc () = raise newException(PlayerQuit, "the player quits")
   doors.quitProgram = proc () = raise newException(ProgramQuit, "the player quits")
 
+proc useFiles(game: WholeGame) =
+  ## Take the photos and comments that there are now. The player may have brought some, or
+  ## want others.
+  game.display.usePhotos(game.store.findPhotos)
+  game.parts.matchHost.useComments(game.store.openUsual.readLines)
+
 proc newWholeGame*(display: WindowDisplay; saveFolder: string; luck: Random; autosave: Autosave;
                    kept: set[Bug] = {}): WholeGame =
   ## Put everything together. What the player saves or brings goes into the folder. Bugs of the
@@ -157,17 +163,13 @@ proc newWholeGame*(display: WindowDisplay; saveFolder: string; luck: Random; aut
   display.settings = result.store.settings
   display.usePhotos(result.store.findPhotos)
   result.store.writer.prepare = coverThread
+  let game = result
+  result.store.useFiles = proc () = game.useFiles
   result.putTogether
-
-proc useFiles(game: WholeGame) =
-  ## Take the photos and comments that there are now. The player may have brought some.
-  game.display.usePhotos(game.store.findPhotos)
-  game.parts.matchHost.useComments(game.store.library.openUsual.readLines)
 
 proc start(game: WholeGame) =
   ## Begin with the first menu.
-  let shelf = game.world.newShelf(game.store, game.autosave, game.kept,
-                                  proc () = game.useFiles)
+  let shelf = game.world.newShelf(game.store, game.autosave, game.kept)
   let rules = NewGameRules(warnsOfSpace: wrongSpaceMessage in game.kept,
                            runsTitleTogether: joinedGameTitle in game.kept,
                            forgetsLeagues: forgottenLeagues in game.kept)

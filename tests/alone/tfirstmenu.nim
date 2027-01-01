@@ -345,15 +345,18 @@ suite "the pages of the options":
       for section in [newGamesSection, matchesSection, displaySection]:
         lettering.optionsPage(Game(), section, view).refuseRepeats # or it raises an error itself
 
-  test "name the photos behind the pages, or have a gray button if there are none":
+  test "name the photos and the commentary, or have a gray button if there are none":
     let longName = strutils.repeat('W', 30) # with the most letters
-    for photos in ["", "Official 1997-98", longName]:
-      let page = lettering.optionsPage(Game(), displaySection, OptionsView(photos: photos))
-      let texts = page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
-      check page.targets.anyIt(it.number == ord(photosOption)) == (photos != "")
-      check "Background photos" in texts
-      if photos != longName: check (if photos == "": "None" else: photos) in texts
-      else: check texts.anyIt(it.startsWith("WWW") and it.endsWith("."))
+    for (section, option, name, none) in [
+        (displaySection, photosOption, "Background photos", "None"),
+        (matchesSection, commentsOption, "Written commentary", "ChampyToo")]:
+      for used in ["", "Official 97/98 French", longName]:
+        let page = lettering.optionsPage(Game(), section, OptionsView(photos: used, comments: used))
+        let texts = page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
+        check page.targets.anyIt(it.number == ord(option)) == (used != "")
+        check name in texts
+        if used != longName: check (if used == "": none else: used) in texts
+        else: check texts.anyIt(it.startsWith("WWW") and it.endsWith("."))
 
   test "let nobody leave the full screen where there is no window":
     for canLeaveScreen in [true, false]:

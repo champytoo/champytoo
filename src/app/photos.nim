@@ -23,8 +23,6 @@ const
   unusedPlace = '\x10' ## of the palette: such pixels have the color before it
   usualPhotos = Photo(series: usualPhotoStart, count: 48)
   tournamentPhotos = Photo(series: "INT_", count: 49)
-  olderPhotos = Photo(series: olderPhotoStart, count: 5)
-    ## of 95/96 and 96/97, which have no others but those of the grounds
   ownPhoto = staticRead("../../assets/photos/background.pcx")
     ## behind the pages as long as there is none of the game's
 
@@ -47,9 +45,11 @@ func isTournamentTime(today: Date): bool =
 
 proc nameFile(photos: Photos; photo: Photo; today: Option[Date]): string =
   ## The file of a photo that a page wants; "" if any will do that is there already.
+  func count(series: string): int = photos.files.findNames(series, photoEnding).len
   var photo = photo
   if photo.isAny:
-    photo = if photos.files.findNames(usualPhotoStart, photoEnding).len == 0: olderPhotos
+    photo = if usualPhotoStart.count == 0: # 95/96 and 96/97 only have others of the grounds.
+              Photo(series: olderPhotoStart, count: olderPhotoStart.count)
             elif today.isSome and today.get.isTournamentTime: tournamentPhotos
             else: usualPhotos
   if photo.count > 0: photo.series & $(photos.chance.below(photo.count) + 1) & photoEnding

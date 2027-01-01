@@ -148,15 +148,13 @@ type
     kept: set[Bug]
     additions*: set[StartItem] ## what the first menu offers beyond what the original did
     showsDates*: bool ## of the saved games, which the original did not
-    useFiles: proc () {.gcsafe.}
 
-proc newShelf*(world: World; store: GameStore; autosave: Autosave; kept: set[Bug] = {};
-               useFiles: proc () {.gcsafe.} = nil): GameShelf =
+proc newShelf*(world: World; store: GameStore; autosave: Autosave;
+               kept: set[Bug] = {}): GameShelf =
   ## The world is filled when a game is chosen. A new one goes on with its random numbers. Bugs of
-  ## the original in creating and restoring a game can be `kept`. `useFiles` lets everybody else
-  ## know that there may be other photos and comments now.
+  ## the original in creating and restoring a game can be `kept`.
   GameShelf(world: world, store: store, autosave: autosave, wanted: NewWorld(kept: kept),
-            kept: kept, additions: newItems, showsDates: true, useFiles: useFiles)
+            kept: kept, additions: newItems, showsDates: true)
 
 proc beginStart*(shelf: GameShelf) = shelf.world.game.isBeingSetUp = true
   ## The program begins, and there is no game yet.
@@ -169,7 +167,7 @@ proc useDatabase*(shelf: GameShelf; folder: string) = shelf.database = folder
 
 proc openDatabase(shelf: GameShelf): ReadOfficial =
   let folder = shelf.database
-  shelf.store.library.open(folder)
+  shelf.store.openDatabase(folder)
 
 proc findLeagues*(shelf: GameShelf): set[Country] = shelf.openDatabase.findLeagues
   ## The leagues that the database has.
@@ -177,10 +175,6 @@ proc findLeagues*(shelf: GameShelf): set[Country] = shelf.openDatabase.findLeagu
 proc findFaults*(shelf: GameShelf; leagues: set[Country]): seq[DatabaseFault] =
   ## Why no game with these leagues can be made from the database.
   shelf.openDatabase.findFaults(leagues)
-
-proc lookAgain*(shelf: GameShelf) =
-  ## There may be other photos and comments now.
-  if shelf.useFiles != nil: shelf.useFiles()
 
 proc readSlots*(shelf: GameShelf): Slots =
   result = default(Slots)
@@ -208,7 +202,7 @@ proc keepLeagues*(shelf: GameShelf; leagues: set[Country]) = shelf.wanted.league
 
 proc beginNew*(shelf: GameShelf) =
   ## Get ready for the first step of a new game.
-  shelf.lookAgain # the player may have put more files there meanwhile
+  shelf.store.lookAgain # the player may have put more files there meanwhile
   shelf.wanted.random = shelf.world.random
   shelf.wanted.choices = shelf.store.settings.choices
   shelf.wanted.readOfficial = shelf.openDatabase
@@ -226,7 +220,7 @@ proc restore*(shelf: GameShelf; slot: SlotNumber) =
 proc importGame*(shelf: GameShelf; folder: string; game: OriginalGame; into: SlotNumber) =
   ## Keep one of them in a slot, from where it can be restored. The folder stays as it is. Raises a
   ## `SavedGameError` if that is not possible.
-  let files = shelf.store.library.openUsual
+  let files = shelf.store.openUsual
   shelf.store.keepOther(into, game.name, readOriginalGame(folder, game, files, shelf.world.random))
 
 # --- Slots ---

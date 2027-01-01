@@ -1,0 +1,105 @@
+# What the French and Italian versions of Championship Manager 2 call the countries and the parts of the
+# world, with the English names before them. Some are written in several ways. The last line is no name of
+# a place: it stands for the club of those who have none.
+Africa: Afrique
+Albania: Albanie
+Algeria: Algérie
+Argentina: Argentine
+Armenia: Arménie
+Asia: Asie
+Australia: Australie
+Austria: Autriche
+Azerbaijan: Azerbaidjan
+Balkan: Balkans | Balcani
+Barbados: Barbades
+Belgium: Belgique | Belgio
+Bermuda: Bermudes
+Bielorussia: Biélorussie
+Bolivia: Bolivie
+Bosnia: Bosnie
+Brazil: Brésil | Bresil | Brasile
+Bulgaria: Bulgarie
+Cameroon: Cameroun | Camerun
+Central Africa: Afrique Centrale | Africa Centrale
+Central America: Amerique Centrale | America Centrale
+Chad: Tchad
+Chile: Chili | Cile
+China: Chine | Cina
+Colombia: Colombie
+Croatia: Croatie | Croazia
+Cyprus: Chypre | Cipro
+Czech Republic: République Tchèque | Repubblica Ceca
+Denmark: Danemark | Danimarca
+Eastern Europe: Europe de l'est | Europa Orientale
+Ecuador: Equateur
+Egypt: Egypte | Egitto
+England: Angleterre | Inghilterra
+Estonia: Estonie
+Europe: Europa
+Faroe Islands: Iles Féroé | Isole Faroe
+Finland: Finlande | Finlandia
+France: Francia
+Georgia: Géorgie
+Germany: Allemagne | Germania
+Great Britain: Grande-Bretagne | Gran Bretagna
+Greece: Grèce | Grecia
+Guinea: Guinée
+Holland: Pays - Bas | Olanda
+Hungary: Hongrie | Ungheria
+Iceland: Islande | Islanda
+Israel: Israèl | Israele
+Italy: Italie | Italia
+Ivory Coast: Côte d'Ivoire | Costa d'Avorio
+Jamaica: Jamaique | Giamaica
+Japan: Japon | Giappone
+Latvia: Lettonie | Lettonia
+Lithuania: Lithuanie | Lituania
+Low Countries: Benelux | Paesi Bassi
+Luxembourg: Lussemburgo
+Macedonia: Macédoine
+Malta: Malte
+Mexico: Mexique | Messico
+Middle East: Moyen-Orient | Medio Oriente
+Moldova: Moldavie | Moldavia
+Montenegro: Monténégro
+Morocco: Maroc | Marocco
+N.Ireland: Irlande Nord | N.Irlanda
+New Zealand: Nouvelle Zélande
+Nigeria: Nigéria
+North Africa: Afrique du nord | Nord Africa
+Northern Europe: Europe du nord | Europa Settentrionale
+Northern Ireland: Irlande du Nord | Irlanda del Nord
+Norway: Norvège | Norvége | Norvegia
+Oceania: Oceanie
+Peru: Pérou
+Poland: Pologne | Polonia
+Portugal: Portogallo
+Republic Of Ireland: République d'Irlande
+Romania: Roumanie
+Russia: Russie
+San Marino: San Marin
+Saudi Arabia: Arabie Saoudite | Arabia Saudita
+Scandinavia: Scandinavie
+Scotland: Ecosse | Scozia
+Senegal: Sénégal | Sénegal
+Slovakia: Slovaquie | Slovacchia
+Slovenia: Slovénie
+South Africa: Afrique du sud | Sud Africa
+South America: Amerique du Sud | Sud America
+South Korea: Corée du sud | Corea del Sud
+Southern Europe: Europe du sud | Europa Meridionale
+Spain: Espagne | Spagna
+Sweden: Suède | Svezia
+Switzerland: Suisse | Svizzera
+Trinidad and Tobago: Trinidad et Tobago
+Tunisia: Tunisie
+Turkey: Turquie | Turchia
+Ukraine: Ucraina
+United Arab Emirates: Emirati Arabi Uniti
+United States: États - unis d'Amérique | États-unis d'Amérique
+Venezuela: Vénézuela
+Wales: Pays de Galles | Galles
+Yugoslavia: Yougoslavie | Jugoslavia
+Zaire: Zaïre | Zaîre
+Zambia: Zambie
+Free Transfer: Transfert Gratuit | Trasferimento Libero | Trasf.Libero

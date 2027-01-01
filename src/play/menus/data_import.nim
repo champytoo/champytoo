@@ -15,8 +15,10 @@ func title(): string = importDataItem.trName
 
 # --- Databases ---
 
+func shownName*(folder: string): string = folder.lastPathPart.shortenSeason
+  ## Such as `Official 97/98 English` for a folder of the library, as it cannot be called so.
+
 func shownName*(collection: Collection): string = collection.name.shortenSeason
-  ## Such as `Official 97/98`, as no folder can be called so.
 
 proc viewOf*(databases: seq[Collection]; title, advice: string): PickView =
   ## A list of databases, with the first season of each.
@@ -37,9 +39,6 @@ proc pickDatabase*(display: Display; library: Library; title: string): Option[Co
 
 func nameSeason(year: int): string = $year & "-" & align($((year + 1) mod 100), 2, '0')
   ## Such as `1997-98`, which can also be the name of a folder.
-
-func nameOfficial(known: string): string = tr("Official {season}", season = known)
-  ## What a database or photos from Championship Manager itself are called, such as `1997-98`.
 
 func describeStars(draft: DatabaseDraft; season: DatabaseSeason): string =
   ## How old the best known players are when the first season begins, so that the player can see
@@ -97,9 +96,8 @@ type
     shelf: GameShelf
     found: FoundData ## in the folder whose page is shown
     wanted: set[DataKind] ## what of it is new
-    outdated: set[DataKind] ## what of it would replace something of a later version
     missing: seq[string] ## files of a database that is only there in part
-    names: array[DataKind, string] ## such as `Official 1996-97`, or "" if nobody can tell
+    names: DataNames ## such as `Official 1996-97 English`, or "" if nobody can tell
   NewDatabase = object
     ## One that has been read, before it is copied.
     draft: DatabaseDraft
@@ -110,23 +108,20 @@ type
 func kindsIn(found: FoundData): set[DataKind] = toSeq(DataKind).filterIt(found[it] != "").toSet
 
 func describe(kind: DataKind; name: string): string =
-  ## Such as `Photos: Official 96/97`.
+  ## Such as `Photos: Official 96/97 English`.
   if name == "": kind.trName
   else: tr("{kind}: {name}", kind = kind.trName, name = name.shortenSeason)
 
 proc findImported(library: Library; kind: DataKind; source: string): Option[string] =
-  ## The name of what an import would only write again, or "" for what has none; none if it is new.
-  ## A database is mended first, as when it is imported. What cannot be read is new too.
+  ## The name of what an import would only write again; none if it is new. A database is mended
+  ## first, as when it is imported. What cannot be read is new too.
   result = none(string)
   try:
-    case kind
-    of databaseData:
+    if kind == databaseData:
       let draft = openDraft(openOfficial(source))
-      discard draft.moveClubs
+      discard draft.mend
       result = library.findDatabase(draft)
-    of photoData: result = library.findCollection(source)
-    of commentData: (if library.hasComments(source): result = some(""))
-    of soundData: (if library.hasSounds(source): result = some(""))
+    else: result = library.findCopy(kind, source)
   except DatabaseError, IOError: discard # The player hears of it when they import it.
 
 proc nameNew(found: FoundData; kind: DataKind): string =
@@ -152,9 +147,7 @@ func describe(task: DataImport): Finds =
   for kinds in [task.wanted, task.found.kindsIn - task.wanted]:
     for kind in kinds:
       let isNew = kind in task.wanted
-      let note = if isNew: tr"Ready to import"
-                 elif kind in task.outdated: tr"Newer one imported"
-                 else: tr"Already imported"
+      let note = if isNew: tr"Ready to import" else: tr"Already imported"
       result.rows.add PickRow(name: kind.describe(task.names[kind]), note: note, isMarked: isNew,
                               isFixed: true)
   let (count, files) = (task.missing.len, task.missing.listFiles)
@@ -177,14 +170,11 @@ proc look(task: DataImport; folder: string): Finds =
   task.found = folder.findData
   task.missing = if task.found[databaseData] == "": folder.findMissing else: @[]
   task.wanted = {}
-  task.outdated = {}
   for kind in task.found.kindsIn:
     let source = task.found[kind]
     let imported = library.findImported(kind, source)
-    if imported.isNone:
-      if kind == commentData and library.hasNewerComments(source): task.outdated.incl kind
-      else: task.wanted.incl kind
-    task.names[kind] = if imported.get("") != "": imported.get else: task.found.nameNew(kind)
+    if imported.isNone: task.wanted.incl kind
+    task.names[kind] = if imported.isSome: imported.get else: task.found.nameNew(kind)
   task.describe
 
 proc readDatabase(task: DataImport): Option[NewDatabase] =
@@ -193,7 +183,7 @@ proc readDatabase(task: DataImport): Option[NewDatabase] =
   let source = task.found[databaseData]
   var database = NewDatabase(files: openOfficial(source))
   database.draft = openDraft(database.files)
-  database.moves = database.draft.moveClubs
+  database.moves = database.draft.mend
   let isOfficial = task.found.findKnownName({databaseData}).isSome
   let season = if isOfficial: some(database.draft.officialSeason)
                else: task.display.askForSeason(database.draft)
@@ -210,8 +200,8 @@ proc mayReplace(display: Display; library: Library; title, name: string;
 
 proc askForName*(display: Display; library: Library; title, suggested: string;
                  kinds: set[DataKind]; before = ""): Option[string] =
-  ## What a database or photos are to be called in the library; none if the player gives up. If they
-  ## have had a name `before`, nothing is lost when that is only written in another way.
+  ## What a database, photos and so on are to be called in the library; none if the player gives up.
+  ## If they have had a name `before`, nothing is lost when that is only written in another way.
   const mostLetters = 30
   let typed = display.askForText(TextRequest(title: title, mostLetters: mostLetters,
     prompt: tr"Please enter a name for it", text: suggested, needsText: true))
@@ -221,59 +211,70 @@ proc askForName*(display: Display; library: Library; title, suggested: string;
     some(name)
   else: none(string)
 
-proc chooseName(task: DataImport; kinds: set[DataKind]; database: Option[NewDatabase]):
-    Option[string] =
-  ## The same for what is imported. Only what is not from Championship Manager itself needs a name.
-  let library = task.shelf.store.library
-  var known = task.found.findKnownName(kinds)
-  if known.isNone and databaseData in task.found.kindsIn - task.wanted:
-    known = task.found.findKnownName({databaseData}) # photos beside a database that is there
-  known = known.map(nameOfficial)
-  if known.isNone:
+proc chooseNames(task: DataImport; kinds: set[DataKind]; database: Option[NewDatabase]):
+    Option[DataNames] =
+  ## The same for all that is imported. Only what is not from Championship Manager itself needs a
+  ## name. Photos have the one of the database beside them, but comments and sounds their own.
+  let (display, library, found) = (task.display, task.shelf.store.library, task.found)
+  var (names, unnamed) = (default(DataNames), kinds)
+  for kind in kinds * {commentData, soundData}:
+    names[kind] = kind.findKnownName(found[kind]).map(nameOfficial).get("")
+    if names[kind] != "": unnamed.excl kind
+  var known = if found[databaseData] == "": none(string) else: found.findKnownName({databaseData})
+  if known.isNone and databaseData notin kinds: known = found.findKnownName(unnamed)
+  if known.isSome or unnamed == {}:
+    for kind in unnamed: names[kind] = known.get.nameOfficial
+    unnamed = {}
+  else:
     let suggested = if database.isSome: database.get.season.first.nameSeason
-                    else: tr"Photos"
-    task.display.askForName(library, title(), suggested, kinds)
-  elif task.display.mayReplace(library, title(), known.get, kinds): known
-  else: none(string)
+                    else: toSeq(unnamed)[0].trName
+    let typed = display.askForName(library, title(), suggested, unnamed)
+    if typed.isNone: return none(DataNames)
+    for kind in unnamed: names[kind] = typed.get
+  for name in toSeq(names).deduplicate:
+    # A copy of the official sounds is only new if it has more than the one that is there.
+    let official = toSeq(kinds - unnamed - {soundData}).filterIt(names[it] == name).toSet
+    if not display.mayReplace(library, title(), name, official): return none(DataNames)
+  some(names)
 
-proc copy(task: DataImport; kinds: set[DataKind]; name: string; database: Option[NewDatabase]) =
+proc copy(task: DataImport; kinds: set[DataKind]; names: DataNames;
+          database: Option[NewDatabase]) =
   ## Raises an `IOError` or an `OSError` if that is not possible.
   let library = task.shelf.store.library
   for kind in kinds:
     let tell = task.display.watchProgress(Message(heading: title(), isLine: true,
       text: tr("Copying {files}", files = kind.trName)), noticeableTime)
-    let source = task.found[kind]
+    let (name, source) = (names[kind], task.found[kind])
     tell(0)
     case kind
     of databaseData:
       library.keep(name, database.get.draft, database.get.files, database.get.season)
     of photoData: library.bringPhotos(name, source, tell)
-    of commentData: library.bringComments(source)
-    of soundData: library.bringSounds(source, tell)
+    of commentData: library.bringComments(name, source)
+    of soundData: library.bringSounds(name, source, tell)
     tell(1)
 
-proc use(task: DataImport; kinds: set[DataKind]; name, photosBefore: string) =
-  ## Whoever has looked for sounds wants to hear them. The photos from the folder that was used
-  ## before stay behind the pages, if there was one.
+proc use(task: DataImport; kinds: set[DataKind]; names: DataNames; before: DataNames) =
+  ## Whoever has looked for sounds wants to hear them. The photos behind the pages and the comments
+  ## stay those that were used `before`, if there were any.
   let store = task.shelf.store
   template settings: untyped = task.display.settings
-  if photoData in kinds:
-    settings.photos = if photosBefore == "": name else: photosBefore.lastPathPart
+  func choose(kind: DataKind): string = (if before[kind] == "": names[kind] else: before[kind])
+  if photoData in kinds: settings.photos = choose(photoData)
+  if commentData in kinds: settings.comments = choose(commentData)
+  store.keepSettings(settings)
   if soundData in kinds:
     let sounds = store.findSounds
     if sounds.hasCrowd: settings.preferences.incl crowdSounds
     if settings.commentary == noCommentary and originalCommentary in sounds.commentaries:
       settings.commentary = originalCommentary
-  store.keepSettings(settings)
-  task.shelf.lookAgain
+    store.keepSettings(settings)
+  store.lookAgain
 
-func describeRest(task: DataImport; kinds: set[DataKind]; name: string): string =
-  ## What has come without a database, and why there was none. The player may have named the photos.
-  var files: seq[string]
-  for kind in kinds:
-    let called = if kind == photoData: name else: task.names[kind]
-    files.add if called == "": kind.trName
-              else: tr("{kind} <{name}>", kind = kind.trName, name = called.shortenSeason)
+func describeRest(task: DataImport; kinds: set[DataKind]; names: DataNames): string =
+  ## What has come without a database, and why there was none.
+  let files = toSeq(kinds).mapIt(tr("{kind} <{name}>", kind = it.trName,
+                                    name = names[it].shortenSeason))
   result = tr("This is in ChampyToo now: {files}.", files = files.joinNames)
   if task.missing.len > 0:
     result.add " >" & trCount(task.missing.len,
@@ -285,8 +286,7 @@ proc bring(task: DataImport): bool =
   ## Copy all that is new into the program. False if nothing comes of it.
   result = false
   let display = task.display
-  var kinds = task.wanted
-  var database = none(NewDatabase)
+  var (kinds, database) = (task.wanted, none(NewDatabase))
   if databaseData in kinds:
     try:
       database = task.readDatabase
@@ -295,24 +295,24 @@ proc bring(task: DataImport): bool =
       display.tell(error[].tellUnreadable(title(), task.found[databaseData].readable))
       kinds.excl databaseData
       if kinds == {}: return
-  var name = ""
-  if kinds * {databaseData, photoData} != {}:
-    let chosen = task.chooseName(kinds * {databaseData, photoData}, database)
-    if chosen.isNone: return
-    name = chosen.get
-  let photosBefore = task.shelf.store.findPhotos
-  try: task.copy(kinds, name, database)
+  let names = task.chooseNames(kinds, database)
+  if names.isNone: return
+  let store = task.shelf.store
+  var before = default(DataNames)
+  (before[photoData], before[commentData]) =
+    (store.findPhotos.lastPathPart, store.findComments.lastPathPart)
+  try: task.copy(kinds, names.get, database)
   except IOError, OSError:
     display.tell(Message(heading: title(), title: tr"Not Copied",
       text: tr"The files could not be copied. Perhaps the disk is full."))
     return
   result = true
-  task.use(kinds, name, photosBefore)
+  task.use(kinds, names.get, before)
   if database.isSome: display.tellMoves(database.get.draft, database.get.moves)
   display.tell(Message(heading: title(), title: tr"Ready",
     text: if database.isSome: tr("New games can use the database <{name}> now.",
-                                    name = name.shortenSeason)
-          else: task.describeRest(kinds, name)))
+                                 name = names.get[databaseData].shortenSeason)
+          else: task.describeRest(kinds, names.get)))
 
 proc importData*(display: Display; shelf: GameShelf) =
   ## Let the player look for files that the program can use, and copy them.
@@ -336,17 +336,6 @@ func dataTitle(): string = tr"Imported Data"
 func describeSize(bytes: BiggestInt): string =
   if bytes < 100_000: tr("{size} kB", size = (bytes + 999) div 1000)
   else: tr("{size} MB", size = formatFloat(bytes.float / 1_000_000, ffDecimal, precision = 1))
-
-proc nameOf(entry: LibraryEntry): string =
-  ## Of comments and sounds there is only one each, but it can be from any version. "" if nobody can
-  ## tell from which.
-  if entry.found.name != "": return entry.found.name
-  try: entry.kind.findKnownName(entry.found.folder).map(nameOfficial).get("")
-  except IOError: ""
-
-proc titleOf(entry: LibraryEntry): string =
-  let name = entry.nameOf
-  if name == "": entry.kind.trName else: name.shortenSeason
 
 proc describeContents(entry: LibraryEntry): string =
   ## What the player may want to know before they delete it.
@@ -372,23 +361,27 @@ proc viewOf(entries: seq[LibraryEntry]; canImport: bool): PickView =
   result = PickView(canAct: canImport, action: if canImport: tr"Import" else: "",
                     advice: if canImport: "" else: adviceToImport())
   for entry in entries:
-    result.rows.add PickRow(name: entry.kind.describe(entry.nameOf),
+    result.rows.add PickRow(name: entry.kind.describe(entry.found.name),
                             note: entry.countBytes.describeSize)
 
 proc rename(display: Display; store: GameStore; entry: LibraryEntry): bool =
-  ## Give a database or photos another name. False if the player gives up.
+  ## Give it another name. False if the player gives up.
   let before = entry.found.name
   let name = display.askForName(store.library, dataTitle(), before, {entry.kind}, before)
   if name.isNone: return false
   entry.found.rename(name.get)
-  if entry.kind == photoData and display.settings.photos == before:
-    display.settings.photos = name.get
-    store.keepSettings(display.settings)
+  template follow(chosen: var string) =
+    if chosen == before: chosen = name.get
+  case entry.kind
+  of photoData: display.settings.photos.follow
+  of commentData: display.settings.comments.follow
+  of databaseData, soundData: discard # Nobody chooses them in the options.
+  store.keepSettings(display.settings)
   true
 
 proc delete(display: Display; entry: LibraryEntry): bool =
   ## Delete it, if the player is sure.
-  var text = tr("<{name}> will be lost forever.", name = entry.titleOf)
+  var text = tr("<{name}> will be lost forever.", name = entry.found.shownName)
   if entry.kind == databaseData:
     text.add " " & tr"New games can no longer use it. Your saved games do not need it."
   result = display.confirm(Message(heading: dataTitle(), text: text & " >" & tr"Proceed ?",
@@ -404,11 +397,12 @@ proc isOfficial(entry: LibraryEntry): bool =
 proc showEntry(display: Display; store: GameStore; entry: LibraryEntry) =
   ## Tell what it is, until the player leaves the page or has changed it.
   var bar = @[barButton(some(deleteTarget), @[tr"Delete"], tiny)]
-  if entry.found.name != "" and not entry.isOfficial:
+  if not entry.isOfficial:
     bar.insert barButton(some(renameTarget), @[tr"Rename"], tiny)
   var buttons = newPage(display.lettering)
   buttons.addBar(cornerArea(cornerButtonArea.width * bar.len), bar)
-  let message = Message(heading: dataTitle(), title: entry.titleOf, text: entry.describeContents)
+  let message = Message(heading: dataTitle(), title: entry.found.shownName,
+                        text: entry.describeContents)
   var isDone = false
   while not isDone:
     let number = display.askAbout(message, buttons)
@@ -442,4 +436,4 @@ proc showImported*(display: Display; store: GameStore; title: string; sections: 
     if number == actionTarget: importMore()
     else: display.showEntry(store, entries[pages.rowsShown(entries.len).a + number -
                                            firstPickTarget])
-    display.usePhotos(store.findPhotos) # which may have another name, or be gone
+    store.lookAgain # as some may have another name now, or be gone

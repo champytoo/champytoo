@@ -18,6 +18,9 @@ const
   nameFields: array[DatabaseKind, string] = ["UK Long Name", "Second Name", "Second Name"]
   usualColumns: array[DatabaseKind, array[2, string]] = [
     ["Nation", "Division"], ["Nation", "Current Club"], ["Nation", "Current Club"]]
+  placeFields: array[DatabaseKind, seq[string]] = [
+    @["UK Long Name", "UK Short Name", "Nation", "Region"], @["Nation", "Current Club"],
+    @["Nation", "National Job"]] ## with the name of a country, or of the club for those without one
 
 proc openDraft*(readOfficial: ReadOfficial): DatabaseDraft =
   ## Everything in the files of a game. Raises a `DatabaseError` if one of them cannot be read.
@@ -153,11 +156,28 @@ func delete*(draft: DatabaseDraft; kind: DatabaseKind; rows: varargs[int]) =
   draft.files[kind].delete(rows)
   draft.isChanged = true
 
-func moveClubs*(draft: DatabaseDraft): seq[MovedClub] =
+func translate(draft: DatabaseDraft) =
+  ## Use the English names of countries in an older database, by which the rules know them. Those of
+  ## 1997/98 have them in any language.
+  for kind, fields in placeFields:
+    template database: untyped = draft.files[kind]
+    if not database.isOlder: continue
+    for field in fields:
+      for row in 0 ..< database.len:
+        let (before, name) = (database.text(row, field), database.text(row, field).inEnglish)
+        if name != before and name.len <= database.mostLetters(field):
+          database.write(row, field, name)
+
+func moveClubs(draft: DatabaseDraft): seq[MovedClub] =
   ## Let each division have as many clubs as a game needs, and tell which ones have moved.
   var teams = draft.files[teamRecords].readTeams
   result = teams.moveClubs
   for club in result: draft.files[teamRecords].write(club.entry, "Division", club.after)
+
+func mend*(draft: DatabaseDraft): seq[MovedClub] =
+  ## Change what the rules cannot use, and tell which clubs are in another division then.
+  draft.translate
+  draft.moveClubs
 
 func guessSeason*(draft: DatabaseDraft): int = draft.files[playerRecords].guessSeason
   ## In which year a season begins by these files.

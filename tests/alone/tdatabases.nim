@@ -270,6 +270,29 @@ proc writeOldestGame(folder: string) =
   writeFile(folder / "PLDATA2.DB1", read(playerFile).toOlder(playerLayout, playerFields, 0 .. 0,
     without = @[lackingBefore[1]]))
 
+proc writeForeignGame(folder: string) =
+  ## That for 1996/97 as the versions for other countries have it: with the players in three files,
+  ## and with the names of countries in French or Italian. One field has another name there.
+  const foreign = {"Germany": "Allemagne", "Italy": "ITALIA", "Scotland": "Ecosse"}.toTable
+  let read = openOfficial(inventedFolder)
+  folder.writeOlderGame
+  let players = read(playerFile)
+  let third = players.readDatabase.len div 3
+  for i, part in [0 .. third - 1, third .. 2 * third - 1, 2 * third .. int.high]:
+    writeFile(folder / "PLDATA" & $(i + 1) & ".DB1",
+              players.toOlder(playerLayout, playerFields, part))
+  let fields = managerFields.pairs.toSeq & ("Seasons", "Yrs In Game")
+  writeFile(folder / "MGDATA.DB1", read(managerFile).toOlder(managerLayout, fields.toTable))
+  for file in ["TMDATA", "PLDATA1", "PLDATA2", "PLDATA3", "MGDATA"]:
+    let path = folder / file & ".DB1"
+    var database = readFile(path).readDatabase
+    for field in ["Long Name", "Short Name", "Nation", "M/Int"]:
+      if not database.has(field): continue
+      for row in 0 ..< database.len:
+        let name = database.text(row, field)
+        if name in foreign: database.write(row, field, foreign[name])
+    writeFile(path, database.contents)
+
 suite "a database for 1996/97":
   test "has all that a new game needs, with the players in two files":
     let folder = newFolder()
@@ -314,6 +337,23 @@ suite "a database for 1996/97":
       world.game.clubs[world.names.index(nations).findTeam(country).get].developed
     check ["England", "Czech Republic", "Angola"].mapIt(it.developed) == @[1, 2, 3]
     check world.game.players.items.toSeq.anyIt(it.reputation > 50)
+
+  test "is the same with countries in another language, and with players in three files":
+    let folders = [newFolder(), newFolder()]
+    folders[0].writeOlderGame
+    folders[1].writeForeignGame
+    check openGameFiles(folders[1]).missingFiles.len == 0
+    let drafts = folders.mapIt(openDraft(openOfficial(it)))
+    check drafts[1].search(teamRecords, "Allemagne").len > 0
+    for draft in drafts: check draft.mend.len == 0
+    for kind in DatabaseKind:
+      let (usual, foreign) = (drafts[0].files[kind], drafts[1].files[kind])
+      check foreign.len == usual.len
+      for field in ["UK Long Name", "UK Short Name", "Nation", "National Job", "Date of Birth"]:
+        if not usual.has(field): continue
+        for row in 0 ..< usual.len: check foreign.text(row, field) == usual.text(row, field)
+    let experience = drafts.mapIt(it.files[managerRecords].number(0, "Yrs In Game"))
+    check experience[0].isSome and experience[0] == experience[1]
 
   test "can be changed, and then has the players in one file":
     let (folder, library) = (newFolder(), openLibrary(newFolder()))

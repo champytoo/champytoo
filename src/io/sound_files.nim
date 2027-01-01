@@ -8,10 +8,11 @@
 ##     0102 26 2 601.RAW 0 606.RAW 1 613.RAW
 ##
 ## `assets/spoken_names.txt` says the same for the names of teams, and `assets/extra_comments.txt`
-## for what was recorded, but never used.
+## for what was recorded, but never used. The versions for France and Italy say in their databases
+## which recordings have the names.
 
 import std/[options, os, sequtils, sets, strutils, tables, typedthreads]
-import game_files, ogg_files
+import databases, game_files, official_texts, ogg_files
 
 # --- Recordings ---
 
@@ -35,16 +36,20 @@ type
     noises: array[Noise, string]
     speeches: Table[int, seq[Speech]] ## by the number of the comment
     comments, teams: GameFiles
+    names: Table[string, seq[string]] ## the files for each team, if they are not the usual ones
+    language*: CommentLanguage ## that is spoken
 
 const
   listFile = "snd.lis"
+  nameFile = "names.txt" ## a list of names like the program's own, for recordings with others
+  languageFile = "language.txt" ## says which one is spoken, if it is not English
   (commentFolder, teamFolder, noiseFolder) = ("comment", "teams", "sounds")
   (ending, packedEnding) = (".raw", ".ogg")
   speechRate* = 22050 ## of the numbers of a voice in a second
   silence = "silent.raw"
   mostDigits = 4 ## of the number of a comment
   otherMeaning = 410 ## Then the goalkeeper tipped the ball behind, and now he loses it.
-  olderNumbers = {606: 600, 607: 600, 455: 405, 457: 405, 456: 407, 458: 407}.toTable
+  olderNumbers* = {606: 600, 607: 600, 455: 405, 457: 405, 456: 407, 458: 407}.toTable
     ## What 95/96 and 96/97 said instead of a comment that only 97/98 has: that it is a goal, that
     ## somebody clears the ball, or that the goalkeeper smothers it.
   quietSpell* = -1 ## stands for a comment when nothing has happened for a while
@@ -57,6 +62,7 @@ func readNames(list: string): Table[string, seq[string]] =
   for line in list.splitLines:
     if line == "" or line.startsWith('#'): continue
     let parts = line.split(": ", maxsplit = 1)
+    if parts.len < 2: continue
     for name in parts[1].split(" | "): result[name] = parts[0].splitWhitespace
 
 const teamNames = nameList.readNames
@@ -106,7 +112,11 @@ proc openRecordings*(folder: string): Recordings =
   ## What there is in a folder.
   result = Recordings(comments: folder.openInner(commentFolder),
                       teams: folder.openInner(teamFolder))
-  result.speeches = openGameFiles(folder).readIfPossible(listFile).readSpeeches
+  let files = openGameFiles(folder)
+  result.speeches = files.readIfPossible(listFile).readSpeeches
+  result.names = files.readIfPossible(nameFile).readNames
+  for language in CommentLanguage:
+    if files.readIfPossible(languageFile) == $language: result.language = language
   let noises = folder.openInner(noiseFolder)
   for noise in Noise: result.noises[noise] = noises.readIfPossible($noise)
 
@@ -123,9 +133,16 @@ func hasSpeeches*(recordings: Recordings): bool =
   recordings.speeches.len > 0 and
     toSeq(recordings.speeches.values).anyIt(recordings.comments.hasVoice(it[0].file))
 
+func countVoices(names: Table[string, seq[string]]; teams: GameFiles): int =
+  ## How many of the files in a list are there.
+  toSeq(names.values).concat.deduplicate.countIt(teams.hasVoice(it & ending))
+
+func areUsual(recordings: Recordings): bool = recordings.names.len == 0
+  ## Are they in English? It is not known what the others never say.
+
 func hasExtras*(recordings: Recordings): bool =
   ## Is there anything that the older versions never say?
-  recordings.hasSpeeches and
+  recordings.hasSpeeches and recordings.areUsual and
     extras.anyIt(it.speeches.anyIt(recordings.comments.hasVoice(it.file)))
 
 func noise*(recordings: Recordings; noise: Noise): string = recordings.noises[noise]
@@ -141,8 +158,9 @@ proc readVoice(files: GameFiles; file: string): string =
 
 func filesOfTeam*(recordings: Recordings; names: openArray[string]): seq[string] =
   ## Those with the name of a team, of which any will do. It is known by one of these names.
+  let known = if recordings.areUsual: teamNames else: recordings.names
   for name in names:
-    let files = teamNames.getOrDefault(name).mapIt(it & ending)
+    let files = known.getOrDefault(name).mapIt(it & ending)
       .filterIt(recordings.teams.hasVoice(it))
     if files.len > 0: return files
   @[]
@@ -163,7 +181,7 @@ func speechesOn*(recordings: Recordings; trail: openArray[int]; hasName: bool;
   result = recordings.speeches.getOrDefault(number)
   if result.len == 0 and number in olderNumbers:
     result = recordings.speeches.getOrDefault(olderNumbers[number])
-  if withExtras:
+  if withExtras and recordings.areUsual:
     for extra in extras:
       if extra.fits(trail): result.add extra.speeches
   result.keepItIf((hasName or it.namePlace == noName) and recordings.comments.hasVoice(it.file))
@@ -195,6 +213,22 @@ proc pack(packing: ptr Packing) {.thread.} =
     for voice in packing.voices: writeFile(voice.target, voice.recording.toOgg(speechRate))
     packing.isDone = true
   except CatchableError: discard # whoever waits for it sees that
+
+proc listNames(source: string): string =
+  ## The lines of `nameFile` by the database beside the recordings, or "" if the program's own list
+  ## knows as many of them.
+  const (field, silent) = ("wav", "silent")
+  result = ""
+  let teams = try: openGameFiles(source).readIfPossible(teamFile).readAnyDatabase
+              except DatabaseError: return
+  if not teams.has(field): return
+  for row in 0 ..< teams.len:
+    let file = teams.text(row, field).toLowerAscii
+    let names = ["UK Long Name", "UK Short Name"].mapIt(teams.text(row, it).inEnglish)
+      .filterIt(it != "").deduplicate
+    if file notin ["", silent]: result.add file & ": " & names.join(" | ") & "\n"
+  let voices = source.openInner(teamFolder)
+  if result.readNames.countVoices(voices) <= teamNames.countVoices(voices): result = ""
 
 type Voice = tuple[path, target: string] ## where a recording is, and where it goes
 
@@ -228,9 +262,15 @@ proc packVoices(voices: seq[Voice]; tell: TellProgress) =
     packings = next
 
 proc copyRecordings*(source, target: string; tell: TellProgress = nil) =
-  ## Copy all that can be heard in a match, the voices in an eighth of their size.
-  let list = openGameFiles(source).readIfPossible(listFile)
+  ## Copy all that can be heard in a match, the voices in an eighth of their size. They are in the
+  ## language of the comments beside them.
+  let files = openGameFiles(source)
+  let (list, names) = (files.readIfPossible(listFile), source.listNames)
+  let commentary = files.findCommentary
+  let language = if commentary.isNone: english else: commentary.get.readIfPossible.guessLanguage
   if list != "": writeFile(target / listFile, list)
+  if names != "": writeFile(target / nameFile, names)
+  if language != english: writeFile(target / languageFile, $language)
   packVoices(listVoices(source, target), tell)
   let noises = source.findInner(noiseFolder)
   if noises == "": return
@@ -241,22 +281,27 @@ proc copyRecordings*(source, target: string; tell: TellProgress = nil) =
 proc listRecordings*(folder: string): seq[string] =
   ## Where all files of a folder are that a match needs to be heard.
   result = @[]
-  let list = openGameFiles(folder).findPath(listFile)
-  if list.isSome: result.add list.get
+  let files = openGameFiles(folder)
+  for name in [listFile, nameFile, languageFile]:
+    let list = files.findPath(name)
+    if list.isSome: result.add list.get
   for name in [commentFolder, teamFolder, noiseFolder]:
     let inner = folder.findInner(name)
     if inner != "": result.add toSeq(walkDirRec(inner))
 
 proc readTelling*(folder: string): string =
-  ## What tells these recordings from others, also in a copy, where the voices are packed.
+  ## What tells these recordings from others, also in a copy, where the voices are packed. Only the
+  ## version for France has the first one of these files, and only that for Italy the other one.
+  const tellingTeams = ["fr01.raw", "eng100.raw"]
   let recordings = folder.openRecordings
-  openGameFiles(folder).readIfPossible(listFile) & recordings.noises.join
+  openGameFiles(folder).readIfPossible(listFile) & recordings.noises.join &
+    tellingTeams.filterIt(recordings.teams.hasVoice(it)).join
 
 proc isCopied*(source, copy: string): bool =
   ## Is all that can be heard in a folder in this copy of one? Voices are told by their names, as
-  ## packing changes them a little.
+  ## packing changes them a little. Without them their list says nothing.
   proc readList(folder: string): string = openGameFiles(folder).readIfPossible(listFile)
-  if source.readList != copy.readList: return false
+  if source.openRecordings.hasSpeeches and source.readList != copy.readList: return false
   for name in [commentFolder, teamFolder]:
     let packed = copy.openInner(name).findNames("", packedEnding).toHashSet
     for file in source.openInner(name).findNames("", ending):

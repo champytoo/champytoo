@@ -167,16 +167,15 @@ suite "the files of the original":
   test "are known by their name when they are brought into ChampyToo":
     let found = gameFolder.findData
     for kinds in [{databaseData}, {photoData}, {databaseData, photoData}]:
-      check found.findKnownName(kinds) == some("1997-98")
-    check commentData.findKnownName(gameFolder) == some("1997-98")
+      check found.findKnownName(kinds) == some("1997-98 English")
+    check commentData.findKnownName(gameFolder) == some("1997-98 English")
 
   test "have the same comments as v2.81, where the file has another name":
     let (folder, older) = (newFolder(), newFolder())
     writeFile(older / "MTCHDSC1.TXT", readFile(gameFolder / commentaryFile))
     let library = newGameStore(folder).library
-    library.bringComments(older)
-    check library.hasComments(gameFolder) and library.hasComments(older)
-    check not library.hasNewerComments(older)
+    library.bringComments("Mine", older)
+    for source in [gameFolder, older]: check library.findCopy(commentData, source) == some("Mine")
 
   test "are imported without a question about the first season":
     let folder = newFolder()
@@ -184,15 +183,15 @@ suite "the files of the original":
     let clicker = folder.playUntilClosed(newAutosave(folder / "autosave"), [gameFolder], clicks,
                                          gameFolder = "").clicker
     check clicker.findPages("In which year does the first season begin").len == 0
-    check clicker.findPages("Database: Official 97/98 Ready to import").len == 1
+    check clicker.findPages("Database: Official 97/98 English Ready to import").len == 1
     let library = newGameStore(folder).library
-    for collections in [library.listDatabases, library.listPhotos]:
-      check collections.mapIt(it.name) == @["Official 1997-98"]
+    for kind in [databaseData, photoData, commentData]:
+      check library.list(kind).mapIt(it.name) == @["Official 1997-98 English"]
     check openOfficial(library.listDatabases[0].folder).readSeason == usualSeason
 
   test "keep their name, but a duplicate of the database can get another one":
     let folder = newFolder()
-    for name in ["Mine", "Official 1997-98"]:
+    for name in ["Mine", "Official 1997-98 English"]:
       discard newGameStore(folder).library.duplicate(Collection(folder: gameFolder), name)
     let clicks = [startTargets[StartItem.choicesItem], dataSection.targetOf, firstPickTarget,
                   doneTarget, firstPickTarget + 1]
@@ -205,7 +204,8 @@ suite "the files of the original":
   test "are only edited themselves after a question, if there is no other copy of the database":
     let folder = newFolder()
     let library = newGameStore(folder).library
-    discard library.duplicate(Collection(name: "", folder: gameFolder), "Official 1997-98")
+    discard library.duplicate(Collection(name: "", folder: gameFolder),
+                              "Official 1997-98 English")
     proc edit(words: openArray[string]; clicks: varargs[int]): Clicker =
       folder.playUntilClosed(newAutosave(folder / "autosave"), words,
                              @[startTargets[editItem], firstPickTarget] & @clicks,
@@ -217,7 +217,8 @@ suite "the files of the original":
       check edit([], cancel, doneTarget).findPages("Choose a Database").len == 2
     check library.listDatabases.len == 1
     check edit([""], yesTarget, doneTarget, doneTarget).findPages(naming).len == 1
-    check library.listDatabases.mapIt(it.name) == @["1997-98 edited", "Official 1997-98"]
+    check library.listDatabases.mapIt(it.name) == @["1997-98 English edited",
+                                                     "Official 1997-98 English"]
     # The duplicate has not been changed yet, so there are two copies.
     check edit([], doneTarget, doneTarget).findPages(question).len == 0
 

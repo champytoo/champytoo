@@ -3,6 +3,7 @@
 import std/[options, os, strutils]
 import ../io/[bytes, game_files, hall_of_fame_file, sealed_files, sound_files, stored_values]
 import ../sim/managers/manager_tables
+import ../sim/start/entries
 import ../ui/[display, languages, menus]
 import game_library, soundness, worlds
 
@@ -121,6 +122,7 @@ type GameStore* = ref object
   waiting: Option[WorldCopy] ## what is still to be written into the slot of the game
   titles: array[SlotNumber, SaveTitle] ## of the games in the slots
   slot*: Option[SlotNumber] ## where the game is that is played
+  useFiles*: proc () {.gcsafe.} ## Lets everybody know of other photos, comments or databases.
   bestManagers*: seq[BestManager] ## of all games, the best first
   settings*: Settings ## as they were kept last
   library*: Library
@@ -146,8 +148,11 @@ proc keepSettings*(folder: string; settings: sink Settings) =
 
 proc newGameStore*(folder: string): GameStore =
   createDir(folder)
-  let settings = readSettings(folder)
-  GameStore(folder: folder, settings: settings, library: openLibrary(folder / "data"))
+  let library = openLibrary(folder / "data")
+  library.renew
+  var settings = readSettings(folder)
+  settings.photos = settings.photos.nameNow
+  GameStore(folder: folder, settings: settings, library: library)
 
 func unusedName(slot: SlotNumber): string = tr("Unused Game #{slot}", slot = slot)
 
@@ -190,22 +195,52 @@ proc keepSettings*(store: GameStore; settings: sink Settings) =
 proc findPhotos*(store: GameStore): string =
   ## The folder of the photos behind the pages, or "".
   let wanted = store.settings.photos
-  store.library.findPhotos(wanted)
+  store.library.find(photoData, wanted)
+
+proc findComments*(store: GameStore): string =
+  ## The folder of what is written during a match, or "" if that is the program's own.
+  let wanted = store.settings.comments
+  store.library.find(commentData, wanted)
+
+proc findRecordings*(store: GameStore): string = store.library.findSounds(store.findComments)
+  ## The folder of what can be heard during a match, or "".
 
 proc findSounds*(store: GameStore): FoundSounds =
   ## Which sounds there are.
   result = FoundSounds()
-  let folder = store.library.findSounds
+  let folder = store.findRecordings
   if folder == "": return
   let recordings = openRecordings(folder)
   result.hasCrowd = recordings.hasNoises
   if recordings.hasSpeeches: result.commentaries.incl originalCommentary
   if recordings.hasExtras: result.commentaries.incl extraCommentary
 
+proc openDatabase*(store: GameStore; folder: string): ReadOfficial =
+  ## The files of the database in a folder, or of none, with the comments on matches that the player
+  ## wants.
+  let (files, comments) = (openOfficial(folder), store.findComments)
+  if comments == "": return files
+  let commentFiles = openOfficial(comments)
+  result = proc (name: string): string {.gcsafe.} =
+    if name == commentaryFile: commentFiles(name) else: files(name)
+
+proc openUsual*(store: GameStore): ReadOfficial =
+  ## The same with the first database for 1997, which knows most about the games of the original, or
+  ## with any other one.
+  let databases = store.library.listDatabases
+  result = store.openDatabase(if databases.len > 0: databases[0].folder else: "")
+  for database in databases:
+    let files = store.openDatabase(database.folder)
+    if files.readSeason == usualSeason: return files
+
+proc lookAgain*(store: GameStore) =
+  ## There may be other photos, comments or databases now.
+  if store.useFiles != nil: store.useFiles()
+
 proc open*(store: GameStore) =
   ## Read what is there.
   for slot in SlotNumber.low .. SlotNumber.high: store.titles[slot] = store.readTitle(slot)
-  store.bestManagers = store.readHall(store.library.openUsual)
+  store.bestManagers = store.readHall(store.openUsual)
 
 proc saveHall*(store: GameStore) =
   ## Keep the best managers for the next games.

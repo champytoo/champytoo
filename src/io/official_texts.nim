@@ -4,7 +4,7 @@
 import std/strutils
 import ../sim/name_book
 import ../sim/start/entries
-import bytes, official_databases, texts
+import bytes, databases, official_databases, texts
 
 func readExtraNames*(data: string): seq[NameEntry] =
   ## The names of `EXNMES.TXT`. A line in capitals has a country, and those after it a name from
@@ -16,7 +16,12 @@ func readExtraNames*(data: string): seq[NameEntry] =
     if ',' in line:
       let parts = line.split(',', maxsplit = 1)
       result.add NameEntry(country: country, familyName: parts[0], firstName: parts[1])
-    elif line != "" and line == line.toCapitals: country = line
+    elif line != "" and line == line.toCapitals: country = line.inEnglish
+
+type CommentLanguage* = enum
+  ## Those in which Championship Manager was sold.
+  english = "English", french = "French", italian = "Italian", dutch = "Dutch"
+  portuguese = "Portuguese"
 
 func readCommentary*(data: string): seq[string] =
   ## The sentences of `ENG_MTCH.TXT`, each one between quotation marks. All else is for its writers.
@@ -24,6 +29,17 @@ func readCommentary*(data: string): seq[string] =
   for line in data.splitLines:
     let parts = line.decode.split('"')
     if parts.len > 2: result.add parts[1]
+
+func guessLanguage*(commentary: string): CommentLanguage =
+  ## The one whose most usual words are in the sentences more often than those of the others.
+  const usualWords: array[CommentLanguage, array[2, string]] = [
+    ["the", "his"], ["le", "est"], ["il", "di"], ["het", "een"], ["uma", "do"]]
+  var counts = default(array[CommentLanguage, int])
+  for sentence in commentary.readCommentary:
+    for word in sentence.toLowerAscii.splitWhitespace:
+      for language, words in usualWords:
+        if word in words: inc counts[language]
+  counts.find(counts.max).CommentLanguage
 
 func takeByte(cursor: var Cursor): int = int(cursor.takeNumber(uint8))
 

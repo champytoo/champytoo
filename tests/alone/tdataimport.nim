@@ -84,11 +84,11 @@ suite "a database that is not quite right":
 
   test "gets divisions of the right size, and says which clubs have moved":
     let draft = openInvented()
-    check draft.moveClubs.len == 0
+    check draft.mend.len == 0
     let moves = [(2, "England", "EPR", "ED1"), (3, "England", "ED3", "ENL"),
                  (1, "Scotland", "SD3", "SPR")]
     draft.moveTeams(moves)
-    let moved = draft.moveClubs
+    let moved = draft.mend
     for (division, count) in {"EPR": 20, "ED1": 24, "ED2": 24, "ED3": 24, "SPR": 10, "SD3": 10}:
       check draft.countClubs(division) == count
     check moved.countIt(it.before == "ED1" and it.after == "EPR") == 2
@@ -100,7 +100,7 @@ suite "a database that is not quite right":
   test "stays as it is in a country whose divisions are almost empty":
     let draft = openInvented()
     draft.moveTeams([(10, "Italy", "ISA", "ISC")])
-    check draft.moveClubs.len == 0
+    check draft.mend.len == 0
 
   test "tells the season by when players have joined their clubs":
     check openInvented().guessSeason == 1997
@@ -156,13 +156,13 @@ suite "importing game data":
     check start.clicker.findPages("There is no database").len == 0
     check start.world.game.players.len > 0
     check start.display.photos.has(Photo(file: "gen_3.pcx"))
-    let library = newGameStore(folder).library
-    check library.listDatabases.mapIt(it.name) == @["1997-98"]
-    check library.listPhotos.mapIt(it.name) == @["1997-98"]
+    let store = newGameStore(folder)
+    check store.library.listAll.mapIt((it.kind, it.found.name)) ==
+      [databaseData, photoData, commentData].mapIt((it, "1997-98"))
     # What it came from can go away, and is not changed.
     for path in walkDirRec(inventedFolder, relative = true):
       check readFile(source / path) == readFile(inventedFolder / path)
-    let read = library.openUsual
+    let read = store.openUsual
     for file in @databaseFiles & commentaryFile:
       check read(file) == openOfficial(source)(file)
 
@@ -172,7 +172,7 @@ suite "importing game data":
                              yesTarget, doneTarget)
     let again = folder.playAlone([inventedFolder], importData, typed)
     for words in ["Database: Mine Already imported", "Photos: Mine Already imported",
-                  "Commentary Already imported"]:
+                  "Commentary: Mine Already imported"]:
       check again.clicker.findPages(words).len == 1
     check again.clicker.findPages("Ready to import").len == 0
     check not again.clicker.has(everything)
@@ -222,7 +222,7 @@ suite "importing game data":
     check start.clicker.findPages("cannot be read").len == 1
     let library = newGameStore(folder).library
     check library.listDatabases.len == 0
-    check library.listPhotos.len == 1
+    check library.list(photoData).len == 1
 
   test "asks before it replaces something":
     let (folder, source, draft) = (newFolder(), newFolder(), openInvented())
@@ -249,7 +249,7 @@ suite "importing game data":
       let start = folder.playAlone([place, "Grounds"], importData, typed, everything, doneTarget)
       check start.clicker.findPages("Database not complete: PLAYERS.DB1 is missing").len == 1
       check start.clicker.findPages("not imported, as the file PLAYERS.DB1 is missing").len == 1
-      check newGameStore(folder).library.listPhotos.len == 1
+      check newGameStore(folder).library.list(photoData).len == 1
 
   test "says so if a folder is hidden from the program, and not that it is empty":
     let source = newFolder()
@@ -268,11 +268,12 @@ suite "importing game data":
                                  firstPickTarget + 1, everything, yesTarget, doneTarget)
     check start.clicker.findPages("game.zip ZIP file").len == 1
     check start.clicker.findPages("Database: 97/98 (modified) Ready to import").len == 1
-    let library = newGameStore(folder).library
-    let imported = library.open(library.listDatabases[0].folder)
+    let store = newGameStore(folder)
+    let library = store.library
+    let imported = store.openDatabase(library.listDatabases[0].folder)
     for file in @databaseFiles & commentaryFile:
       check imported(file) == openOfficial(inventedFolder)(file)
-    check library.listPhotos[0].countPhotos == Collection(folder: inventedFolder).countPhotos
+    check library.list(photoData)[0].countPhotos == Collection(folder: inventedFolder).countPhotos
 
   test "looks into a CD in a ZIP file, and does not count it as a folder":
     let source = newFolder()
@@ -342,7 +343,7 @@ suite "the photos of the versions before":
                                  doneTarget)
     check start.clicker.findPages("Photos Ready to import").len > 0
     check start.display.photos.current.startsWith("stadpic") # from now on, not that of the program
-    let photos = newGameStore(folder).library.listPhotos
+    let photos = newGameStore(folder).library.list(photoData)
     check photos.mapIt(it.name) == ["Older"]
     check photos[0].countPhotos == 8
     for club in ["Arsenal", "Tottenham", "West Ham"]:
@@ -358,7 +359,7 @@ suite "several collections of photos":
     let library = newGameStore(folder).library
     library.bringPhotos("Others", inventedFolder)
     let options = startTargets[StartItem.choicesItem]
-    let names = library.listPhotos.mapIt(it.name)
+    let names = library.list(photoData).mapIt(it.name)
     check names.len == 2 and names[1] == "Others"
     let start = folder.playUntilClosed(newAutosave(""), [],
       [options, displaySection.targetOf, ord(photosOption), firstPickTarget + 1])
@@ -366,7 +367,7 @@ suite "several collections of photos":
     check newGameStore(folder).settings.photos == "Others"
     let photos = folder / "data" / "photos"
     check newGameStore(folder).findPhotos == photos / "Others"
-    check library.findPhotos("gone") == photos / "1997-98"
+    check library.find(photoData, "gone") == photos / "1997-98"
 
   test "stay as they are when the player imports others":
     let (folder, source) = (newFolder(), newFolder())
@@ -376,7 +377,7 @@ suite "several collections of photos":
                                  doneTarget)
     check start.clicker.findPages("This is in ChampyToo now: Photos <1990>.").len > 0
     let store = newGameStore(folder)
-    check store.library.listPhotos.mapIt(it.name) == ["1990", "1997-98"]
+    check store.library.list(photoData).mapIt(it.name) == ["1990", "1997-98"]
     check store.findPhotos.lastPathPart == "1997-98"
     check start.display.photos.has(Photo(file: "gen_3.pcx"))
 
@@ -392,7 +393,7 @@ suite "the page about the imported data":
     result = newGameStore(folder).library
     result.keep("1997-98", openInvented(), openOfficial(inventedFolder), usualSeason)
     result.bringPhotos("Mine", inventedFolder)
-    result.bringComments(inventedFolder)
+    result.bringComments("Words", inventedFolder)
 
   proc play(folder: string; clicks: openArray[int]; words: openArray[string] = []): Played =
     folder.playUntilClosed(newAutosave(folder / "autosave"), words, clicks, skipsNews = true,
@@ -417,7 +418,7 @@ suite "the page about the imported data":
     for _, path in walkDir(inventedFolder):
       copyFile(path, all / path.extractFilename.toLowerAscii)
     writeFile(all / commentaryFile, ownCommentary) # instead of the invented game's
-    let targets = [folder / "databases" / "Mine", folder / "photos" / "Mine", folder / "comments"]
+    let targets = ["databases", "photos", "comments"].mapIt(folder / it / "Mine")
     for target in targets: copyDir(all, target)
     let before = openLibrary(folder).listAll.map(countBytes)
     for target in targets: writeFile(target / "program.exe", 'x'.repeat(1_000_000))
@@ -443,14 +444,14 @@ suite "the page about the imported data":
     library.bringPhotos("Another", inventedFolder)
     let photos = firstPickTarget + 2
     discard folder.play(@toPage & @[photos, rename], ["\b\b\b\bOurs"])
-    check library.listPhotos.mapIt(it.name) == ["Another", "Ours"]
+    check library.list(photoData).mapIt(it.name) == ["Another", "Ours"]
     check newGameStore(folder).settings.photos == "Ours"
     discard folder.play(@toPage & @[photos, rename], ["\b\b\b\bOURS"]) # nothing would be lost
-    check library.listPhotos.mapIt(it.name) == ["Another", "OURS"]
+    check library.list(photoData).mapIt(it.name) == ["Another", "OURS"]
     discard folder.play(@toPage & @[photos, rename, noTarget], ["\b\b\b\bAnother"])
-    check library.listPhotos.len == 2
+    check library.list(photoData).len == 2
     discard folder.play(@toPage & @[photos, rename, yesTarget], ["\b\b\b\bAnother"])
-    check library.listPhotos.mapIt(it.name) == ["Another"]
+    check library.list(photoData).mapIt(it.name) == ["Another"]
 
   test "leads to the import, but not from within a game":
     let folder = newFolder()

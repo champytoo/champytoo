@@ -45,6 +45,7 @@ ALLOWED = {
     # The versions of the original and of ChampyToo, a page on the web, and marks that tell a screen from others.
     ('src/ui/menus.nim', '9798 v2.93 GBR'),
     ('src/ui/menus.nim', 'ChampyToo '),
+    ('src/ui/game_options.nim', 'ChampyToo'),
     ('src/ui/credits.nim', 'https://github.com/champytoo/champytoo'),
     ('src/ui/credits.nim', 'Credits'),
     ('src/ui/menus.nim', '/no database'),

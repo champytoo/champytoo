@@ -1,10 +1,10 @@
-## What the player has brought into the program: databases for new games, collections of photos, the
-## comments on matches, and sounds. All of it is copied, so that it does not matter what becomes of
-## the folders that it came from.
+## What the player has brought into the program: databases for new games, and collections of photos,
+## of comments on matches and of sounds. All of it is copied, so that it does not matter what
+## becomes of the folders that it came from.
 
 import std/[algorithm, options, os, sequtils, strutils, tables]
-import ../io/[databases, game_files, sealed_files, sound_files]
-import ../sim/start/entries
+import ../io/[databases, game_files, official_texts, sealed_files, sound_files]
+import ../ui/languages
 
 # --- What is in a folder ---
 
@@ -13,16 +13,22 @@ type
     databaseData = "Database", photoData = "Photos", commentData = "Commentary"
     soundData = "Sounds"
   FoundData* = array[DataKind, string] ## the folder of each, or ""
+  DataNames* = array[DataKind, string] ## what each is called in the library, or ""
 
-const (mostFolders, mostDepth) = (300, 3)
-  ## to look into, so that it does not take long
+const
+  (mostFolders, mostDepth) = (300, 3) ## to look into, so that it does not take long
+  numberedPhotos = toSeq(1 .. 32).mapIt((align($it, 2, '0') & photoEnding,
+                                         olderPhotoStart & $it & photoEnding))
+    ## All that the versions for France, Italy and Spain have, and the names of such photos in the
+    ## others.
 
 proc has(folder: string; kind: DataKind): bool =
   let files = openGameFiles(folder)
   case kind
   of databaseData: files.missingFiles.len == 0
   of photoData:
-    [usualPhotoStart, olderPhotoStart].anyIt(files.findNames(it, photoEnding).len > 0)
+    [usualPhotoStart, olderPhotoStart].anyIt(files.findNames(it, photoEnding).len > 0) or
+      numberedPhotos.allIt(files.findPath(it[0]).isSome)
   of commentData: files.findCommentary.isSome
   of soundData: folder.openRecordings.hasNoises or folder.openRecordings.hasSpeeches
 
@@ -64,8 +70,9 @@ proc findMissing*(folder: string): seq[string] =
 
 const
   groundFolder = "stadpics" ## where 95/96 and 96/97 have the photos of the grounds
-  newerNames = {"spurs.pcx": "tottenha.pcx", "west_ha2.pcx": "west_ham.pcx"}.toTable
-    ## what 97/98 calls the photos of two grounds. The pages look for these names.
+  newerNames = toTable(@{"spurs.pcx": "tottenha.pcx", "west_ha2.pcx": "west_ham.pcx"} &
+                       numberedPhotos)
+    ## These are what 97/98 calls the photos of two grounds. The pages look for these names.
 
 proc findPhotoFiles(folder: string): Table[string, string] =
   ## Where all photos of a folder and the picture of the pitch are, by their names in the library.
@@ -81,18 +88,28 @@ proc findPhotoFiles(folder: string): Table[string, string] =
 
 const
   knownNames: array[DataKind, seq[(uint64, string)]] = [
-    @{0x7D50075A20498A5E'u64: "1995-96", 0x38CA1B3ECB90031B'u64: "1996-97",
-      0x93C975868D331D77'u64: "1996-97", 0x405602BAE6DD2DAE'u64: "1997-98 v2.81",
-      0xE52F407F602C368A'u64: "1997-98 v2.81", 0xC50DC722906E7548'u64: "1997-98"},
-    @{0xAF7FCF1E23E32313'u64: "1995-96", 0x0D1EBA25673C41B1'u64: "1996-97",
-      0x3302BA1B6A2F980A'u64: "1997-98"},
-    @{0x6EA818C8AE04ABCA'u64: "1995-96", 0x1E28D1141B80EBF0'u64: "1996-97",
-      0x19FD3964D4D809ED'u64: "1997-98"},
-    @{0xFD2813731A3020DF'u64: "1995-96 & 1996-97"}]
+    @{0x7D50075A20498A5E'u64: "1995-96 English", 0x38CA1B3ECB90031B'u64: "1996-97 English",
+      0x93C975868D331D77'u64: "1996-97 English", 0x405602BAE6DD2DAE'u64: "1997-98 English v2.81",
+      0xE52F407F602C368A'u64: "1997-98 English v2.81", 0xC50DC722906E7548'u64: "1997-98 English",
+      0x965DE09A9D3028A1'u64: "1995-96 Spanish", 0xD0745D6685526B75'u64: "1995-96 Spanish",
+      0xDDEDEA533F4830F3'u64: "1995-96 French", 0x8EFC9269823C3B6E'u64: "1995-96 French",
+      0x8A5D9075AA72228A'u64: "1996-97 Italian", 0xEA5FE01B2625D04E'u64: "1996-97 Italian",
+      0xD815DD6917B95C19'u64: "1997-98 French"},
+    @{0xAF7FCF1E23E32313'u64: "1995-96 English", 0x0D1EBA25673C41B1'u64: "1996-97 English",
+      0x3302BA1B6A2F980A'u64: "1997-98 English", 0x75177F3EA79BEF0D'u64: "1995-96 Spanish",
+      0x5B56849D624F95D1'u64: "1995-96 French", 0xCD9B0DE2B4A4E6AB'u64: "1996-97 Italian"},
+    @{0x6EA818C8AE04ABCA'u64: "1995-96 English", 0x937202545AED6F34'u64: "1995-96 English",
+      0x1E28D1141B80EBF0'u64: "1996-97 English", 0x19FD3964D4D809ED'u64: "1997-98 English",
+      0xF63F7121B003AD84'u64: "1995-96 French", 0x5B4DE415997D7A41'u64: "1996-97 Italian",
+      0xF77D5B04023DAFC3'u64: "1997-98 French"},
+    @{0xFD2813731A3020DF'u64: "1995-96 & 1996-97 English",
+      0xDFCF21FA3D41360F'u64: "1995-96 Spanish",
+      0xDB7C6AD94C1B9217'u64: "1995-96 French", 0x602526EB7A0D0D73'u64: "1996-97 Italian"}]
     ## by the checksum of what tells them from others. The database of 96/97 has two, as some copies
-    ## have its clubs in another order, and so does that of v2.81, as an import moves two of its
-    ## clubs. Those without a version are from v2.93, but v2.81 has the same photos and comments.
-  tellingPhotos = ["gen_1.pcx", "middlesb.pcx"]
+    ## have its clubs in another order, and so do those that an import changes. Those without a
+    ## version are from v2.93, but v2.81 has the same photos and comments. The Spanish one of 95/96
+    ## has its comments in English.
+  tellingPhotos = ["gen_1.pcx", "middlesb.pcx", "stadpic1.pcx"]
     ## The photos of 95/96 and 96/97 are the same, but for the ground of Middlesbrough.
 
 proc readTelling(kind: DataKind; folder: string): string =
@@ -103,7 +120,7 @@ proc readTelling(kind: DataKind; folder: string): string =
     let photos = folder.findPhotoFiles
     let telling = tellingPhotos.filterIt(it in photos)
     if telling.len == 0: ""
-    else: photos[telling[0]].parentDir.openGameFiles.readIfPossible(telling[0])
+    else: photos[telling[0]].readIfPossible
   of commentData: openOfficial(folder)(commentaryFile)
   of soundData: sound_files.readTelling(folder)
 
@@ -119,12 +136,16 @@ proc findKnownName*(found: FoundData; kinds: set[DataKind]): Option[string] =
   result = none(string)
   for kind in kinds: return kind.findKnownName(found[kind])
 
+func nameOfficial*(known: string): string = tr("Official {season}", season = known)
+  ## What something from Championship Manager itself is called, such as `1997-98 English`.
+
 # --- Library ---
 # The program's own folder for all this:
 #
-#     databases/1997-98/      a folder for each database
-#     photos/1997-98/         and one for each collection of photos
-#     comments/ and sounds/   only one of each
+#     databases/1997-98/      a folder for each database, and one for each collection
+#     photos/1997-98/         of photos
+#     comments/1997-98/       of comments on matches
+#     sounds/1996-97/         and of sounds
 #
 # Players may add, rename or delete folders there themselves. What is brought in is written to
 # another folder first, so that nothing is ever there by half.
@@ -133,7 +154,7 @@ type
   Library* = ref object
     folder: string
   Collection* = object
-    ## A database, or some photos.
+    ## A database, or some photos, comments or sounds.
     name*, folder*: string
   LibraryEntry* = tuple[kind: DataKind; found: Collection]
   DataFile* = tuple[name, contents: string]
@@ -163,56 +184,40 @@ func folderOf(library: Library; kind: DataKind; name = ""): string =
 proc hasCollection*(library: Library; kind: DataKind; name: string): bool =
   dirExists(library.folderOf(kind, name))
 
-proc list(library: Library; kind: DataKind): seq[Collection] =
-  ## All databases, or all photos, by name.
+proc list*(library: Library; kind: DataKind): seq[Collection] =
+  ## All databases, or all photos and so on, by name.
   result = @[]
   for folder in library.folderOf(kind).listFolders:
     if folder.has(kind): result.add Collection(name: folder.lastPathPart, folder: folder)
 
 proc listDatabases*(library: Library): seq[Collection] = library.list(databaseData)
 
-proc listPhotos*(library: Library): seq[Collection] = library.list(photoData)
-
-proc find(library: Library; kind: DataKind): string =
-  ## The folder of what there is only one of, or "".
-  let folder = library.folderOf(kind)
-  if folder.has(kind): folder else: ""
-
 proc listAll*(library: Library): seq[LibraryEntry] =
-  ## All that there is of each kind. The comments and the sounds have no name.
+  ## All that there is of each kind.
   result = @[]
   for kind in DataKind:
-    if kind in {databaseData, photoData}:
-      for collection in library.list(kind): result.add (kind, collection)
-    elif library.find(kind) != "": result.add (kind, Collection(folder: library.find(kind)))
+    for collection in library.list(kind): result.add (kind, collection)
 
-proc findSounds*(library: Library): string = library.find(soundData)
-
-proc findPhotos*(library: Library; wanted: string): string =
-  ## The folder of the photos with this name, or of the first ones, or "".
-  let photos = library.listPhotos
-  for collection in photos:
+proc find*(library: Library; kind: DataKind; wanted: string): string =
+  ## The folder of what has this name, or of the first one, or "".
+  let collections = library.list(kind)
+  for collection in collections:
     if collection.name == wanted: return collection.folder
-  if photos.len > 0: photos[0].folder else: ""
+  if collections.len > 0: collections[0].folder else: ""
 
-proc open*(library: Library; database: string): ReadOfficial =
-  ## The files of the database in a folder, with the comments on matches that the player has
-  ## brought.
-  let (files, comments) = (openOfficial(database), library.find(commentData))
-  if comments == "": return files
-  let commentFiles = openOfficial(comments)
-  result = proc (name: string): string {.gcsafe.} =
-    if name == commentaryFile: commentFiles(name) else: files(name)
-
-proc openUsual*(library: Library): ReadOfficial =
-  ## The same with the first database for 1997, which knows most about the games of the original, or
-  ## with any other one.
-  result = library.open("")
-  let databases = library.listDatabases
-  if databases.len > 0: result = library.open(databases[0].folder)
-  for database in databases:
-    let files = library.open(database.folder)
-    if files.readSeason == usualSeason: return files
+proc findSounds*(library: Library; comments: string): string =
+  ## The folder of the sounds that go with the comments in a folder, or "". Those with voices come
+  ## first, and of these the ones in the same language.
+  let language = if comments == "": english
+                 else: openOfficial(comments)(commentaryFile).guessLanguage
+  result = ""
+  var best = -1
+  for folder in library.folderOf(soundData).listFolders:
+    let recordings = openRecordings(folder)
+    let fit = if recordings.hasSpeeches: 1 + ord(recordings.language == language)
+              elif recordings.hasNoises: 0
+              else: continue
+    if fit > best: (best, result) = (fit, folder)
 
 proc countPhotos*(collection: Collection): int =
   openGameFiles(collection.folder).findNames("", photoEnding).len
@@ -237,7 +242,7 @@ proc listFiles(entry: LibraryEntry): seq[string] =
   let files = openGameFiles(folder)
   case entry.kind
   of databaseData:
-    concat(@databaseFiles, @olderPlayerFiles, @furtherFiles, @[seasonFile])
+    concat(@databaseFiles, @olderPlayerFiles, @[thirdPlayerFile], @furtherFiles, @[seasonFile])
       .mapIt(files.findPath(it)).filterIt(it.isSome).mapIt(it.get)
   of photoData: toSeq(folder.findPhotoFiles.values)
   of commentData: (if files.findCommentary.isSome: @[files.findCommentary.get] else: @[])
@@ -303,35 +308,58 @@ proc bringPhotos*(library: Library; name, source: string; tell: TellProgress = n
       inc copied
       if tell != nil: tell(copied / photos.len)
 
-proc findCollection*(library: Library; source: string): Option[string] =
-  ## What the collection with exactly these photos is called, if it was brought in. It is enough if
+proc bringComments*(library: Library; name, source: string) =
+  let contents = openOfficial(source)(commentaryFile)
+  library.bring(library.folderOf(commentData, name), folder):
+    writeFile(folder / commentaryFile, contents)
+
+proc bringSounds*(library: Library; name, source: string; tell: TellProgress = nil) =
+  library.bring(library.folderOf(soundData, name), folder): copyRecordings(source, folder, tell)
+
+proc isCopied(kind: DataKind; source, copy: string): bool =
+  ## Is all that there is of this kind in a folder in this copy of one? For photos it is enough if
   ## their names and sizes are the same.
   proc measure(folder: string): seq[(string, BiggestInt)] =
     toSeq(folder.findPhotoFiles.pairs).mapIt((it[0], it[1].sizeOfAny)).sorted
-  let wanted = source.measure
-  for folder in library.folderOf(photoData).listFolders:
-    if folder.measure == wanted: return some(folder.lastPathPart)
+  case kind
+  of databaseData: raiseAssert "a database is mended first" # See `findDatabase`.
+  of photoData: source.measure == copy.measure
+  of commentData: openOfficial(source)(commentaryFile) == openOfficial(copy)(commentaryFile)
+  of soundData: source.isCopied(copy)
+
+proc findCopy*(library: Library; kind: DataKind; source: string): Option[string] =
+  ## What the collection with exactly this is called, if it was brought in.
+  for collection in library.list(kind):
+    if kind.isCopied(source, collection.folder): return some(collection.name)
   none(string)
 
-proc bringComments*(library: Library; source: string) =
-  let contents = openOfficial(source)(commentaryFile)
-  library.bring(library.folderOf(commentData), folder):
-    writeFile(folder / commentaryFile, contents)
+# --- Older libraries ---
+# Up to version 0.9.3 there was only one of the comments and of the sounds, right in `comments/` and
+# `sounds/`, and no name said that something is in English.
 
-proc hasComments*(library: Library; source: string): bool =
-  let copied = library.folderOf(commentData)
-  copied.has(commentData) and
-    openOfficial(copied)(commentaryFile) == openOfficial(source)(commentaryFile)
+func nameNow*(name: string): string =
+  ## What a database or a collection with a name from an older library is called now.
+  const language = " English"
+  for names in knownNames:
+    for (_, known) in names:
+      if language in known and known.replace(language).nameOfficial == name:
+        return known.nameOfficial
+  name
 
-proc hasNewerComments*(library: Library; source: string): bool =
-  ## Are the comments that were brought in those of a later version of Championship Manager?
-  let ours = library.find(commentData)
-  if ours == "": return false
-  let (here, there) = (commentData.findKnownName(ours), commentData.findKnownName(source))
-  here.isSome and there.isSome and here.get > there.get
-
-proc bringSounds*(library: Library; source: string; tell: TellProgress = nil) =
-  library.bring(library.folderOf(soundData), folder): copyRecordings(source, folder, tell)
-
-proc hasSounds*(library: Library; source: string): bool =
-  isCopied(source, library.folderOf(soundData))
+proc renew*(library: Library) =
+  ## Turn an older library into one as they are now. What cannot be moved stays where it is.
+  for (kind, collection) in library.listAll:
+    let name = collection.name.nameNow
+    if name != collection.name and not library.hasCollection(kind, name):
+      try: collection.rename(name)
+      except OSError: discard
+  for kind in [commentData, soundData]:
+    let (folder, moved) = (library.folderOf(kind), library.folder / unfinished)
+    if not folder.has(kind): continue
+    try:
+      let name = kind.findKnownName(folder).map(nameOfficial).get(kind.trName)
+      removeDir(moved)
+      moveDir(folder, moved)
+      createDir(folder)
+      moveDir(moved, folder / name)
+    except IOError, OSError: discard
