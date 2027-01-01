@@ -3,7 +3,7 @@
 What is new in each release. When a version is released, its part of this page becomes the text of the release on
 GitHub.
 
-## Unreleased
+## 0.9.3 (2027-01-01)
 
 - You can now save tactics and searches for players as presets, and use them in all your games.
 
