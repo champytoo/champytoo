@@ -105,7 +105,9 @@ type
     page: seq[DrawCommand] ## what was painted since the page began, to paint it in another size
     shrinker: Shrinker ## of what is painted, to the size of the window
     monitor: Monitor
+    surroundings: Surroundings
     crtEffects: CrtEffects ## With any of them the monitor shows the picture.
+    isAmbient: bool ## Are there colors around the picture, rather than black?
     pointer: Option[MouseState] ## none if nobody needs it
     pointerLook: PointerLook
     selected: Option[Area] ## what glows
@@ -268,6 +270,7 @@ proc open*(window: var GameWindow; title: string; fonts: GameFonts; kept = none(
   window.painter = newPainter(window.renderer, fonts, window.bestScale)
   window.shrinker = newShrinker(window.renderer)
   window.monitor = newMonitor(window.renderer)
+  window.surroundings = newSurroundings(window.renderer)
   discard hideCursor() # the painter has another one
   discard addEventWatch(drawWhileResized, addr window)
 
@@ -312,8 +315,8 @@ proc letPass*(window: var GameWindow; seconds: float) =
 func fulfill*(window: var GameWindow; wishes: WindowWishes) =
   ## Do from now on what the player wants, as far as the device can.
   (window.devices.swapsButtons, window.devices.touch) = (wishes.swapsButtons, wishes.touch)
-  if wishes.crtEffects == window.crtEffects: return
-  window.crtEffects = wishes.crtEffects
+  if (wishes.crtEffects, wishes.isAmbient) == (window.crtEffects, window.isAmbient): return
+  (window.crtEffects, window.isAmbient) = (wishes.crtEffects, wishes.isAmbient)
   window.hasNews = true
 
 proc showPointer*(window: var GameWindow; mouse: Option[MouseState]; busy: bool) =
@@ -344,7 +347,6 @@ proc clear(renderer: Renderer) =
 
 proc drawPicture(window: GameWindow; picture: Texture) =
   ## Draw the picture with all that lies on it.
-  window.renderer.clear
   window.shrinker.draw(picture)
   if window.selected.isSome and not window.fading.isGoingDark:
     window.renderer.paintGlow(window.selected.get)
@@ -353,19 +355,29 @@ proc drawPicture(window: GameWindow; picture: Texture) =
     window.painter.drawPointer(window.pointerLook, x, y)
   window.renderer.darken(window.fading.darkness)
 
+proc drawEmpty(window: GameWindow) =
+  ## Draw what is around the picture. All places are those of the window then.
+  window.renderer.clear
+  ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
+  let place = window.size.areaOnMonitor
+  if window.isAmbient and (place.width, place.height) != window.size:
+    window.surroundings.draw(window.painter.screen, window.size, 1 - window.fading.darkness)
+
 proc draw(window: var GameWindow) =
   ## Draw what the window shows, behind the scenes.
   window.painter.useScale(window.bestScale, window.page)
   let picture = if window.note.len == 0: window.painter.screen
                 else: window.painter.screenWith(window.note)
   if not window.isOnMonitor:
+    window.drawEmpty
+    window.renderer.fitPicture
     window.drawPicture(picture)
     return
   window.monitor.begin(window.size)
+  window.renderer.clear
   window.drawPicture(picture)
   window.monitor.finish
-  window.renderer.clear
-  ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
+  window.drawEmpty
   window.monitor.show(window.size, window.crtEffects, getWindowDisplayScale(window.window))
   window.renderer.fitPicture
 

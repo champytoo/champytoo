@@ -61,6 +61,7 @@ proc change(display: Display; store: GameStore; game: Game; option: GameOption;
   of speechOption:
     settings.commentary = settings.commentary.turned(step, sounds.commentaries)
   of screenOption: display.fillScreen(not display.window.fillsScreen)
+  of ambientOption: settings.preferences.toggle {blackBars}
   of photosOption: display.choosePhotos(store)
   of crtOption: display.chooseCrtLook(game)
   of skillsOption: settings.skillScale = settings.skillScale.turned(step)

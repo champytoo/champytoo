@@ -1,4 +1,5 @@
-## How the picture gets onto the screen: smaller without losing lines, or as on a CRT of 1997.
+## How the picture gets onto the screen: smaller without losing lines, or as on a CRT of 1997, and
+## what is around it.
 
 import std/math
 import ../ui/[pictures, preferences]
@@ -34,6 +35,65 @@ proc draw*(shrinker: Shrinker; picture: Texture) =
 proc close*(shrinker: var Shrinker) = shrinker.program.close
   ## Before its renderer is.
 
+# --- Smaller copies ---
+
+proc newHalves(renderer: Renderer; halves: var openArray[Texture]) =
+  ## Each has half the width and half the height of the one before, and the first one of the
+  ## original's picture.
+  for i, half in halves.mpairs:
+    half = newTexture(renderer, pictureWidth shr (i + 1), pictureHeight shr (i + 1),
+                      TEXTUREACCESS_TARGET, SCALEMODE_LINEAR)
+
+proc copy(renderer: Renderer; picture, target: Texture) =
+  ensure setRenderTarget(renderer, target)
+  ensure renderTexture(renderer, picture, nil, nil)
+
+proc shrink(renderer: Renderer; picture: Texture; halves: openArray[Texture]) =
+  ## Draw the picture in all of them. The larger they are drawn again, the more blurred they are.
+  let target = getRenderTarget(renderer)
+  ensure setTextureScaleMode(picture, SCALEMODE_LINEAR)
+  for i, half in halves: renderer.copy(if i == 0: picture else: halves[i - 1], half)
+  ensure setTextureScaleMode(picture, SCALEMODE_PIXELART)
+  ensure setRenderTarget(renderer, target)
+
+# --- Surroundings ---
+# What fills the bars beside the picture, or above and below it, where the screen is not 4:3. It is
+# the picture itself, so large that it covers everything, but blurred and dim. So the picture does
+# not end in black.
+
+type
+  WindowSize* = tuple[width, height: int] ## in the window's own pixels
+  Surroundings* = object
+    renderer: Renderer
+    halves: array[5, Texture]
+
+const
+  smoothest = 1 ## the half that is shown in the end
+  brightness = 0.45 ## of what is around the picture
+
+proc newSurroundings*(renderer: Renderer): Surroundings =
+  result = Surroundings(renderer: renderer)
+  renderer.newHalves(result.halves)
+
+proc draw*(surroundings: Surroundings; picture: Texture; window: WindowSize; light = 1.0) =
+  ## Fill a window of this size, or a texture that is drawn in now, before the picture itself is
+  ## drawn in its middle. With less `light` it is darker.
+  let (renderer, target) = (surroundings.renderer, getRenderTarget(surroundings.renderer))
+  template halves: untyped = surroundings.halves
+  renderer.shrink(picture, halves)
+  # If the smallest one grows by one step after the other, nobody sees its pixels any more.
+  for i in countdown(halves.high, smoothest + 1): renderer.copy(halves[i], halves[i - 1])
+  ensure setRenderTarget(renderer, target)
+  let scale = max(window.width / pictureWidth, window.height / pictureHeight)
+  let (width, height) = (scale * pictureWidth, scale * pictureHeight)
+  var area = FRect(x: cfloat((window.width.float - width) / 2),
+                   y: cfloat((window.height.float - height) / 2), w: cfloat(width),
+                   h: cfloat(height))
+  let shade = cfloat(brightness * light)
+  ensure setTextureColorModFloat(halves[smoothest], shade, shade, shade)
+  ensure renderTexture(renderer, halves[smoothest], nil, addr area)
+  ensure setTextureColorModFloat(halves[smoothest], 1, 1, 1)
+
 # --- Monitor ---
 # The look of a CRT monitor of 1997.
 #
@@ -56,7 +116,6 @@ type
     picture: Texture ## to draw what is on it
     size: WindowSize ## how large that is, as in the window
     halves: array[4, Texture] ## the same, each half as large as the one before
-  WindowSize* = tuple[width, height: int] ## in the window's own pixels
   MonitorSettings = object
     ## As in `shaders/monitor.hlsl`.
     scale, lineShare, dotShare, coloring, spreading, edge, dotWidth, lineHeight: cfloat
@@ -112,10 +171,7 @@ func works*(monitor: Monitor): bool = monitor.program.works
 proc newMonitor*(renderer: Renderer): Monitor =
   ## Without a program it shows nothing: ask whether it `works`.
   result = Monitor(renderer: renderer, program: renderer.newGraphicsProgram(monitorProgram))
-  if result.works:
-    for i, half in result.halves.mpairs:
-      half = newTexture(renderer, pictureWidth shr (i + 1), pictureHeight shr (i + 1),
-                        TEXTUREACCESS_TARGET, SCALEMODE_LINEAR)
+  if result.works: renderer.newHalves(result.halves)
 
 proc begin*(monitor: var Monitor; window: WindowSize) =
   ## From now on everything is drawn in the picture on the monitor of such a window. All places are
@@ -132,21 +188,9 @@ proc begin*(monitor: var Monitor; window: WindowSize) =
 proc finish*(monitor: Monitor) = ensure setRenderTarget(monitor.renderer, nil)
   ## From now on everything is drawn in the window again.
 
-proc blur(monitor: Monitor) =
-  ## Make the smaller pictures. The larger they are drawn again, the more blurred they are.
-  let target = getRenderTarget(monitor.renderer)
-  var larger = monitor.picture
-  ensure setTextureScaleMode(larger, SCALEMODE_LINEAR)
-  for half in monitor.halves:
-    ensure setRenderTarget(monitor.renderer, half)
-    ensure renderTexture(monitor.renderer, larger, nil, nil)
-    larger = half
-  ensure setTextureScaleMode(monitor.picture, SCALEMODE_PIXELART)
-  ensure setRenderTarget(monitor.renderer, target)
-
 proc addGlow(monitor: Monitor; area: ptr FRect; share: float) =
   ## Let what is bright shine on what is around it.
-  monitor.blur
+  monitor.renderer.shrink(monitor.picture, monitor.halves)
   for half in monitor.halves[glowing]:
     ensure setTextureBlendMode(half, BLENDMODE_ADD)
     ensure setTextureAlphaModFloat(half, cfloat(share))

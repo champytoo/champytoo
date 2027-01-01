@@ -49,6 +49,7 @@ type
   WindowWishes* = object
     ## What the player has chosen that the window has to do.
     crtEffects*: CrtEffects
+    isAmbient*: bool ## Are there colors around the picture, where the screen is not 4:3?
     swapsButtons*: bool ## those of a controller
     touch*: TouchInput
   ShownPage* = object

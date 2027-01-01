@@ -9,6 +9,7 @@ GitHub.
 - The French versions of 95/96 and 97/98, the Italian version of 96/97 and the Spanish version of 95/96 can be imported.
 - You can import several commentaries, and choose one under `Matches` in `Game Options`.
 - A right click on `Done` in the main menu goes on by one day only. Escape or Start stops the days at the main menu.
+- Where the screen is not 4:3, a blurred copy of the page fills the black bars. You can turn this off under `Display`.
 
 ## 0.9.3 (2027-01-01)
 

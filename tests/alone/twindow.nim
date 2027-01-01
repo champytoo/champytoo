@@ -30,6 +30,18 @@ func fill(color: uint8): seq[DrawCommand] =
   @[DrawCommand(kind: fillCommand, color: color, box: wholePage),
     DrawCommand(kind: showCommand, canvas: shownScreen)]
 
+proc colorAround(window: var GameWindow; place: (int, int)): Color =
+  ## The color of a pixel of the window, also outside of the picture, which `colorAt` cannot see.
+  privateAccess(GameWindow)
+  window.hasNews = true
+  window.refresh
+  ensure setRenderLogicalPresentation(window.renderer, 0, 0, LOGICAL_PRESENTATION_DISABLED)
+  let surface = renderReadPixels(window.renderer, nil)
+  defer: destroySurface(surface)
+  var alpha: uint8
+  ensure readSurfacePixel(surface, cint(place[0]), cint(place[1]), result.red, result.green,
+                          result.blue, alpha)
+
 proc letPassAll(window: var GameWindow) =
   ## Go on until the window no longer draws itself again after a change, which it does for a second.
   discard window.nextEvents
@@ -368,6 +380,27 @@ suite "the window":
     window[].showPointer(none(MouseState), busy = true) # nobody needs it
     check window[].colorAt((150, center[1])) == colors[red]
     check not cursorVisible()
+
+  test "the colors of the page are around it where the screen is not 4:3, if the player wants that":
+    let shown = getWindowFromID(onlyWindow())
+    ensure setWindowAspectRatio(shown, 0, 0) # as if it filled such a screen
+    window[].paint(fill(red) & @[
+      DrawCommand(kind: fillCommand, color: green, box: area(320, 0, 320, 480)),
+      DrawCommand(kind: showCommand, canvas: shownScreen)])
+    for (size, places) in {(1200, 600): [(20, 300), (1180, 300)],
+                           (600, 900): [(150, 20), (450, 880)]}:
+      ensure setWindowSize(shown, cint(size[0]), cint(size[1]))
+      discard window[].nextEvents
+      for isAmbient in [true, false]:
+        window[].fulfill(WindowWishes(isAmbient: isAmbient))
+        for (place, color) in zip(places, [colors[red], colors[green]]):
+          let around = window[].colorAround(place)
+          for (part, full) in [(around.red, color.red), (around.green, color.green)]:
+            check abs(part.float - (if isAmbient: 0.45 * full.float else: 0)) < 12
+        check window[].colorAround((size[0] div 2 - 100, size[1] div 2)) == colors[red]
+    ensure setWindowSize(shown, 960, 720)
+    ensure setWindowAspectRatio(shown, 4 / 3, 4 / 3)
+    discard window[].nextEvents
 
   test "what is selected glows, but stays as it is":
     window[].paint(fill(red))

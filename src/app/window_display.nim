@@ -73,6 +73,7 @@ proc settle(display: WindowDisplay) =
     controls: display.clickables.listControls(display.openPages),
     wishes: WindowWishes(
       crtEffects: display.settings.crt.effects(display.window.isSoftScreen),
+      isAmbient: blackBars notin display.settings.preferences,
       swapsButtons: swappedButtons in display.settings.preferences,
       touch: display.settings.touch)))
 

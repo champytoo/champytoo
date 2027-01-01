@@ -12,6 +12,7 @@ type
     crowdSounds ## The crowd and the referee can be heard in a match.
     swappedButtons ## Those of a controller, see `ControllerLayout`.
     quietCountries ## Who leads a country does not hear of bids for the players on its shortlist.
+    blackBars ## There is nothing around the picture where the screen is not 4:3.
   Commentary* = enum
     ## What somebody says about a match.
     noCommentary = "Off", originalCommentary = "Original"

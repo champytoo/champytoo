@@ -39,7 +39,7 @@ func optionsSections*(shown: OptionsSection; isInGame: bool): Sections =
 type
   GameOption* = enum
     payRisesOption, playerCountOption, speedOption, crowdOption, commentsOption, speechOption,
-    screenOption, photosOption, crtOption, skillsOption, countriesOption
+    screenOption, ambientOption, photosOption, crtOption, skillsOption, countriesOption
   OptionsView* = object
     ## All that these pages tell.
     settings*: Settings
@@ -59,12 +59,12 @@ const
     newGamesSection: {payRisesOption, playerCountOption},
     matchesSection: {speedOption, crowdOption, commentsOption, speechOption},
     newsSection: {countriesOption},
-    displaySection: {screenOption, photosOption, crtOption, skillsOption},
+    displaySection: {screenOption, ambientOption, photosOption, crtOption, skillsOption},
     controlsSection: {}, dataSection: {}]
-  optionsArea = area(32, 101, 576, 337)
+  optionsArea = area(32, 98, 576, 341)
   optionsGap = 6
-  mostHeight = 126 ## of an option
-  (headHeight, textGap, lineHeight, margin) = (28, 4, 19, 7)
+  mostSpare = 20 ## below the text of an option, if there is so much room
+  (headHeight, textGap, lineHeight, margin) = (28, 3, 19, 7)
   valueWidth = 130
   besideValue = 8 ## at least, between the text of a button and its sides or arrows
 
@@ -139,6 +139,10 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     isFixed: not view.window.canLeaveScreen,
     explanation: if view.window.canLeaveScreen: tr"F11 on the keyboard changes it at any time."
                  else: tr"On this device the game always fills the screen.")
+  of ambientOption: OptionText(
+    name: tr"Ambient mode", value: onOrOff(blackBars notin view.settings.preferences),
+    explanation: tr("On screens which aren't 4:3, fills the black bars around the image with a " &
+      "blurred copy."))
   of photosOption: view.photos.describePhotos
   of crtOption: OptionText(
     name: tr"CRT effects", isFixed: not view.window.canShowCrt,
@@ -153,10 +157,14 @@ func describe(option: GameOption; view: OptionsView): OptionText =
     value: onOrOff(quietCountries notin view.settings.preferences),
     explanation: tr"As the manager of a country, hear of bids for the players on its shortlist.")
 
+func leastHeight(lettering: Lettering; text: OptionText): int =
+  ## How high the box of an option has to be.
+  let rows = lettering.countRows(text.explanation, medium, optionsArea.inside(margin).width)
+  margin + headHeight + textGap + rows * lineHeight
+
 func addOption(page: var Page; place: Area; text: OptionText; target: int) =
   ## A box with an option and its button. The button is wider if its text needs that, but leaves
-  ## half of the box to the name. Raises an error if there are so many boxes that the text does not
-  ## fit into this one.
+  ## half of the box to the name.
   page.addShade(place)
   let inner = place.inside(margin)
   let beside = besideValue + (if text.hasArrows: roomOfArrow else: 0)
@@ -169,24 +177,27 @@ func addOption(page: var Page; place: Area; text: OptionText; target: int) =
                  style(medium, silver), box(if text.isFixed: gray else: darkBlue))
   if text.hasArrows: page.addArrows(button, darkBlue, lighter = 4)
   let words = area(inner.x, inner.y + headHeight + textGap, inner.width, lineHeight)
-  let room = (place.y + place.height - words.y) div lineHeight
-  if page.addParagraphs(words, text.explanation, style(medium, silver), room) > room and
-      not isTranslated():
-    raise newException(ValueError, "the page has too many options, there is no room for " &
-      text.name)
+  page.addParagraphs(words, text.explanation, style(medium, silver),
+                     mostRows = (place.y + place.height - words.y) div lineHeight)
 
 func optionsPage*(lettering: Lettering; game: Game; section: OptionsSection;
                   view: OptionsView): Page =
-  ## The options of a section. The target of each is its place among all of them.
+  ## The options of a section. The target of each is its place among all of them. Raises an error if
+  ## there are so many that their texts do not fit.
   result = newPage(lettering)
   result.addTitle(optionsTitle())
   result.addToday(game)
-  let count = optionsOf[section].len
-  let height = min(mostHeight, (optionsArea.height + optionsGap) div count - optionsGap)
-  var place = area(optionsArea.x, optionsArea.y, optionsArea.width, height)
+  var spare = optionsArea.height + optionsGap
   for option in optionsOf[section]:
-    result.addOption(place, option.describe(view), ord(option))
-    place.y += height + optionsGap
+    spare -= lettering.leastHeight(option.describe(view)) + optionsGap
+  if spare < 0 and not isTranslated(): # A translation gets smaller letters.
+    raise newException(ValueError, "the page has too many options")
+  var place = optionsArea
+  for option in optionsOf[section]:
+    let text = option.describe(view)
+    place.height = lettering.leastHeight(text) + min(mostSpare, spare div optionsOf[section].len)
+    result.addOption(place, text, ord(option))
+    place.y += place.height + optionsGap
   let first = if result.targets.len > 0: result.targets[0].number else: doneTarget
   result.addSections(section.optionsSections(view.isInGame))
   result.addDone
