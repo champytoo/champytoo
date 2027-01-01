@@ -2,8 +2,8 @@
 # that play with invented files pass. The rest runs on a computer with the original:
 # `sh tools/check.sh`. See "How a change gets its full check" in `docs/CONTRIBUTING.md`.
 #
-# Only Linux checks a pull request, so that the answer comes quickly: a job may have to wait long for a
-# Mac. That checks `main` after each merge, and whatever somebody starts this for by hand.
+# Only on Linux, because it can take long until GitHub has a free Mac. On a Mac all checks run before
+# anything gets to `main`.
 #
 # What was compiled before is kept, so that only what has changed is compiled again. That needs Clang:
 # with GCC the last step would take minutes each time. The packages for Linux are made with GCC, and
@@ -27,12 +27,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: ${{ fromJSON(github.event_name == 'pull_request'
-          && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -47,13 +42,10 @@ jobs:
           # The newest one counts. Another compiler or another library begins anew.
           key: &key compiled-${{ runner.os }}-${{ hashFiles('tools/setup.sh', 'config.nims') }}-${{ github.sha }}
           restore-keys: compiled-${{ runner.os }}-${{ hashFiles('tools/setup.sh', 'config.nims') }}-
-      - name: The library for the window
+      - name: The library for the window, which Ubuntu has since 26.04
         run: |
-          if [ "$RUNNER_OS" = macOS ]; then brew install sdl3 pkg-config
-          else # Ubuntu has SDL 3.4 since 26.04.
-            sudo apt-get update -q
-            sudo apt-get install -qy --no-install-recommends libsdl3-dev pkg-config
-          fi
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libsdl3-dev pkg-config
       - run: sh tools/setup.sh
       - run: sh tools/check.sh "$(getconf _NPROCESSORS_ONLN)"
         env:
