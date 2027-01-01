@@ -137,6 +137,7 @@ suite "without a copy of the game":
     check start.findPages("A new game needs a database").len == 1
     check start.findPages("TMDATA.DB1, PLAYERS.DB1 and MGDATA.DB1").len == 1
     check start.findPages("No saved games exist").len == 2
+    check start.findPages("There is no database yet.").len == 1
 
   test "a new game leads to the import, and goes on from there":
     let start = playWithout(@[startTargets[newGameItem], yesTarget, cornerTarget, actionTarget,

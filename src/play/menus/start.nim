@@ -163,14 +163,21 @@ proc deleteGame(display: Display; shelf: GameShelf) =
   if slot.isSome and display.confirm(warnOfLoss(deleteItem.trName, slots[slot.get])):
     shelf.store.delete(slot.get)
 
-proc editDatabases(display: Display; shelf: GameShelf) =
-  ## Let the player change databases, if they have imported any.
-  let library = shelf.store.library
-  if library.listDatabases.len > 0: display.editDatabases(library)
-  else:
-    display.tell(Message(heading: gameName, title: editItem.trName,
+proc hasDatabase(display: Display; shelf: GameShelf; item: StartItem): bool =
+  ## Has the player imported a database, which this item needs? If not, they are told.
+  result = shelf.store.library.listDatabases.len > 0
+  if not result:
+    display.tell(Message(heading: gameName, title: item.trName,
       text: tr("There is no database yet. Choose <{button}> on the page before.",
                button = importDataItem.trName)))
+
+proc editDatabases(display: Display; shelf: GameShelf) =
+  ## Let the player change databases, if they have imported any.
+  if display.hasDatabase(shelf, editItem): display.editDatabases(shelf.store.library)
+
+proc importOriginal(display: Display; shelf: GameShelf): bool =
+  ## Let the player import a saved game of the original. What it lacks comes from a database.
+  display.hasDatabase(shelf, importItem) and display.importGame(shelf)
 
 proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
   ## Show the first menu until there is a game to play. True if it is one that was saved. The logos
@@ -198,6 +205,6 @@ proc showStart*(menus: Menus; shelf: GameShelf; rules: NewGameRules): bool =
                               importMore = proc () = display.importData(shelf))
     of editItem: display.visit(display.editDatabases(shelf))
     of importItem:
-      display.visit: result = display.importGame(shelf)
+      display.visit: result = display.importOriginal(shelf)
       isReady = result
   shelf.endStart
