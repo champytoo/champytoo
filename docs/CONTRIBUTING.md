@@ -377,9 +377,10 @@ Debian, change the checksum of its image and the day of its packages together, i
    systems. This command shows changes to the packages:
    `git diff --stat v0.9.0 -- tools/packages tools/setup.sh .github/workflows/release.yml`, with the version of that
    release. The new version in the metainfo file doesn't count. For the trial, on GitHub choose Actions, "Release", "Run
-   workflow". This makes all packages but the one for Macs, runs the tests that need no original on Linux and Windows,
-   and starts each package except the one for Android. It publishes nothing. The packages are at the bottom of the page
-   of that run, for three days. Make and try the package for Macs with the commands above. If nothing of this has
+   workflow". This makes all packages but the one for Macs, and starts each except the one for Android. If code that
+   differs between systems has changed, tick "Run the tests too". Then the tests that need no original run on Linux and
+   Windows as well, which takes about 18 minutes. The trial publishes nothing. The packages are at the bottom of the
+   page of that run, for three days. Make and try the package for Macs with the commands above. If nothing of this has
    changed, go on with the next step.
 6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. The workflow then makes the packages again,
    starts them as in the trial, but without the tests, and puts them on a **draft** of a release, which only you see.
