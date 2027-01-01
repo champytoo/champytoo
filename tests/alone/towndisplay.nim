@@ -311,6 +311,12 @@ suite "ChampyToo's display":
           ControllerLayout(kind: kind)))
       check page.strokes.anyIt(it.kind == textStroke and name & " is Done" in it.text)
 
+  test "can leave out how to type on a keyboard, but not with a controller":
+    let request = TextRequest(hidesKeys: true)
+    for (help, isThere) in [(keyboardHelp, false), (controllerHelp(ControllerLayout()), true)]:
+      let page = readGameFonts().measure.typingPage(Game(), request, help)
+      check page.strokes.anyIt(it.kind == textStroke and " is Done" in it.text) == isThere
+
   test "asks questions":
     let studio = newStudio()
     for number in [1, 0]:

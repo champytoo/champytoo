@@ -24,10 +24,10 @@ export game_shelf.Autosave, game_shelf.newAutosave
 
 # --- Decisions of people ---
 
-proc connect*(doors: Doors; people: People) =
+proc connect*(doors: Doors; people: People; searches = Searches()) =
   ## Let the doors lead to what people decide on the pages of players and teams, and to the search
   ## for players.
-  let (trade, display, last) = (people.newTrade, people.display, LastSearch())
+  let (trade, display) = (people.newTrade, people.display)
   let house {.cursor.} = doors # which owns what follows, not the other way around
   doors.decideAboutOwn = proc (player: PlayerId) =
     house.whileDealing: display.decideAboutPlayer(trade, player)
@@ -37,7 +37,7 @@ proc connect*(doors: Doors; people: People) =
   doors.applyForJob = proc (person: ManagerId; team: ClubId) = people.letPersonApply(person, team)
   doors.openSearch = proc (team: ClubId; isShortlist: bool) =
     people.world.game.offeredClub = some(team) # who wants whoever is found
-    display.searchPlayers(Scouting(people: people, last: last, team: team), isShortlist)
+    display.searchPlayers(Scouting(people: people, searches: searches, team: team), isShortlist)
     people.world.game.offeredClub = none(ClubId)
 
 # --- Game parts ---
@@ -51,6 +51,7 @@ type GameParts* = ref object
   menus*: Menus
   year*: WorldYear
   matchHost*: MatchHost
+  searches: Searches ## for players
 
 proc connectClubs(doors: Doors; world: World; display: Display; kept: set[Bug]) =
   let planner = world.newMatchPlanner(display, doors, kept)
@@ -68,10 +69,10 @@ proc newGameParts*(world: World; display: Display; doors: Doors; store: GameStor
   let people = world.newPeople(display, kept)
   let teamPages = world.newTeamPages(display, doors, kept)
   result = GameParts(display: display, doors: doors, shownWorld: world.newShownWorld(doors),
-                     teamPages: teamPages,
+                     teamPages: teamPages, searches: Searches(),
                      menus: world.newMenus(store, display, doors, kept, beforeMenu))
   doors.connectClubs(world, display, kept)
-  doors.connect(people)
+  doors.connect(people, result.searches)
   doors.connectCompetitions(world, display, result.menus, forgetsDutchDraw = noDutchDraw in kept)
   doors.enterHallOfFame = proc (people: seq[BestManager]) = store.enter(people)
   result.matchHost = teamPages.newMatchHost(lines, leavesTraces = commentTraces in kept)
@@ -138,6 +139,7 @@ proc putTogether(game: WholeGame) =
                                        beforeMenu = proc () = game.keepPlace)
   game.parts.menus.version = version
   game.parts.matchHost.saysHow = true
+  game.parts.searches.offersPresets = true
   game.display.game = game.parts.shownWorld
   let doors = game.parts.doors
   doors.connect(game.display, game.parts.teamPages)

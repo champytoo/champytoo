@@ -64,12 +64,18 @@ type Picked* = object
   row*: int ## of the list, or `cornerRow` or `actionRow`
   isButton*: bool ## Was it the button beside the row?
 
-proc pickOrPress*(display: Display; view: PickView): Option[Picked] =
-  ## A row of a list, or the button beside it; none if the player leaves the list.
+proc pickOrPress*(display: Display; view: PickView;
+                  describe: proc (row: int): string {.gcsafe.} = nil): Option[Picked] =
+  ## A row of a list, or the button beside it; none if the player leaves the list. If it takes long
+  ## to find out what to note on a row, `describe` does that when the row is shown for the first
+  ## time.
   var view = view
   view.pages = Pages(shown: 1, count: view.rows.len.countPages)
   result = none(Picked)
   while result.isNone:
+    if describe != nil:
+      for i in view.pages.rowsShown(view.rows.len):
+        if view.rows[i].note == "": view.rows[i].note = describe(i)
     display.show(pickPage(display.lettering, view))
     let number = display.ask
     if number == doneTarget: return
@@ -107,7 +113,7 @@ proc typeText*(display: Display; request: TextRequest; game = Game()): TypedText
       break
     if display.typingHelp != help:
       help = display.typingHelp
-      display.change(changedHelp(display.lettering, help))
+      display.change(changedHelp(display.lettering, request, help))
     let text = result.text.press(key, request.mostLetters)
     if text != result.text:
       result.text = text

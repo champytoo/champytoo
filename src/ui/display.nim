@@ -49,6 +49,7 @@ type
     text*: string ## that is there already
     needsText*: bool ## Nothing, or nothing but spaces, is no answer.
     isPath*: bool ## It is a folder, whose path has signs that names do not have.
+    hidesKeys*: bool ## Nobody is told how to type on a keyboard, but still with a controller.
   TypingHelp* = object
     ## What the page for a text says about how to type it.
     device*: Option[InputDevice] ## with which the player types

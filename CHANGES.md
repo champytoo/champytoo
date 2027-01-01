@@ -3,6 +3,10 @@
 What is new in each release. When a version is released, its part of this page becomes the text of the release on
 GitHub.
 
+## Unreleased
+
+- You can now save searches for players as presets, and use them in all your games.
+
 ## 0.9.2 (2026-12-31)
 
 - Game data and saved games can be imported from ZIP files and ISO files.

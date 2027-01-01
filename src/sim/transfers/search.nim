@@ -41,6 +41,10 @@ type
     order*: SearchOrder
     hasWords*: bool ## a name has to begin with what was typed
     skills*: SkillLimits
+  SearchPreset* = object
+    ## A search that the player has kept under a name, for all games.
+    name*: string
+    criteria*: Criteria
 
 const searchedSkills* = [
   adaptability, aggression, creativity, determination, dribbling, flair, heading, influence,
@@ -94,6 +98,13 @@ func isUsual*(criteria: Criteria; question: Question): bool =
   of injuryQuestion: not criteria.onlyFit
   of orderQuestion: criteria.order == byValue
   of wordsQuestion: not criteria.hasWords
+
+func usedFrom*(criteria: Criteria; usualPlace: WantedPlace): Criteria =
+  ## The same criteria for somebody who usually looks at this place. If nobody has chosen another
+  ## one than was usual, that is where they look.
+  result = criteria
+  result.usualPlace = usualPlace
+  if criteria.isUsual(placeQuestion): result.place = usualPlace
 
 # --- Search ---
 # Which players a search finds, and in which order.

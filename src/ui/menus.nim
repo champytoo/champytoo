@@ -242,7 +242,7 @@ const
   actionTarget* = 97
   actionArea = area(520, 95, 101, 21)
   pickWeights = [3, 1]
-  buttonWeights = [8, 3, 2] ## with a button beside each row
+  buttonWeights = [6, 5, 2] ## with a button beside each row
   pathRoom = 480
   headHeight = 21
   aboveList = area(20, 104, 495, 16) ## The button for all is on the right of it.

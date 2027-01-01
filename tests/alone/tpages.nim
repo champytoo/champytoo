@@ -1,7 +1,7 @@
 ## Pages that ChampyToo shows by itself: players, shirts, searches and lists.
 
 import std/[algorithm, deques, options, os, sequtils, sets, strutils, times]
-import helpers/[displays, invented_worlds, own_games, own_display, suites]
+import helpers/[invented_worlds, own_games, own_display, suites]
 import app/[clickables, controller, exchange, navigation, photos, player_input, window_display]
 import io/[game_files, texts]
 import play/everybody
@@ -15,7 +15,6 @@ import ui/[controls, display, game_options, lettering, list_pages, menus, messag
            page_parts, player, squad]
 import world/creation
 import ui/managers as manager_pages
-import ui/search as search_page
 from sim/transfers/transfers as moves import nil
 from ui/transfers as transfer_pages import TransferView, transferListPage
 from helpers/folders import newFolder
@@ -273,84 +272,6 @@ suite "a right click on a number":
 
   test "does nothing among all numbers":
     check before.clickNumbers([shirtTarget + 2], rightButton) == before
-
-# --- The search for players ---
-# What the search for players does that is not the same in the original, or cannot be compared.
-
-type Visitor = ref object of ReaderDisplay
-  ## Somebody who takes a player off the shortlist while they look at the page of a club.
-  world: World
-
-const listedStep = 100 ## how far apart those on the shortlist are
-
-func ownTeam(world: World): ClubId = world.clubsOf(englishPremier)[0]
-
-proc newListWorld(): World =
-  ## The first team has players from everywhere on its shortlist, one of them with an offer.
-  result = newInventedWorld()
-  let team = result.ownTeam
-  result.letJoin(team)
-  for i, place in result.game.clubs[team].shortlist.mpairs:
-    place.player = some(PlayerId((i + 1) * listedStep))
-  let bid = openBid(team, unlisted, result.game.today.get)
-  result.deals.add Deal(player: PlayerId(listedStep), bids: @[bid])
-
-proc scoutFor(display: ReaderDisplay; world: World): Scouting =
-  Scouting(people: newPeople(world, display), last: LastSearch(), team: world.ownTeam)
-
-proc countListed(page: Page): int =
-  page.targets.countIt(it.number in firstClubTarget ..< firstClubTarget + playersPerPage)
-
-method ask(visitor: Visitor; ignored: Option[int]): int =
-  result = visitor.answers.popFirst
-  if result != firstClubTarget: return
-  let scouting = visitor.scoutFor(visitor.world)
-  scouting.takeOffShortlist(visitor.world.game.clubs[visitor.world.ownTeam].shortlist[0].player.get)
-
-method askForKey(visitor: Visitor; typed: string): TypedKey = TypedKey(kind: givesUp)
-
-proc visit(target: int): seq[Page] =
-  ## The pages that somebody sees who clicks this on the shortlist, and then leaves it.
-  let world = newListWorld()
-  let visitor = Visitor(lettering: newReader([]).lettering, world: world,
-                        answers: [target, doneTarget].toDeque)
-  visitor.searchPlayers(visitor.scoutFor(world), isShortlist = true)
-  visitor.seen
-
-suite "the search for players":
-  test "asks about removing after another page too":
-    # The original forgets it then, and opens the player's page.
-    let world = newListWorld()
-    let display = newReader([removeTarget, skillsTarget, doneTarget, firstPlayerTarget, noTarget,
-                             doneTarget])
-    display.searchPlayers(display.scoutFor(world), isShortlist = true)
-    check display.seen.anyIt(it.targets.mapIt(it.number) == @[yesTarget, noTarget])
-
-  test "looks at the shortlist again after the page of a club":
-    let counts = visit(firstClubTarget).map(countListed)
-    check counts.len == 2 and counts[1] == counts[0] - 1
-
-  test "stays as it was if the player gives up the text to look for":
-    func texts(page: Page): seq[string] =
-      page.strokes.filterIt(it.kind == textStroke).mapIt(it.text)
-    let pages = visit(firstQuestionTarget + ord(wordsQuestion))
-    check pages.len == 3
-    check "Text Search" in pages[1].texts
-    check pages[2].texts == pages[0].texts
-
-  test "finds the ages on the button":
-    # The original's are wrong for most of them.
-    let world = newListWorld()
-    let scouting = newReader([]).scoutFor(world)
-    scouting.look
-    for (age, youngest, oldest) in [(from15To19, 15, 19), (from15To24, 15, 24),
-                                    (from20To29, 20, 29), (from25To29, 25, 29)]:
-      var criteria = usualCriteria(anywhere)
-      criteria.age = age
-      var found = Search(team: world.ownTeam, criteria: criteria).find(scouting)
-      let ages = found.list(0, found.len).mapIt(world.game.players[it].age(world.game.today.get))
-      check ages.allIt(it in youngest .. oldest)
-      check oldest in ages and youngest + 1 in ages
 
 # --- Lists of transfers ---
 # What a list of transfers shows, by ChampyToo alone. `ttransfers.nim` compares the lists with

@@ -7,6 +7,7 @@ import app/[clickables, exchange, navigation, player_input]
 from app/sdl import version
 import sim/[games, random]
 import sim/competitions/outcomes
+import sim/transfers/search
 import ui/[areas, controls, credits, display, game_options, input_help, languages, lettering,
            list_pages, menus, messages, notices, page, page_parts]
 import world/game_store
@@ -313,6 +314,7 @@ suite "the preferences of a player":
     let settings = Settings(
       preferences: {screenFades}, matchSpeed: fastestSpeed, crt: CrtSettings(look: noLook),
       photos: "Mine", choices: {fullBonuses},
+      presets: @[SearchPreset(name: "Young", criteria: usualCriteria(basedAtHome))],
       window: some(WindowSettings(place: area(-1200, 40, 1280, 960), fillsScreen: true)))
     newGameStore(folder).keepSettings(settings)
     check newGameStore(folder).settings == settings

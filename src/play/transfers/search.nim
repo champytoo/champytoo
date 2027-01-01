@@ -1,10 +1,13 @@
 ## Let the player search for others, and learn what the scouts can say about them.
 
-import std/[options, sequtils]
+import std/[algorithm, options, sequtils]
+from std/strutils import strip
+from std/unicode import cmpRunesIgnoreCase
 import ../../sim/[games, lists, teams]
 import ../../sim/players/skills
 import ../../sim/transfers/[bids, joining, scouts, search, shortlists, worth]
 import ../../ui/[display, languages, names, page_parts]
+import ../../ui/menus as menu_pages
 import ../../ui/search as search_page
 import ../menus/menus
 import ../everybody except Standing
@@ -15,12 +18,14 @@ export games, search
 # What a team can learn of players that it may want, and do about them.
 
 type
-  LastSearch* = ref object
-    ## What was looked for last, for the next search. It is no part of the game.
-    criteria*: Option[Criteria]
+  Searches* = ref object
+    ## What one search for players leaves for the next. It is no part of the game.
+    last*: Option[Criteria] ## what was looked for
+    preset*: string ## the name of the preset that it began with, or ""
+    offersPresets*: bool ## The original had none.
   Scouting* = object
     people*: People
-    last*: LastSearch
+    searches*: Searches
     team*: ClubId ## for whom all is asked and done
 
 func game*(scouting: Scouting): lent Game = scouting.people.world.game
@@ -135,16 +140,29 @@ proc fits(search: Search; scouting: Scouting; id: PlayerId): bool =
     (not criteria.hasWords or game.hasName(player, search.words)) and
     player.hasSkills(player.age(game.today.get), criteria.skills)
 
-proc find*(search: Search; scouting: Scouting): Found =
-  ## The players that a search finds. A team finds its own ones only by words, or once it has looked
-  ## for some.
-  template game: untyped = scouting.game
-  result = Found()
+iterator fitting(search: Search; scouting: Scouting): PlayerId =
+  ## The players that a search is for. A team finds its own ones only by words, or once it has
+  ## looked for some.
   for id in scouting.game.players.ids:
     template player: untyped = scouting.game.players[id]
     if player.club == some(search.team) and search.words == "": continue
-    if search.isShortlist and not game.isOnShortlist(id, search.team): continue
-    if search.fits(scouting, id): result.candidates.add Candidate(id: id)
+    if search.isShortlist and not scouting.game.isOnShortlist(id, search.team): continue
+    if search.fits(scouting, id): yield id
+
+proc describeCount(search: Search; scouting: Scouting): string =
+  ## How many players it finds. A club also learns how many of them are within its budget.
+  let budget = max(0, scouting.countFunds)
+  var (players, affordable) = (0, 0)
+  for id in search.fitting(scouting):
+    inc players
+    if scouting.estimateValue(id) <= budget: inc affordable
+  describeCount(players, if scouting.game.isNational(search.team): none(int) else: some(affordable))
+
+proc find*(search: Search; scouting: Scouting): Found =
+  ## The players that it finds, each with the number by which they are sorted.
+  template game: untyped = scouting.game
+  result = Found()
+  for id in search.fitting(scouting): result.candidates.add Candidate(id: id)
   for candidate in result.candidates.mitems:
     let order = search.criteria.order
     let value = if order == byValue: scouting.estimateValue(candidate.id) else: 0.0
@@ -176,6 +194,7 @@ type
     players: seq[PlayerId] ## those on the page
     shown, pageCount: int ## pages of the list; the first is 1
     isRemoving: bool ## a click takes a player off the shortlist
+    preset: string ## the name of the one that was used or kept last, or ""
 
 const mostLetters = 30 ## of the words to look for
 
@@ -184,7 +203,8 @@ template game(page: SearchPage): untyped = page.scouting.game
 func toView(page: SearchPage): SearchView =
   ## What is on the page, but for the players.
   SearchView(team: page.search.team, isShortlist: page.search.isShortlist,
-             isRemoving: page.isRemoving, criteria: page.search.criteria, words: page.search.words,
+             isRemoving: page.isRemoving, offersPresets: page.scouting.searches.offersPresets,
+             preset: page.preset, criteria: page.search.criteria, words: page.search.words,
              shown: page.shown, pageCount: page.pageCount)
 
 proc describe(scouting: Scouting; id: PlayerId; scout: Option[int]): FoundPlayer =
@@ -218,6 +238,9 @@ proc reset(page: var SearchPage): Step =
   for question in Question:
     if not page.search.criteria.isUsual(question): changed.incl question
   page.search.criteria = usualCriteria(page.search.criteria.usualPlace)
+  if page.preset != "": # Its name is on the page too.
+    page.preset = ""
+    return showAgain
   page.showAnswers(changed)
   wait
 
@@ -232,6 +255,7 @@ proc letTypeWords(page: var SearchPage; before: Criteria): Step =
   page.search.criteria = usualCriteria(page.search.criteria.usualPlace)
   page.search.criteria.place = anywhere
   page.search.criteria.hasWords = true
+  page.preset = ""
   findAgain
 
 proc choose(page: var SearchPage; question: Question): Step =
@@ -241,6 +265,56 @@ proc choose(page: var SearchPage; question: Question): Step =
   if question == wordsQuestion and page.search.criteria.hasWords: return page.letTypeWords(before)
   page.showAnswers({question})
   wait
+
+proc keepPreset(page: var SearchPage) =
+  ## Keep what to look for under a name that the player types, but without the words. The name of
+  ## the preset that they used last is there already, so that they can change it.
+  template presets: untyped = page.display.settings.presets
+  let typed = page.display.askForText(TextRequest(title: tr"Save Preset",
+    prompt: tr"Please enter a name for this preset", mostLetters: mostLetters, text: page.preset,
+    needsText: true, hidesKeys: true), page.game)
+  if typed.isNone: return
+  let name = typed.get.strip
+  let before = presets.filterIt(cmpRunesIgnoreCase(it.name, name) == 0)
+  if before.len > 0 and not page.display.confirm(Message(heading: presetsTitle(), isLine: true,
+      text: tr("Replace the preset <{name}> ?", name = before[0].name))): return
+  var criteria = page.search.criteria
+  criteria.hasWords = false
+  presets.keepItIf(it notin before)
+  presets.add SearchPreset(name: name, criteria: criteria)
+  presets.sort(func (one, other: SearchPreset): int = cmpRunesIgnoreCase(one.name, other.name))
+  page.preset = name
+
+proc deletePreset(page: var SearchPage; place: int) =
+  ## If the player is sure.
+  template presets: untyped = page.display.settings.presets
+  let name = presets[place].name
+  if not page.display.confirm(Message(heading: presetsTitle(), isLine: true,
+      text: tr("Delete the preset <{name}> ?", name = name))): return
+  presets.delete(place)
+  if page.preset == name: page.preset = ""
+
+func searchWith(search: Search; preset: SearchPreset): Search =
+  ## The same search with what a preset looks for.
+  result = search
+  result.criteria = preset.criteria.usedFrom(search.criteria.usualPlace)
+
+proc choosePreset(page: var SearchPage): Step =
+  ## Let the player look for players with a preset. Before that they can keep and delete some.
+  result = showAgain
+  while true:
+    let (presets, search, scouting) = (page.display.settings.presets, page.search, page.scouting)
+    let view = presetsView(presets, page.preset)
+    let picked = page.display.pickOrPress(view, proc (row: int): string =
+      search.searchWith(presets[row]).describeCount(scouting))
+    if picked.isNone: break
+    let row = picked.get.row
+    if row == actionRow: page.keepPreset
+    elif picked.get.isButton: page.deletePreset(row)
+    else:
+      page.preset = presets[row].name
+      page.search = search.searchWith(presets[row])
+      return findAgain
 
 func nameScout(place: range[firstLeagueScout .. worldScout]): string =
   case place
@@ -306,6 +380,7 @@ proc follow(page: var SearchPage; number: int; shownPlace: WantedPlace): Step =
     showAgain
   of removeTarget: page.switchRemoving
   of appointTarget: page.replaceScout(shownPlace)
+  of presetsTarget: page.choosePreset
   of previousTarget: page.turnPage(-1)
   of nextTarget: page.turnPage(1)
   elif number in playerTargets: page.remove(number - firstPlayerTarget)
@@ -318,7 +393,8 @@ proc searchPlayers*(display: Display; scouting: Scouting; isShortlist: bool) =
   var page = SearchPage(display: display, scouting: scouting, search: Search(
     team: scouting.team, isShortlist: isShortlist,
     keepsWrongAges: wrongSearchAges in scouting.people.kept,
-    criteria: if isShortlist: usual else: scouting.last.criteria.get(usual)))
+    criteria: if isShortlist: usual else: scouting.searches.last.get(usual)))
+  if not isShortlist: page.preset = scouting.searches.preset
   var step = findAgain
   var shownPlace = usual.place
   while step != leave:
@@ -330,5 +406,6 @@ proc searchPlayers*(display: Display; scouting: Scouting; isShortlist: bool) =
     step = page.follow(display.ask, shownPlace)
   if not isShortlist:
     let criteria = page.search.criteria
-    scouting.last.criteria = some(if criteria.hasWords: usualCriteria(criteria.usualPlace)
+    scouting.searches.last = some(if criteria.hasWords: usualCriteria(criteria.usualPlace)
                                   else: criteria)
+    scouting.searches.preset = page.preset

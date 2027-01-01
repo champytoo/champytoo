@@ -4,7 +4,7 @@ import std/[math, options, sequtils, strutils]
 import ../sim/[games, teams]
 import ../sim/clubs/finances
 import ../sim/transfers/search
-import languages, names, page, page_parts, wording
+import languages, menus, names, page, page_parts, wording
 
 # --- Search ---
 # The page with what to look for, and a list of who was found.
@@ -20,13 +20,15 @@ type
     team*: ClubId
     isShortlist*: bool
     isRemoving*: bool ## a click takes a player off the shortlist
+    offersPresets*: bool ## which the original did not have
+    preset*: string ## the name of the one that was used last, or ""
     criteria*: Criteria
     words*: string ## that a name has to begin with
     funds*: float ## what the team can spend
     shown*, pageCount*: int ## pages of the list; the first is 1
     players*: seq[FoundPlayer]
   LeftButton = enum
-    resetButton, searchButton, skillsButton, removeButton
+    resetButton, searchButton, skillsButton, removeButton, presetsButton
   ListColumn = enum
     markColumn, nameColumn, clubColumn, placeColumn, positionColumn, valueColumn, gamesColumn,
     goalsColumn, assistsColumn, ratingColumn
@@ -34,23 +36,24 @@ type
 
 const
   playersPerPage* = 16
-  resetTarget* = ord(resetButton)
-  searchTarget* = ord(searchButton)
-  skillsTarget* = ord(skillsButton)
-  removeTarget* = ord(removeButton)
+  (resetTarget*, searchTarget*, skillsTarget*, removeTarget*) = (0, 1, 2, 3)
   appointTarget* = 4
+  presetsTarget* = 5
   firstPlayerTarget* = 10
   firstClubTarget* = 30
   previousTarget* = 50
   nextTarget* = 51
   firstQuestionTarget* = 70
 
+  leftTargets: array[LeftButton, int] = [
+    resetTarget, searchTarget, skillsTarget, removeTarget, presetsTarget]
   listArea = area(10, 124, 621, 287)
   columnWeights: array[ListColumn, int] = [3, 30, 21, 21, 12, 12, 6, 6, 6, 9]
   countHeads: array[gamesColumn .. assistsColumn, Text] = [
     english"Aps", english"Gls", english"Ast"]
   leftButtonWidth = 70
   rightMargin = 30 ## of each text on the right
+  presetMargin = 8 ## on both sides of the name of a preset
   questionBars = [area(10, 90, 621, 31), lowerBar]
   questionsPerBar = 5
   lastLeagueScout = 2 ## counted from 0; behind them are those for Europe and the world
@@ -78,6 +81,7 @@ func name(button: LeftButton): string =
   of searchButton: tr("Search", context = "a button")
   of skillsButton: tr"Skills"
   of removeButton: tr("Remove", context = "players from the shortlist")
+  of presetsButton: tr"Presets"
 
 func describe(side: WantedSide): string =
   case side
@@ -136,22 +140,28 @@ func addQuestion(page: var Page; view: SearchView; game: Game; question: Questio
     page.addArrows(area, background)
   page.writeCentered(area, rows, style(tiny, if isUsual: silver else: softYellow).onBox(background))
 
-func lastLeftButton(view: SearchView): LeftButton =
-  ## The button to remove players is only there for the shortlist.
-  if view.isShortlist: removeButton else: skillsButton
+func leftButtons(view: SearchView): seq[LeftButton] =
+  ## Those above the list. The one to remove players is only there for the shortlist.
+  result = @[resetButton, searchButton, skillsButton]
+  if view.isShortlist: result.add removeButton
+  elif view.offersPresets: result.add presetsButton
+
+func leftArea(view: SearchView): Area = cornerArea(view.leftButtons.len * leftButtonWidth + 1)
 
 func addLeftButton(page: var Page; view: SearchView; button: LeftButton): Target =
   ## One of the buttons at the left above the list. The one to remove players is white while it
   ## counts. Returns what can be clicked.
-  let count = ord(view.lastLeftButton) + 1
-  let area = cornerArea(count * leftButtonWidth + 1).columns(count)[ord(button)]
+  let buttons = view.leftButtons
+  let area = view.leftArea.columns(buttons.len)[buttons.find(button)]
   let isWhite = button == removeButton and view.isRemoving
   let background = box(if isWhite: white else: gray)
   page.addTextBox(area, button.name, style(tiny, if isWhite: black else: white), background)
-  Target(number: ord(button), area: area, box: some(background))
+  Target(number: leftTargets[button], area: area, box: some(background))
 
-func addRightBar(page: var Page; view: SearchView; game: Game) =
-  ## What a club can spend, and the button to replace the scout whose advice is shown.
+func addRightBar(page: var Page; view: SearchView; game: Game): int =
+  ## What a club can spend, and the button to replace the scout whose advice is shown. Returns how
+  ## wide that is.
+  result = 0
   var buttons: seq[BarButton]
   if view.criteria.place.scout.isSome:
     buttons.add barButton(some(appointTarget), @[tr"Re-Appoint"], tiny)
@@ -161,7 +171,15 @@ func addRightBar(page: var Page; view: SearchView; game: Game) =
     buttons.add barButton(none(int), @[budget], tiny)
   if buttons.len == 0: return
   let widths = buttons.mapIt(rightMargin + page.lettering.width(it.texts[0], tiny))
-  page.addBar(cornerArea(widths.sum + 1, isOnRight = true), buttons, widths)
+  result = widths.sum + 1
+  page.addBar(cornerArea(result, isOnRight = true), buttons, widths)
+
+func addPresetName(page: var Page; view: SearchView; rightWidth: int) =
+  ## Which preset was used last, between the buttons on the left and what is on the right.
+  let left = view.leftArea
+  let x = left.x + left.width + presetMargin
+  let room = cornerArea(rightWidth, isOnRight = true).x - presetMargin - x
+  page.writeLeft(area(x, left.y, room, left.height), view.preset, style(tiny, softYellow))
 
 func listRows(): seq[ListRow] =
   ## The rows of the list, with the heads above and the foot below it.
@@ -240,9 +258,10 @@ func searchPage*(lettering: Lettering; game: Game; view: SearchView): Page =
                   else: tr("{club} Player Search", club = name), club.homeColors)
   result.addToday(game)
   result.addPageCount(view.shown, view.pageCount)
-  for button in resetButton .. view.lastLeftButton:
+  for button in view.leftButtons:
     result.targets.add result.addLeftButton(view, button)
-  result.addRightBar(view, game)
+  let rightWidth = result.addRightBar(view, game)
+  if view.preset != "": result.addPresetName(view, rightWidth)
   result.addList(view, game)
   result.addBottom(previousTarget, nextTarget)
   if view.players.len > 0: result.opening.start = some(firstPlayerTarget)
@@ -258,6 +277,23 @@ func removeButtonAlone*(lettering: Lettering; view: SearchView): Page =
   ## Only the button that changes what a click does. It can be clicked as before.
   result = newPage(lettering)
   discard result.addLeftButton(view, removeButton)
+
+# --- Presets ---
+# The page with the searches that the player has kept.
+
+func presetsTitle*(): string = tr"Search Presets"
+
+func describeCount*(players: int; affordable: Option[int]): string =
+  ## How many a preset finds, and how many of them are not worth more than the team can spend.
+  result = trCount(players, "1 player", "{count} players")
+  if affordable.isSome and players > 0:
+    result = tr("{players}, {number} within budget", players = result, number = affordable.get)
+
+func presetsView*(presets: seq[SearchPreset]; last: string): PickView =
+  ## The button beside a preset deletes it, and the one above them keeps another. The `last` one
+  ## that was used is marked.
+  PickView(title: presetsTitle(), action: tr"Save Preset", canAct: true, rowButton: tr"Delete",
+           rows: presets.mapIt(PickRow(name: it.name, isMarked: it.name == last)))
 
 # --- Skill limits ---
 # The page for how much of each skill a search is for.

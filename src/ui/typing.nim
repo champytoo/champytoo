@@ -36,11 +36,12 @@ func write(page: var Page; text: string; help: TypingHelp) =
   let y = field.y + (field.height - cursorHeight) div 2
   for i in 0 ..< cursorWidth: page.addLine(x + i, y, x + i, y + cursorHeight - 1, softYellow)
 
-func writeHelp(page: var Page; help: TypingHelp) =
+func writeHelp(page: var Page; request: TextRequest; help: TypingHelp) =
   ## How to type with the device that the player uses.
-  if help == noHelp: return
+  let hasKeys = help.device != some(controllerDevice)
+  if help == noHelp or hasKeys and request.hidesKeys: return
   let rows =
-    if help.device != some(controllerDevice):
+    if hasKeys:
       @[tr"Type on the keyboard. <Enter> is Done, and <Escape> is Cancel."]
     else:
       @[tr"Up and down change the letter. Right adds one, and left takes it away.",
@@ -74,7 +75,7 @@ func typingPage*(lettering: Lettering; game: Game; request: TextRequest; help: T
     result.writeCentered(promptArea, [request.prompt], style(medium, white))
     if request.note != "": result.writeNote(request.note)
     result.keep(helpArea, emptyHelp)
-    result.writeHelp(help)
+    result.writeHelp(request, help)
     result.addButtons(request.isEnough(request.text))
   result.opening.takesPath = request.isPath
   result.addBox(field, glass)
@@ -88,11 +89,11 @@ func typedText*(lettering: Lettering; request: TextRequest; text: string; help: 
   result.write(text, help)
   if help != noHelp and request.needsText: result.addButtons(request.isEnough(text))
 
-func changedHelp*(lettering: Lettering; help: TypingHelp): Page =
+func changedHelp*(lettering: Lettering; request: TextRequest; help: TypingHelp): Page =
   ## What is drawn anew when the player uses another device.
   result = newPage(lettering)
   result.putBack(helpArea, emptyHelp)
-  result.writeHelp(help)
+  result.writeHelp(request, help)
 
 func typingOf*(text: string): Typing =
   ## The player types, and has got so far.
