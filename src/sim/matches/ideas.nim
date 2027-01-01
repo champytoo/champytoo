@@ -36,9 +36,9 @@ func chooseDelivery(contest: var Contest; ball: Ball): Delivery =
   let (short, forward, lofted) = if isInAir: (headerToFeet, headerIntoSpace, flickOn)
                                else: (passToFeet, passIntoSpace, highBall)
   template random: untyped = contest.random
-  # The last test was surely meant for `longBallStyle`. It stays, because nobody
-  # would play that style otherwise: with 90% of the balls in the air, even the team that suits it
-  # best got 1.43 points per match. It had 1.50 with the other styles, and 1.56 with this even mix.
+  # The last test was surely meant for `longBallStyle`. It stays, because nobody would play that
+  # style otherwise: with 80% of the balls in the air, a team gets 0.37 points per match less than
+  # with the `passingStyle`, and with this even mix 0.07 less.
   let style = contest.clubOf(ball.side).currentStyle
   if style == purePassing and not random.isOneIn(7): short
   elif style == passingStyle and not random.isOneIn(4): random.pick(short .. forward)
