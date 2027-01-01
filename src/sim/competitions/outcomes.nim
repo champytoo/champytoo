@@ -75,7 +75,7 @@ const
 func mostRaise(game: Game; standard: int): int =
   ## The most that a contract adds to a wage after a success, unless that is less than the least.
   ## The third power of the standard was meant. But `standard ^ 3` flips two bits of it in the
-  ## original's language, so that every rise is the least one.
+  ## original's language, so that every rise is the least one. Domestic cups have another rule.
   if fullBonuses in game.choices: standard ^ 3 else: standard xor 3
 
 func raiseInLeague(game: Game; player: Player; standard: int): float =

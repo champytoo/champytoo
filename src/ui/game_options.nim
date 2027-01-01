@@ -76,9 +76,9 @@ func describe(choice: GameChoice; view: OptionsView): OptionText =
       value: if isTaken: tr("Full", context = "pay rises")
              else: tr("Original", context = "pay rises"),
       explanation: tr("Some contracts promise a rise for a trophy or a promotion. In the " &
-        "original it is always £100 a week. Full rises follow the standard of the competition: " &
-        "up to £4,000 a week for the English title, but never more than three times the wage. " &
-        "That makes the game harder."))
+        "original it is £100 a week, except for domestic cups. Full rises follow the standard " &
+        "of the competition: up to £4,000 a week for the English title, but never more than " &
+        "three times the wage. That makes the game harder."))
     of allPlayers: OptionText(
       name: tr"Player count",
       value: if isTaken: tr("All", context = "player count")

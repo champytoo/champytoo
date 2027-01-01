@@ -202,8 +202,9 @@ The dots show how much a mistake of the original mattered. In each section, the 
 
 - ●●● **Pay rises after a success can be as large as intended.** Some contracts promise a rise for a trophy or a
   promotion. It was meant to depend on the standard of the competition, up to £8,000 a week for the Champions League.
-  Because of a slip in the original it was £100 every time. The game is balanced for that, so it stays by default. If
-  you want full rises in a new game, choose them in `Game Options` on the first menu.
+  Because of a slip in the original it was £100 every time, except for domestic cups, which raise a wage by up to half.
+  The game is balanced for that, so it stays by default. If you want full rises in a new game, choose them in `Game
+  Options` on the first menu.
 
 - ●●○ **Old players tire faster, and young ones slower.** How much stamina a player can have depends on his age. The
   original used the limit for things that come with experience. So a teenager got tired soon, and a man of 38
