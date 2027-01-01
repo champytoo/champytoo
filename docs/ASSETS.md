@@ -40,9 +40,10 @@ numbers.
 **The "6" and the "9" of `tiny.bdf` and `small.bdf` were drawn anew**, and so were the "2", "C", "G", "P", "R", "S" and
 "k" of `small.bdf`, with the original's in view. These two digits of Wine have a straight slanted stroke, and now it is
 a hook as in `medium.bdf`. Wine's "2" has a square curve, its "C" is narrow, its "S" is square, its "P" and "R" have a
-large bowl, and the upper arm of its "k" is bent. The "y" of `tiny.bdf` was drawn anew too, one pixel wider and with
-slanted strokes, as that of Wine looks like a narrow "u" with a tail. Its "&" is two pixels wider than that of Wine and
-the original's, which look squeezed.
+large bowl, and the upper arm of its "k" is bent. The stroke in the middle of our "S" is flat and its ends are short,
+while the original's has a step there and longer ends. The "y" of `tiny.bdf` was drawn anew too, one pixel wider and
+with slanted strokes, as that of Wine looks like a narrow "u" with a tail. Its "&" is two pixels wider than that of Wine
+and the original's, which look squeezed.
 
 **Some letters of `large.bdf` were changed**, also with accents, to look like the original's. The "a", "e", "s" and "S"
 of the source look like blocks. Its "v", "w", "x", "y", "N", "V", "W", "X", "Y" and "Z" are so narrow that their slanted
@@ -58,13 +59,13 @@ the rules.
 **The letters of `larger.bdf` are two pixels lower than those of the source**, as X.org has no Helvetica with capitals
 of 17 pixels. `tools/assets/make_fonts.py` takes two rows out of each letter where that shows least. In `large.bdf` and
 `larger.bdf`, "Š", "Ž" and "Ÿ" are put together from plain letters and accents, because those of the source are smaller
-than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "R", "V", "a", "æ",
-"r" and "s" of `larger.bdf`, the "4" of `subtitle.bdf` and the "2" and "8" of `title.bdf` are drawn anew too: the
-diagonals and the sides of the "V" were uneven, the curves square, the "R" narrow and the "!" thin. So are the "k" and
-the "K" of `larger.bdf`, `subtitle.bdf` and `title.bdf`. Their arms go one pixel to the side in each row and are equally
-thick all along, as in `large.bdf`, while those of the source and of the original have steps. The "1" of `subtitle.bdf`
-and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as in the original, which has
-almost a dash there.
+than its other capitals. The "2", "5" and "!" of `larger.bdf` and `subtitle.bdf`, the "0", "3", "8", "R", "S", "V", "a",
+"æ", "r" and "s" of `larger.bdf`, the "4" of `subtitle.bdf` and the "2" and "8" of `title.bdf` are drawn anew too: the
+diagonals and the sides of the "V" were uneven, the curves square, the "R" narrow, the "S" slanted at its top left and
+the "!" thin. So are the "k" and the "K" of `larger.bdf`, `subtitle.bdf` and `title.bdf`. Their arms go one pixel to the
+side in each row and are equally thick all along, as in `large.bdf`, while those of the source and of the original have
+steps. The "1" of `subtitle.bdf` and `title.bdf` has a slant at its top instead of a block, and the hyphen is as long as
+in the original, which has almost a dash there.
 
 **Some letters were changed for how they look on a small screen**, where each pixel can be seen. The "a" and the "e" of
 `medium.bdf` have their stroke one row lower, where the original has it, and the "a" of `small.bdf` has it too, which
