@@ -36,7 +36,7 @@ def routines(lines):
 
 def main():
     allowed, problems = dict(ALLOWED), []
-    for path in sorted([*ROOT.glob('src/**/*.nim'), *ROOT.glob('tests/**/*.nim')]):
+    for path in sorted(path for folder in ('src', 'tests', 'tools') for path in ROOT.glob(f'{folder}/**/*.nim')):
         name = str(path.relative_to(ROOT))
         lines = path.read_text().rstrip('\n').split('\n')
         if len(lines) > MOST_IN_MODULE:

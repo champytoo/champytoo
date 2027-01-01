@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Format Nim files as Nim's own formatter does, except where people do it better.
 
-    python3 tools/checks/format.py              # all files in src/ and tests/ that git has or would add
+    python3 tools/checks/format.py              # all files in src/, tests/ and tools/
     python3 tools/checks/format.py FILE ...     # only these
     python3 tools/checks/format.py --check      # change nothing, but say what is not formatted, and fail
 
@@ -46,7 +46,7 @@ def format(path):
 
 
 def list_files():
-    return [name for folder in ['src', 'tests'] for name in sorted((ROOT / folder).rglob('*.nim'))]
+    return [name for folder in ['src', 'tests', 'tools'] for name in sorted((ROOT / folder).rglob('*.nim'))]
 
 
 def main():

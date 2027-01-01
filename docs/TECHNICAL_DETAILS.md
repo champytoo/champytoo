@@ -73,7 +73,8 @@ All other folders:
 | `tests/recordings/`, `tests/saves/` | what they made: seasons of the original, and saved games of earlier versions |
 | `tests/helpers/` | what the tests share |
 | `tests/host/`, `tests/invented/` | what runs the original, and what writes an invented game |
-| `tools/` | the setup, and `check.sh`, which runs every check; most of these are in `tools/checks/` |
+| `tools/` | the setup, `pictures.nim`, which saves pictures of pages, and `check.sh`, which runs every check |
+| `tools/checks/` | most of these checks |
 | `tools/original/` | what looks into the program of the original |
 | `tools/assets/` | what makes the fonts, the icon, the photo and the programs for the graphics card |
 | `tools/packages/` | what makes the packages for players; see [Releasing](CONTRIBUTING.md#releasing) |

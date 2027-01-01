@@ -46,6 +46,9 @@ numbers. You can also look for the page by its name. `src/ui/squad.nim` says wha
 `src/play/teams/squad.nim` what a click there does. Many pages have such a pair. From there, follow the names of the
 values into the rules in `src/sim/`. `git grep -l bans tests` names the tests that have to do with bans.
 
+To see a page, you do not have to play up to it. `tools/pictures.nim` opens it by the texts of the buttons that lead
+there, and saves a picture or prints what the page says. Its first lines tell how.
+
 ## One rule, from the card to the page
 
 A player gets his 21st disciplinary point in November. He misses three matches, but not at once: the ban begins two
@@ -458,6 +461,7 @@ tools/play.sh                                            # build the game and pl
 tools/bin/nim c -r tests/alone/tbans.nim                 # one test
 tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game, to be imported
 tools/bin/nim c -r tests/record/keep_saves.nim           # after a new or renamed field in saved games
+tools/bin/nim c -r tools/pictures.nim work/pages "Game Options" Display picture:display # see a page
 sh tools/check.sh                                        # every check, some minutes with the original
 python3 tools/checks/format.py                           # format all files as the check wants them
 python3 tools/checks/lengths.py                          # routines and modules that are too long

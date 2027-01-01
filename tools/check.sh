@@ -3,9 +3,10 @@
 #
 #     sh tools/check.sh [HOW-MANY-TESTS-AT-A-TIME]
 #
-# It compiles the app, also for other systems, runs the tests, and looks at the code with the scripts in
-# `tools/checks/`. Each of these says at its top what it looks for. Here are only the short checks: no line
-# is too long, no two suites have the same name, and `docs/FIXES.md` counts its entries right.
+# It compiles the app, also for other systems, and the tools, runs the tests, and looks at the code with
+# the scripts in `tools/checks/`. Each of these says at its top what it looks for. Here are only the short
+# checks: no line is too long, no two suites have the same name, and `docs/FIXES.md` counts its entries
+# right.
 #
 # One program has all tests, as compiling them one by one takes many times longer.
 #
@@ -55,6 +56,7 @@ begun=$(date +%s)
 name=app compile c src/champytoo.nim &
 # The compiler can look through the program for another system, without the tools of that one.
 for system in windows android; do name=$system compile check --os:$system src/champytoo.nim & done
+for tool in tools/*.nim; do name=$(basename "$tool" .nim) compile check "$tool" & done
 name=free_tests compile c -d:testing -p:tests work/free_tests.nim &
 name=all_tests compile $([ -n "$has_original" ] && echo c || echo check) -d:testing -p:tests work/all_tests.nim
 wait
@@ -82,7 +84,7 @@ look unmarked &
 look format --check
 wait
 awk 'length > 100 { print FILENAME ":" FNR ": longer than 100"; bad = 1 } END { exit bad }' \
-    $(find src tests -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
+    $(find src tests tools -name '*.nim') > "$results/lines.txt" || touch "$results/lines.failed"
 sed -n 's/^suite "\(.*\)":$/\1/p' $all | sort | uniq -d | sed 's/$/: the name of two suites/' \
     > "$results/names.txt"
 [ ! -s "$results/names.txt" ] || touch "$results/names.failed"
