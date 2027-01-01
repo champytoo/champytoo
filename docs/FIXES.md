@@ -29,8 +29,9 @@ Some things are odd, but we leave them as they are:
 - **A player's `Character` attribute has no effect.** It is in the database, but no rule asks for it. You only see it in
   the database editor.
 
-  *Why it stays:* Nothing in the original says what it was meant to do. We would have to make up a rule, and that would
-  be a new feature and not a fix.
+  *Why it stays:* The help for the original's database editor says that players with a high number react badly when they
+  are provoked, dropped or fined. But the game has no rule for it. We would have to make one up, and that would be a new
+  feature and not a fix.
 
 - **Some skills do not count for how good a player seems to clubs.** They look at a list of skills for each position.
   Technique, strength, set pieces and playing off the ball are not on it. So prices and wages leave them out, although
