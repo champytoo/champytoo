@@ -212,15 +212,16 @@ proc unpackTo(target: File; data: pointer; packed: InnerFile) =
   except ZippyError as error: raise newException(StoredError, error.msg)
 
 proc unzipTo(target: File; path, archive: string; packed: InnerFile) =
-  ## The same with a file of an archive, to a file with this path. The system reads only as much of
-  ## both as is needed at a time.
+  ## The same with a file of an archive, to a file with this path, which is closed then. The system
+  ## reads only as much of both as is needed at a time.
   let file = open(archive)
   defer: file.close
-  let start = file.findStart(packed)
-  var data = memfiles.open(archive)
-  defer: data.close
-  target.unpackTo(cast[pointer](cast[int](data.mem) + start), packed)
-  target.flushFile
+  try:
+    let start = file.findStart(packed)
+    var data = memfiles.open(archive)
+    defer: data.close
+    target.unpackTo(cast[pointer](cast[int](data.mem) + start), packed)
+  finally: target.close # Windows does not let it be looked through while it can be written to.
   var unpacked = memfiles.open(path)
   defer: unpacked.close
   packed.check(crc32(unpacked.mem, unpacked.size))
@@ -345,10 +346,12 @@ proc openUnpacked(archive: Archive; packed: InnerFile): Cd =
   ## A CD in a ZIP file. Other systems than Windows can delete a file that is still open, and then
   ## it is gone as soon as the program ends, whatever happens.
   if cdFolder != "": createDir(cdFolder)
-  let (file, path) = createTempFile("cd_", ".unpacked", cdFolder)
+  let (target, path) = createTempFile("cd_", ".unpacked", cdFolder)
+  var file: File = nil
   result = nil
   try:
-    file.unzipTo(path, archive.path, packed)
+    target.unzipTo(path, archive.path, packed)
+    file = open(path)
     result = file.openCd
     result.path = path
   except IOError, OSError, StoredError:

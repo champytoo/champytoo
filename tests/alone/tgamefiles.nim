@@ -292,7 +292,8 @@ suite "archives":
     let folder = newFolder()
     inventedFolder.isoFolder(folder / "a.iso", inner = "CM2")
     let iso = readFile(folder / "a.iso")
-    for mode in ['\1', '\2']: writeFile(folder / "b" & mode & ".img", iso.withWholeSectors(mode))
+    for (name, mode) in {"b.img": '\1', "c.img": '\2'}:
+      writeFile(folder / name, iso.withWholeSectors(mode))
     let zip = zip({"Game/a.iso": iso, "Game/b.IMG": iso.withWholeSectors, "Game/c.cue": text})
     check zip.listFolders == @[zip / "Game"]
     check (zip / "Game").listFolders.mapIt(it.findKind.get) == @[isoArchive, imgArchive]
