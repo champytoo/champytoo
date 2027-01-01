@@ -373,15 +373,20 @@ Debian, change the checksum of its image and the day of its packages together, i
 3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/record/keep_saves.nim 0.9`,
    with the version. Then let `tests/alone/toldersaves.nim` open it too.
 4. Run `sh tools/check.sh` with a copy of the original, commit and push.
-5. Try the packages, but only if something about them has changed since the last release. This command shows it:
+5. Try the packages, but only if something about them has changed since the last release, or code that differs between
+   systems. This command shows changes to the packages:
    `git diff --stat v0.9.0 -- tools/packages tools/setup.sh .github/workflows/release.yml`, with the version of that
    release. The new version in the metainfo file doesn't count. For the trial, on GitHub choose Actions, "Release", "Run
-   workflow". This makes all packages, runs the tests that need no original on each system, and starts each package
-   except the one for Android. It publishes nothing. The packages are at the bottom of the page of that run, for three
-   days. If nothing has changed, go on with the next step: the workflow does the same again for the tag.
-6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. The workflow then puts the packages on a
-   **draft** of a release, which only you see.
-7. Play with each package that you can, because the workflow only sees that a program starts. Then press "Publish
+   workflow". This makes all packages but the one for Macs, runs the tests that need no original on Linux and Windows,
+   and starts each package except the one for Android. It publishes nothing. The packages are at the bottom of the page
+   of that run, for three days. Make and try the package for Macs with the commands above. If nothing of this has
+   changed, go on with the next step.
+6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. The workflow then makes the packages again,
+   starts them as in the trial, but without the tests, and puts them on a **draft** of a release, which only you see.
+   The one for Macs is missing there, because GitHub often has no free Mac.
+7. Run `sh tools/packages/add_mac.sh` on a Mac right away. It makes that package, tries it, waits for the draft, and
+   adds it there.
+8. Play with each package that you can, because the workflow only sees that a program starts. Then press "Publish
    release".
 
 If something fails after the tag is there, repair it, and use the next version. A tag that others may have seen should

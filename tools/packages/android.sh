@@ -9,9 +9,9 @@
 set -e
 cd "$(dirname "$0")/../.."
 folder=${ANDROID_KEY:-work/android-key}
-image=champytoo-android
-docker build --platform linux/amd64 --target tools -t $image -f tools/packages/android.Dockerfile .
 if [ ! -e "$folder/key" ]; then
+  image=champytoo-android # It is large and takes long to store, so only for this.
+  docker build --platform linux/amd64 --target tools -t $image -f tools/packages/android.Dockerfile .
   (umask 077 && mkdir -p "$folder" && openssl rand -hex 16 > "$folder/password")
   docker run --rm --platform linux/amd64 -v "$(cd "$folder" && pwd):/key" $image \
     keytool -genkeypair -keystore /key/key -storepass:file /key/password -alias champytoo \
