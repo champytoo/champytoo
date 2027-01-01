@@ -105,14 +105,13 @@ jobs:
         # They look for their recordings where they were compiled, which was in /build. They do not run in Bash, because
         # it lets its programs see folders that are hidden from them.
         run: |
-          mkdir C:/build
-          cp -Recurse tests C:/build/
-          cp work/free_tests.exe C:/build/
+          mkdir C:/build/work
+          cp -Recurse tests, tools C:/build/
+          cp work/free_tests.exe C:/build/work/
           cd C:/build
-          # PowerShell does not wait for a program with windows by itself.
-          exit (Start-Process ./free_tests.exe -NoNewWindow -Wait -PassThru).ExitCode
+          python tools/checks/suites.py $env:NUMBER_OF_PROCESSORS work/free_tests.exe
         env:
-          CM9798: no-game
+          PYTHONUTF8: 1 # or else it could not print every letter that a test says
           SDL_VIDEO_DRIVER: dummy
           SDL_AUDIO_DRIVER: dummy
 
