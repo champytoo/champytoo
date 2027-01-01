@@ -5,7 +5,7 @@
 #
 # The package for Macs is not made here, as it can take long until GitHub has a free Mac.
 # `tools/packages/add_mac.sh` makes it on the computer of whoever makes the release, and adds it to the
-# draft. See `docs/CONTRIBUTING.md`.
+# draft. See `docs/RELEASING.md`.
 name: Release
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
           if [ -n "$KEY" ]; then echo "has-key=yes" >> "$GITHUB_OUTPUT"
           else
             echo "::notice title=No package for Android::There is no secret ANDROID_KEY to sign it" \
-              "with. docs/CONTRIBUTING.md says how to make one."
+              "with. docs/RELEASING.md says how to make one."
           fi
         env:
           KEY: ${{ secrets.ANDROID_KEY }}

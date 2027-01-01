@@ -77,7 +77,7 @@ All other folders:
 | `tools/checks/` | most of these checks |
 | `tools/original/` | what looks into the program of the original |
 | `tools/assets/` | what makes the fonts, the icon, the photo and the programs for the graphics card |
-| `tools/packages/` | what makes the packages for players; see [Releasing](CONTRIBUTING.md#releasing) |
+| `tools/packages/` | what makes the packages for players; see [RELEASING.md](RELEASING.md) |
 | `.github/` | what GitHub does for a change and for a release, and the forms for issues |
 | `work/` | all that is built or downloaded; it can be made again and is never committed |
 
@@ -169,7 +169,8 @@ plan that it had.
 **Databases are copied into ChampyToo.** Several can stand side by side, and each new game asks for one. If a database
 has mistakes that the rules cannot live with, they are mended in the copy.
 
-**Settings are in one file,** also the place of the window. A new setting only needs a field in `Settings`.
+**Settings are in one file,** also the place of the window. A new setting only needs a field in `Settings`. [Add a key
+or an option](CONTRIBUTING.md#add-a-key-or-an-option) says how the player gets to change it.
 
 ## Speed and memory
 

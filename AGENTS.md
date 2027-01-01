@@ -1,12 +1,35 @@
 # AGENTS.md
 
 ChampyToo is a reimplementation of Championship Manager 97/98, written in Nim. This page only has what an agent needs
-beyond what every contributor does. Read these first:
+beyond what every contributor does.
 
-1. `docs/CONTRIBUTING.md` has the guidelines for the code and the tests, how to fix a bug of the original, how to
-   compare with it, how to write a commit message, and the commands. Follow every rule there, also where no check looks.
-2. `docs/TECHNICAL_DETAILS.md` says where things are, how the game is built, and why. Read it before you propose another
-   language, library or approach, and change it when the user decides something else.
+## What to read
+
+Do not read all documents. `grep -n '^##' docs/*.md` lists their sections with the numbers of the lines. Read those that
+your task needs, and follow every rule there, also where no check looks.
+
+| If you | read |
+|---|---|
+| write code | in `docs/CONTRIBUTING.md`: "Names and modules", "Data", "Routines", "Tests" |
+| look for a page or a rule | "From the screen to the code" there, "Code organization" in `docs/TECHNICAL_DETAILS.md` |
+| want to see a page | the first lines of `tools/pictures.nim` |
+| change a rule | "One rule, from the card to the page" and "Working with the original" |
+| fix a bug of the original | "Fix a bug of the original", and what `docs/FIXES.md` already says about it |
+| change a page or its clicks | "Add a button to a page" and "Texts"; "How a game runs" in `docs/TECHNICAL_DETAILS.md` |
+| add a key, an option or another setting | "Add a key or an option" |
+| change what a saved game has | "Saved games" |
+| change a font, a photo or another asset | `docs/ASSETS.md` |
+| change the window or how the game looks | "How it looks" in `docs/TECHNICAL_DETAILS.md` |
+| want to know what the original does | "Working with the original", `docs/ORIGINAL_GAME.md` |
+| get a complaint of `copies.py` or `lent.py` | "Copies" |
+| have the report of an error from a player | "When a player reports an error" |
+| commit | "Make a change" |
+| release a version | `docs/RELEASING.md` |
+| look for a command | "Commands" |
+
+Where no document is named, the section is in `docs/CONTRIBUTING.md`. Before you propose another language, library or
+approach, read why things are as they are in `docs/TECHNICAL_DETAILS.md`. Propose a change there when the user decides
+something else.
 
 ## Every pass
 
@@ -43,7 +66,7 @@ and comparing a feature are one pass, not three.
 ## Never change, never commit
 
 - `cm9798/` is the original, v2.93, that everything is built on and tested with. Never modify or commit it.
-- Look at `git status` before committing: no game files, saves, memory snapshots or screenshots.
+- Look at `git status` before committing: no game files, saves, memory snapshots, screenshots or pictures of pages.
 
 ## Communication
 

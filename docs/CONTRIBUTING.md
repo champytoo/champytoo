@@ -42,9 +42,13 @@ original is imported the same way.
 
 You see something in the game and want to know where it comes from. Search for its text: `git grep -n 'Suspended for'
 src` leads to `src/ui/player.nim`. Many texts are put together from pieces, so search for a part without names and
-numbers. You can also look for the page by its name. `src/ui/squad.nim` says what is on the page of a squad, and
-`src/play/teams/squad.nim` what a click there does. Many pages have such a pair. From there, follow the names of the
-values into the rules in `src/sim/`. `git grep -l bans tests` names the tests that have to do with bans.
+numbers. `src/ui/` says what is on a page, and `src/play/` what a click there does. Some pages have a file of the same
+name in both, such as `squad.nim`. For the others, search for the routine that makes the page: `git grep -n playerPage
+src/play` leads to `src/play/teams/opened_pages.nim`. From there, follow the names of the values into the rules in
+`src/sim/`.
+
+`git grep -l bans tests` names the tests that have to do with bans. If one of these files is in `tests/helpers/`, search
+for its name too, to find the tests that use it. The comparisons of whole seasons test many rules without naming them.
 
 To see a page, you do not have to play up to it. `tools/pictures.nim` opens it by the texts of the buttons that lead
 there, and saves a picture or prints what the page says. Its first lines tell how.
@@ -69,7 +73,8 @@ weeks later. Where is that?
 4. **What does his manager hear?** `src/sim/players/player_days.nim` decides that there is news, and on which day.
    `src/ui/player_news.nim` has the words.
 5. **What is on his page?** `describeBan` in `src/ui/player.nim`: "Suspended for three matches starting ...".
-6. **What tests it?** `tests/alone/tbans.nim` tests this rule alone.
+6. **What tests it?** `tests/alone/tbans.nim` tests when a ban begins and ends. Only the comparisons of whole seasons
+   test how many matches it has, such as `tests/alone/tinventedseason.nim`.
 
 Try it. Let a ban begin after seven days: change `daysOfGrace` in `bans.nim`, and run two tests.
 
@@ -123,7 +128,7 @@ A maintainer runs them for you, and tells you if one fails, with what is differe
 Look most closely at `tools/`, at `config.nims`, at what is run while the compiler works (`staticExec`, `gorge`), and at
 everything that is downloaded. Then type `gh pr checkout 12`, with the number of the pull request, and run all checks.
 The end of their output names what was skipped. If the change is about `src/app/`, also start the game. If it is about
-`tools/packages/`, let the [workflow for releases](#releasing) make the packages from that branch.
+`tools/packages/`, let the [workflow for releases](RELEASING.md) make the packages from that branch.
 
 ## What is welcome
 
@@ -163,7 +168,9 @@ which has all leagues at once.
 ### Fix a bug of the original
 
 Match the original first, then add the fix as a setting with a name in `src/sim/bugs.nim`. The fix is on for the player.
-It is off when a test compares ChampyToo with the original, because the test would find a difference otherwise.
+It is off when a test compares ChampyToo with the original, because the test would find a difference otherwise. If a fix
+would change how hard the game is, make it a choice for new games instead (`GameChoice` in `src/sim/games.nim`), which
+is off at first. `fullBonuses` is one.
 
 [FIXES.md](FIXES.md) gets a short entry for every fix that changes the game or what a page says about it. If a fix only
 changes how a page looks, or something small in the menus before a game begins, it needs none. The entry says what the
@@ -174,8 +181,21 @@ raise it by one. The worst bugs come first in each section.
 ### Add a key or an option
 
 There is no manual. If something is not obvious, the game says it on the page where the player needs it. A key belongs
-on the tab `Controls` (`src/ui/input_help.nim`), and an option into the lists in `src/ui/game_options.nim`. If a tab has
-no room for another option, the page says so with an error.
+on the tab `Controls` (`src/ui/input_help.nim`).
+
+An option is in these places:
+
+1. What the player has chosen is a field of `Settings` in `src/ui/preferences.nim`. If it is only on or off, it is a
+   value of `Preference`, named so that the usual choice is the one without it. If it is for a whole game, it is a
+   `GameChoice`.
+2. `src/ui/game_options.nim` has the option in `GameOption`, and its tab in `optionsOf`. `describe` has its texts. If
+   the tab has no room for another one, the page stops with an error. Then one of them has to go to another tab.
+3. `change` in `src/play/menus/game_options.nim` says what a click on it does. The compiler asks for this line, and for
+   the texts.
+4. If the window has to do something about it, it learns that from `WindowWishes` in `src/ui/controls.nim`. `settle` in
+   `src/app/window_display.nim` fills these in. `src/app/window.nim` follows them, or `src/app/playing.nim` if it is
+   about the pointer or the glow around what is selected.
+5. `tests/alone/tfirstmenu.nim` tests the options, and `tests/alone/twindow.nim` what the window does.
 
 ## Guidelines
 
@@ -220,7 +240,8 @@ forget.
 
 - **To add a field,** just add it. In older games it is as if nobody had ever set it: 0, `false` or empty. If the rules
   have to tell that from a real 0, make it an `Option`. Then write its name into `tests/saves/names.txt` with
-  `tools/bin/nim c -r tests/record/keep_saves.nim`.
+  `tools/bin/nim c -r tests/record/keep_saves.nim`. If the original has no such value, let `shareExpected` in
+  `tests/helpers/differences.nim` copy it, or else each comparison of two worlds finds a difference.
 - **To rename a field or a value of an enum,** put the former and the present name into `formerNames` in
   `stored_values.nim`, and run the same command. The former names stay in both places for good.
 - **To remove a field,** delete its lines in `names.txt`. The program passes over it in older games. Do not remove a
@@ -231,7 +252,8 @@ forget.
 - `src/world/soundness.nim` looks through each game that is opened. If you add a number that says where something is in
   a list, check there that it leads somewhere.
 
-`tests/saves/` has a saved game of the invented game from each release, which the test opens and plays on.
+`tests/saves/` has a saved game of the invented game from each version with other fields than the one before. The test
+opens these and plays on.
 
 ### Routines
 
@@ -327,9 +349,15 @@ code you also need Ghidra (`brew install ghidra`).
 
 ### Looking something up
 
-Ghidra turns the original's program into C, with addresses instead of names. Begin with a text that you know from the
-screen: `tools/original/fn.py --string` says which functions use it, and `tools/original/fn.py` shows them with their
-callers. All addresses are Ghidra's, in hex. The emulator in `tests/host/` runs the program 1000000 higher.
+Ghidra turns the original's program into C, with addresses instead of names. `sh tools/original/decompile.sh` does that
+once, and then you can look things up. Begin with a text that you know from the screen: `tools/original/fn.py --string`
+says which functions use it, and `tools/original/fn.py` shows them with their callers. All addresses are Ghidra's, in
+hex. The emulator in `tests/host/` runs the program 1000000 higher.
+
+If you know the value that a rule changes, such as a wage, you can search for its address. `src/io/player_layouts.nim`
+says that the wage is at 44 in the record of a player, and `tests/host/addresses.nim` that the first record is at
+1F3DE0. So `grep -n 1f3e24 work/ghidra/og/all.c` finds the lines with a wage. Other records are in the files beside that
+one.
 
 [ORIGINAL_GAME.md](ORIGINAL_GAME.md) has what we know about this program.
 
@@ -349,87 +377,7 @@ callers. All addresses are Ghidra's, in hex. The emulator in `tests/host/` runs 
   game. To add a rule, say in `tests/helpers/invented_rules.nim` what is changed before and what ChampyToo does, and in
   `tests/record/rules_beside.nim` which routine the original calls.
 
-## Releasing
-
-`tools/packages/` makes a package for each system in `work/release/`. Each has one program with everything in it, and
-the licenses of all parts. All but the first need Docker, on any computer.
-
-| Package | Command |
-|---|---|
-| Mac, from macOS 11, Apple and Intel: `.dmg` | `sh tools/packages/macos.sh`, on a Mac |
-| Linux with glibc 2.31 or later, x86-64 and ARM64: `.AppImage` | `sh tools/packages/linux.sh amd64`, or `arm64` |
-| Windows 10 or later, x86-64: `.zip` | `sh tools/packages/windows.sh` |
-| Android 8 or later, ARM64: `.apk` | `sh tools/packages/android.sh` |
-
-`sh tools/packages/try.sh PACKAGE` starts one for ten seconds, without a window, and says whether it runs. It cannot do
-that with the one for Android. SDL, Nim and the compilers have a fixed version and a checksum. To move to a newer
-Debian, change the checksum of its image and the day of its packages together, in the three files `*.Dockerfile`.
-
-### Step by step
-
-1. Raise the version in `champytoo.nimble`. Put it, with today's date and the address of its page, into `<releases>` of
-   `tools/packages/io.github.champytoo.champytoo.metainfo.xml` too.
-2. Describe in [CHANGES.md](../CHANGES.md) what this release changes for players. Nothing else goes there. Changes since
-   the last release may already be under "Unreleased". Replace that heading with the version and today's date, such as
-   `## 0.9.1 (2027-01-31)`. Its part about a version becomes the text of the release on GitHub, and
-   `tools/packages/notes.py` adds how to install the game. `git log v0.9.0..` lists all changes since a version.
-3. Keep a saved game of this version for the tests of later ones: `tools/bin/nim c -r tests/record/keep_saves.nim 0.9`,
-   with the version. Then let `tests/alone/toldersaves.nim` open it too.
-4. Run `sh tools/check.sh` with a copy of the original, commit and push.
-5. Try the packages, but only if something about them has changed since the last release, or code that differs between
-   systems. This command shows changes to the packages:
-   `git diff --stat v0.9.0 -- tools/packages tools/setup.sh .github/workflows/release.yml`, with the version of that
-   release. The new version in the metainfo file doesn't count. For the trial, on GitHub choose Actions, "Release", "Run
-   workflow". This makes all packages but the one for Macs, and starts each except the one for Android. If code that
-   differs between systems has changed, tick "Run the tests too". Then the tests that need no original run on Linux and
-   Windows as well, which takes about 18 minutes. The trial publishes nothing. The packages are at the bottom of the
-   page of that run, for three days. Make and try the package for Macs with the commands above. If nothing of this has
-   changed, go on with the next step.
-6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. The workflow then makes the packages again,
-   starts them as in the trial, but without the tests, and puts them on a **draft** of a release, which only you see.
-   The one for Macs is missing there, because GitHub often has no free Mac.
-7. Run `sh tools/packages/add_mac.sh` on a Mac right away. It makes that package, tries it, waits for the draft, and
-   adds it there.
-8. Play with each package that you can, because the workflow only sees that a program starts. Then press "Publish
-   release".
-
-If something fails after the tag is there, repair it, and use the next version. A tag that others may have seen should
-not move.
-
-### Signing
-
-**Android** needs a signature, and anybody can make the key. A player can only install a new version over the old one if
-both have the same key. So releases need one that is never lost or published. Until the workflow has it, it leaves out
-the package for Android. This makes a key, and gives it to the workflow:
-
-```sh
-ANDROID_KEY=~/champytoo-android-key sh tools/packages/android.sh     # makes the key first, and then a package with it
-base64 -i ~/champytoo-android-key/key | gh secret set ANDROID_KEY
-gh secret set ANDROID_KEY_PASSWORD < ~/champytoo-android-key/password
-```
-
-Keep a copy of that folder where it is safe. Google also wants to
-[know who makes a program](https://developer.android.com/developer-verification), from 2027 on in most countries.
-
-**Mac and Windows** warn the player, because nobody vouches for the program. For a Mac that ends with the
-[Apple Developer Program](https://developer.apple.com/programs/enroll/) (99 USD a year), which shows the legal name of a
-person. Run `SIGN_AS="Developer ID Application: ..." sh tools/packages/macos.sh`, then `xcrun notarytool submit` and
-`xcrun stapler staple` with the `.dmg`. Nobody has tried this yet. For Windows,
-[SignPath](https://signpath.org/terms.html) signs free software for nothing once a project is known. Even then Windows
-goes on warning until many have downloaded the program.
-
-### Flathub and Homebrew
-
-Both wait until the project has more players.
-
-- **[Flathub](https://docs.flathub.org/docs/for-app-authors/requirements)** wants the recipe for the package, and the
-  request to take it, to be made without any help of an AI. The use of AI in the program has to be disclosed. A trial
-  package worked with the runtime `org.freedesktop.Platform` 26.08, which has SDL. It needs to read the player's home
-  folder (`--filesystem=home:ro`), and the metainfo needs screenshots, which must be of the invented game.
-- **[Homebrew](https://docs.brew.sh/Package-Acceptance-Policy)** asks for 225 stars, and for an app that Apple has
-  checked. A repository of our own, `champytoo/homebrew-tap`, needs no stars.
-
-### When a player reports an error
+## When a player reports an error
 
 The player sends a file such as `problem-20261230-111503.zip`, with a report and usually their autosave. The first line
 of the report has the version, and the commit that the program was made from. The last line says what happened:
@@ -458,11 +406,14 @@ your own that is there before.
 
 ```sh
 tools/play.sh                                            # build the game and play; works from any folder
-tools/bin/nim c -r tests/alone/tbans.nim                 # one test
+tools/bin/nim c -r tests/alone/tbans.nim                 # one file of tests
+tools/bin/nim c -r tests/alone/tpages.nim "the page of a squad::" # only one suite of it
+tools/bin/nim c -r tools/pictures.nim work/pages "Game Options" Display picture:display # see a page
 tools/bin/nim c -r tests/record/invent.nim work/invented # an invented game, to be imported
 tools/bin/nim c -r tests/record/keep_saves.nim           # after a new or renamed field in saved games
-tools/bin/nim c -r tools/pictures.nim work/pages "Game Options" Display picture:display # see a page
 sh tools/check.sh                                        # every check, some minutes with the original
+sh tools/check.sh --free-tests                           # only the tests that need no original
+tools/bin/nim check -d:testing -p:tests work/all_tests.nim # after a check: do all tests still compile? ten seconds
 python3 tools/checks/format.py                           # format all files as the check wants them
 python3 tools/checks/lengths.py                          # routines and modules that are too long
 python3 tools/checks/copies.py                           # after a check: what copies the whole game, and what to do
@@ -479,7 +430,7 @@ These need a copy of the original:
 ```sh
 tools/bin/nim c -r tests/beside/toriginal.nim               # does the original run? a minute the first time
 COMPARE_ALL=1 sh tools/check.sh                             # after changes in tests/host/: the original always plays
-tools/bin/nim c -r tests/beside/trecordings.nim             # ChampyToo alone against recorded seasons, one minute
+tools/bin/nim c -r tests/beside/trecordings.nim             # ChampyToo alone against recorded seasons, a few minutes
 tools/bin/nim c -r tests/record/world_beside.nim england 31 # record more of them, beside the original
 tools/bin/nim c -r tests/record/season.nim                  # record a season without a player, about 15 minutes
 
