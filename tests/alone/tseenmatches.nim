@@ -66,12 +66,14 @@ suite "the speed of a match":
       check abs(watcher.playMinute - usualMinute div speedUps[speed]) <= tolerance
       check name notin watcher.texts
 
-  test "goes up and down with + and -, but not from one end to the other":
+  test "goes up and down with a finger, but not from one end to the other":
     let watcher = newWatcher(fasterSpeed)
     watcher.show.beginPlay(Match())
     const (fastest, normal) = ((fastestSpeed, "Fastest (8x)"), (normalSpeed, "Normal speed"))
-    for (key, expected) in {'+': fastest, '+': fastest, '-': (fasterSpeed, "Faster (4x)"),
-                            '-': (fastSpeed, "Fast (2x)"), '-': normal, '-': normal}:
+    for (key, expected) in {fasterKey: fastest, fasterKey: fastest,
+                            slowerKey: (fasterSpeed, "Faster (4x)"),
+                            slowerKey: (fastSpeed, "Fast (2x)"), slowerKey: normal,
+                            slowerKey: normal}:
       watcher.script.press(key.code)
       discard watcher.playMinute
       check watcher.show.display.settings.matchSpeed == expected[0]

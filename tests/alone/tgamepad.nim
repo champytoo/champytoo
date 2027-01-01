@@ -56,9 +56,8 @@ suite "the buttons and the stick":
       var controller: Controller
       let screen = Screen(typing: Typing(isTyping: isTyping))
       check controller.press(screen, speedCommand).mapIt(it.code) == [' '.code]
-      for (command, key) in [(fasterCommand, '+'), (slowerCommand, '-')]: # with a finger
-        let keys = if isTyping: @[] else: @[key.code]
-        check controller.press(screen, command).mapIt(it.code) == keys
+      for (command, key) in [(fasterCommand, fasterKey), (slowerCommand, slowerKey)]:
+        check controller.press(screen, command).mapIt(it.code) == [key.code] # with a finger
       check controller.release(screen, speedCommand).len == 0
       check controller.press(screen, doneCommand).mapIt(it.code) == [enterKey.code]
       check controller.release(screen, doneCommand).len == 0

@@ -29,6 +29,7 @@ suite "the keyboard":
     check 'c'.code.character == 'c'
     for key in [enterKey.code, "ö".runeAt(0).code]: check key.character == noCharacter
     for key in [escapeKey, backKey]: check key.code.character == backCharacter
+    for key in [fasterKey, slowerKey]: check key.code.toTypedKey.isNone
 
 # --- The keyboard alone ---
 

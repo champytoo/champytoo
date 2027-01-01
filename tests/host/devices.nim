@@ -301,7 +301,8 @@ const lookoutsBetweenButtons = 3 ## the program must see a press before its rele
 
 const biosCodes: array[SpecialKey, uint16] = [
   0x001B, # which no real key has: the original takes it for Escape
-  0x011B, 0x0E08, 0x1C0D]
+  0x011B, 0x0E08, 0x1C0D,
+  0x0001, 0x0002] # which nobody can press in the original
 
 func toBios*(key: SpecialKey): uint16 = biosCodes[key]
 

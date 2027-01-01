@@ -82,7 +82,7 @@ func listKeyboardRows(isMac: bool): seq[HelpRow] =
     (tr"<M>", tr"The same, but only while the days go by"),
     (tr"<Page Up>, <Page Down>", tr"Turn pages and tabs, or change a minimum"),
     (tr"<Home>, <End>", tr"Top or bottom of a list, or change a maximum"),
-    (tr"<Space bar>, <+> and <->", tr"Change the speed of a match"),
+    (tr"<Space bar>", tr"Change the speed of a match"),
     ("<*>", tr"Quit to the first menu"),
     (tr"<F11>, or <Alt> and <Enter>", tr"Fill the screen, or go back to a window"),
     (tr"<F12>", tr"Take a screenshot")]

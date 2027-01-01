@@ -394,8 +394,8 @@ func press*(controller: var Controller; screen: Screen; command: Command): seq[P
   of alternateCommand: (if onlyTypes: @[] else: controller.choose(screen, rightButton))
   of doneCommand: controller.finish(screen)
   of speedCommand: @[toKey(' ')]
-  of fasterCommand, slowerCommand:
-    if isTyping: @[] else: @[toKey(if command == fasterCommand: '+' else: '-')]
+  of fasterCommand: @[toKey(fasterKey)]
+  of slowerCommand: @[toKey(slowerKey)]
   of previousPageCommand: controller.turnPage(screen, goesBack)
   of nextPageCommand: controller.turnPage(screen, goesOn)
   of topCommand: controller.goToEnd(screen, up)

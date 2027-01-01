@@ -15,6 +15,7 @@ type
     ## A key that is not a letter.
     backKey ## goes back by one step; the original does not have it
     escapeKey, backspaceKey, enterKey
+    fasterKey, slowerKey ## which no keyboard has, for a finger during a match
   KeyCode* = distinct int32 ## a letter by its number in Unicode, or a special key below 0
 
 const
@@ -39,6 +40,8 @@ func character*(code: KeyCode): char =
   ## The character of a key, for those who only ask for a few of them.
   if int(code) in ascii: char(code)
   elif code in [escapeKey.code, backKey.code]: backCharacter
+  elif code == fasterKey.code: fasterCharacter
+  elif code == slowerKey.code: slowerCharacter
   else: noCharacter
 
 func toTypedKey*(code: KeyCode): Option[TypedKey] =
