@@ -1,6 +1,6 @@
 # Package
 
-version = "0.9.3"
+version = "0.9.4"
 author = "Hinrik Örn Sigurðsson"
 description = "A modern reimplementation of Championship Manager 97/98"
 license = "GPL-3.0-or-later"

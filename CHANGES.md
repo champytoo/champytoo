@@ -3,7 +3,7 @@
 What is new in each release. When a version is released, its part of this page becomes the text of the release on
 GitHub.
 
-## Unreleased
+## 0.9.4 (2027-01-01)
 
 - Game data and saved games can also be imported from IMG files, and from an ISO or IMG file inside a ZIP file.
 - The French versions of 95/96 and 97/98, the Italian version of 96/97 and the Spanish version of 95/96 can be imported.
