@@ -33,7 +33,7 @@ Debian, change the checksum of its image and the day of its packages together, i
    release. The new version in the metainfo file doesn't count. For the trial, on GitHub choose Actions, "Release", "Run
    workflow". This makes all packages but the one for Macs, and starts each except the one for Android. If code that
    differs between systems has changed, tick "Run the tests too". Then the tests that need no original run on Linux and
-   Windows as well, which takes about 18 minutes. The trial publishes nothing. The packages are at the bottom of the
+   Windows as well, which takes about 14 minutes. The trial publishes nothing. The packages are at the bottom of the
    page of that run, for three days. Make and try the package for Macs with the commands above. If nothing of this has
    changed, go on with the next step.
 6. Set the tag and push it: `git tag v0.9.0 && git push origin v0.9.0`. The workflow then makes the packages again,
