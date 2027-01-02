@@ -8,7 +8,7 @@ extensible by the fans.
 <p align="center">
   <img src="assets/screenshots/squad.webp" alt="Choosing the team for a match of Liverpool" width="32%">
   <img src="assets/screenshots/match.webp" alt="A match with a goal for Liverpool" width="32%">
-  <img src="assets/screenshots/display_options.webp" alt="The options for the display" width="32%">
+  <img src="assets/screenshots/display_options.webp" alt="The options page" width="32%">
 </p>
 
 ## Highlights
@@ -18,19 +18,18 @@ extensible by the fans.
 - About 100x faster than the original in DOSBox at full speed.
 - Faithfully reproduces the original game, ensured with thorough automated testing against the original.
 - Almost 100 bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
-- Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
-  shader and customized fonts.
+- Support for any season, league, and feature of CM2, including commentary and the editor. You can import your saves
+  from any CM2 version.
 - Deeply integrated support for controller, keyboard, and touch input, as well as expanded mouse controls.
-- Support for any season and feature of CM2, including commentary and the editor. You can import your saves from any CM2
-  version.
-- More content: play with extra commentary from the original game that was never used, or play with more players
-  from the database than a typical game imports.
-- Lifts the limitations of the original game, without a performance hit:
+- Lifts the limitations of the original game:
   - Play all leagues simultaneously
   - Have as many managers as you like
   - Games can go on forever, not just until 2026
   - All club/player/manager history is preserved in your save
-  - Many more saved games allowed
+- More content: play with extra commentary from the original game that was never used, or play with more players
+  from the database than a typical game imports.
+- Classic CRT look and crisp visuals on any device (including non-integer scaled resolutions) thanks to a bespoke CRT
+  shader and customized fonts.
 - Extensible design: open to new translations, community databases, and new features.
 - Free software made of readable, well-tested code. Contributions welcome!
 
@@ -38,13 +37,12 @@ extensible by the fans.
 
 Get the latest version from the [Releases page](https://github.com/champytoo/champytoo/releases).
 
-For the full experience, you'll need the original files from one of the CM2 games. They are considered abandonware, so
-you can find them by searching online for "cm9798 abandonware" or "championship manager 2 abandonware".
+For the full experience, you'll need data files from your original CM2 game(s). The games are considered abandonware,
+so you can find them by searching online for "cm9798 abandonware" or "championship manager 2 abandonware".
 
-To add the original files, choose `Import Game Data` in the first menu, and then the folder, ZIP, ISO or IMG file
-that has them.
+Choose `Import Game Data` in the first menu, and then the folder, ZIP, ISO or IMG file that has the original.
 
-You can play the game without any files from the original, using community-made database files. It will then play with
+You can play the game without any original files, using community-made database files. It will then play with
 the one background photo distributed with the game.
 
 ![Navigating the game with the D-pad on a Retroid Pocket Nova handheld](assets/videos/nova_dpad.webp)
