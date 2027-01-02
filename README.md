@@ -20,7 +20,7 @@ extensible by the fans.
 - Almost 100 bugs and balance issues of the original have been fixed (see [FIXES.md](docs/FIXES.md)).
 - Support for any season, league, and feature of CM2, including commentary and the editor. You can import your saves
   from any CM2 version.
-- Deeply integrated support for controller, keyboard, and touch input, as well as expanded mouse controls.
+- Deep support for controller, touch, and keyboard input.
 - Lifts the limitations of the original game:
   - Play all leagues simultaneously
   - Have as many managers as you like
