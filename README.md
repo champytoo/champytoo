@@ -43,7 +43,7 @@ so you can find them by searching online for "cm9798 abandonware" or "championsh
 Choose `Import Game Data` in the first menu, and then the folder, ZIP, ISO or IMG file that has the original.
 
 You can play the game without any original files, using community-made database files. It will then play with
-the one background photo distributed with the game.
+the one background photo distributed with the game, and replacement commentary.
 
 ![Navigating the game with the D-pad on a Retroid Pocket Nova handheld](assets/videos/nova_dpad.webp)
 
